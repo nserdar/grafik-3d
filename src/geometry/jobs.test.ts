@@ -23,8 +23,20 @@ describe('jobFromEntry / runJob', () => {
     expect(Math.hypot(...p)).toBeCloseTo(3, 5);
   });
 
+  it('eğri işi: tüp, eğrinin çevresinde', () => {
+    const job = jobFromEntry(classify('(a cos(t), a sin(t), t/5)'), DEFAULT_BOUNDS, { a: 3 })!;
+    expect(job.kind).toBe('curve');
+    const m = runJob(structuredClone(job));
+    expect(m.indices.length).toBeGreaterThan(0);
+    // Tüp yarıçapı 10 · 0.006 = 0.06: tüm noktalar xy'de 3 ± 0.06 aralığında
+    for (let k = 0; k < m.positions.length / 3; k++) {
+      const r = Math.hypot(m.positions[3 * k]!, m.positions[3 * k + 1]!);
+      expect(Math.abs(r - 3)).toBeLessThanOrEqual(0.0601);
+    }
+  });
+
   it('henüz çizilmeyen türler için null', () => {
-    expect(jobFromEntry(classify('(cos(t), sin(t), t)'), DEFAULT_BOUNDS, {})).toBeNull();
     expect(jobFromEntry(classify('c = 1'), DEFAULT_BOUNDS, {})).toBeNull();
+    expect(jobFromEntry(classify('F = (-y, x, 0)'), DEFAULT_BOUNDS, {})).toBeNull();
   });
 });

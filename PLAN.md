@@ -53,6 +53,7 @@ Vite, TypeScript, React (yalnızca arayüz), three.js (sahne), math.js (ayrışt
 - **`x = 2` bir düzlemdir**, parametre değildir. Sol tarafı x, y ya da z olan eşitlikler hiçbir zaman parametre sayılmaz.
 - **Ayrılmış adlar:** `x y z u v t e π i`. Bu yüzden vektörlere `u`, `v` adı verilemez; `a`, `b`, `w` gibi adlar kullanılır.
 - **Eşitliksiz ifade:** yalnızca x ve y içeriyorsa `z = …` kısaltması sayılır (`x^2 + y^2`).
+- **Eğrilerde t aralığı** varsayılan olarak [0, 2π]; 7. adımda nesne listesinden değiştirilebilecek.
 - **`log` 10 tabanıdır**, `ln` doğal logaritmadır; `log(x, b)` b tabanında. `sin x`, `2 sin x`, `|x|`, `x²`, `π` de yazılabilir.
 
 ## Adımlar (v0.1)
