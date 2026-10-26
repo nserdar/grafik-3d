@@ -1,0 +1,119 @@
+import type { FunctionNode, MathNode, SymbolNode } from 'mathjs';
+import { depsOf, depsOfRefs, type Entry, type PointRef, type Vec3 } from './classify.ts';
+import { ParseIssue, type Issue } from './issues.ts';
+import { math } from './math.ts';
+import { isUserCall } from './normalize.ts';
+
+type FunctionEntry = Extract<Entry, { kind: 'function' }>;
+
+/**
+ * Kullanıcı fonksiyonlarını liste düzeyinde açar: her çağrının yerine gövde konur
+ * (argümanlar parantez içinde yerleştirilir). Sonuçta hiçbir satırda kullanıcı çağrısı kalmaz;
+ * kod üretimi, türevler ve sınıflandırma açılmış ifadeyle değişmeden çalışır.
+ *
+ * Çağrı/çarpım belirsizliği sembol tablosuyla çözülür: `a(x+1)` — a tanımlı bir fonksiyonsa
+ * çağrı, değilse a·(x+1) çarpımı (a parametre olur, "kaydırıcı ekle" önerilir).
+ *
+ * Hatalar ilgili satıra yazılır: argüman sayısı, döngüsel tanım (f → g → f), tanımsız çok
+ * argümanlı çağrı. Açılımdan sonra bağımlılıklar (deps) yeniden hesaplanır.
+ */
+export function expandFunctions(rows: readonly { id: string; entry: Entry }[]): {
+  entries: Record<string, Entry>;
+  issues: Record<string, Issue>;
+} {
+  const count = new Map<string, number>();
+  for (const { entry } of rows) {
+    if (entry.kind === 'function') count.set(entry.name, (count.get(entry.name) ?? 0) + 1);
+  }
+  // Aynı adla iki fonksiyon tanımı: hiçbiri kullanılmaz (çift tanım hatası resolveParams'ta).
+  const table = new Map<string, FunctionEntry>();
+  for (const { entry } of rows) {
+    if (entry.kind === 'function' && count.get(entry.name) === 1) table.set(entry.name, entry);
+  }
+
+  const entries: Record<string, Entry> = {};
+  const issues: Record<string, Issue> = {};
+  for (const { id, entry } of rows) {
+    try {
+      const stack = entry.kind === 'function' ? [entry.name] : [];
+      entries[id] = expandEntry(entry, (n) => expand(n, table, stack));
+    } catch (e) {
+      if (!(e instanceof ParseIssue)) throw e;
+      issues[id] = e.toIssue();
+      entries[id] = { kind: 'error', issue: e.toIssue() };
+    }
+  }
+  return { entries, issues };
+}
+
+function expand(node: MathNode, table: Map<string, FunctionEntry>, stack: string[]): MathNode {
+  if (isUserCall(node)) {
+    const call = node as FunctionNode;
+    const name = call.fn.name;
+    const args = call.args.map((a) => expand(a, table, stack));
+    const def = table.get(name);
+    if (def) {
+      if (stack.includes(name)) throw new ParseIssue('cycle', name);
+      if (def.args.length !== args.length) throw new ParseIssue('arity', name);
+      const body = substitute(def.expr, def.args, args);
+      return new math.ParenthesisNode(expand(body, table, [...stack, name]));
+    }
+    if (args.length === 1) {
+      return new math.OperatorNode('*', 'multiply', [
+        new math.SymbolNode(name),
+        new math.ParenthesisNode(args[0]!),
+      ]);
+    }
+    throw new ParseIssue('unknown-function', name);
+  }
+  // Çocukları aç; FunctionNode'un `fn` alanı (yerleşik fonksiyon adı) dokunulmadan kalır.
+  return node.map((child, path) => (path === 'fn' ? child : expand(child, table, stack)));
+}
+
+/** Gövdedeki argüman adlarını verilen ifadelerle değiştirir (her biri parantez içinde). */
+function substitute(body: MathNode, params: readonly string[], args: readonly MathNode[]) {
+  return body.transform((n, path) => {
+    if (n.type !== 'SymbolNode' || path === 'fn') return n;
+    const i = params.indexOf((n as SymbolNode).name);
+    return i < 0 ? n : new math.ParenthesisNode(args[i]!);
+  });
+}
+
+/** Girdideki tüm ifadelere `f` uygular ve bağımlılıkları yeniden hesaplar. */
+function expandEntry(entry: Entry, f: (n: MathNode) => MathNode): Entry {
+  const vec = (c: Vec3<MathNode>) => c.map(f) as Vec3<MathNode>;
+  const ref = (r: PointRef): PointRef => ('name' in r ? r : { tuple: vec(r.tuple) });
+  switch (entry.kind) {
+    case 'empty':
+    case 'error':
+      return entry;
+    case 'explicit':
+    case 'implicit':
+    case 'parameter': {
+      const expr = f(entry.expr);
+      return { ...entry, expr, deps: depsOf([expr]) };
+    }
+    case 'function': {
+      const expr = f(entry.expr);
+      return { ...entry, expr, deps: depsOf([expr]).filter((d) => !entry.args.includes(d)) };
+    }
+    case 'surface':
+    case 'curve':
+    case 'field':
+    case 'point': {
+      const comps = vec(entry.comps);
+      return { ...entry, comps, deps: depsOf(comps) };
+    }
+    case 'vector':
+    case 'segment': {
+      const from = ref(entry.from);
+      const to = ref(entry.to);
+      return { ...entry, from, to, deps: depsOfRefs([from, to]) };
+    }
+  }
+}
+
+/** (x, y) fonksiyonu: Desmos'taki gibi tanımı z = f(x, y) yüzeyi olarak da çizilir. */
+export function isSurfaceFunction(entry: Entry): entry is FunctionEntry {
+  return entry.kind === 'function' && entry.args.join(',') === 'x,y';
+}

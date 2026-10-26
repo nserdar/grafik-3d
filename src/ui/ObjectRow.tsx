@@ -6,11 +6,13 @@ import type { Issue } from '../core/issues.ts';
 import { issueMessage, useT, type Messages } from '../i18n/index.ts';
 import {
   analyze,
+  entryOf,
   evaluateConstant,
   markerEnds,
   rangesValid,
   resolveObjects,
 } from '../state/analyze.ts';
+import { isSurfaceFunction } from '../core/functions.ts';
 import type { Point } from '../core/params.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { MathField } from './MathField.tsx';
@@ -28,10 +30,13 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   const failed = useObjects((s) => Boolean(s.failed[obj.id]));
   const setFocus = useObjects((s) => s.setFocus);
   const setInteracting = useObjects((s) => s.setInteracting);
-  const { values, points, issues, defined } = useObjects((s) => resolveObjects(s.objects));
+  const resolution = useObjects((s) => resolveObjects(s.objects));
+  const { values, points, issues, defined } = resolution;
   const clearFocus = useCallback(() => setFocus(null), [setFocus]);
 
-  const { entry } = analyze(obj.latex);
+  const raw = analyze(obj.latex).entry;
+  // Fonksiyon çağrıları açılmış girdi; sınıflandırma hatasında ham girdi (hata mesajı için).
+  const entry = raw.kind === 'error' ? raw : entryOf(obj, resolution);
   const issue = entry.kind === 'error' ? entry.issue : issues[obj.id];
   const status = statusOf(t, obj, entry, issue, values, points, failed);
   const slider = sliderOf(obj, entry, values);
@@ -41,7 +46,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
     <li className={`obj${obj.visible ? '' : ' obj-hidden'}`}>
       <div className="obj-gutter">
         <span className="obj-index">{index + 1}</span>
-        {entry.kind !== 'parameter' && (
+        {hasColor(entry) && (
           <>
             <button
               type="button"
@@ -213,9 +218,23 @@ function statusOf(
   if (entry.kind === 'point' || entry.kind === 'vector' || entry.kind === 'segment') {
     return { text: markerReadout(t, entry, values, points), error: false };
   }
+  if (entry.kind === 'function') {
+    const label = t.kinds.function;
+    return {
+      text: isSurfaceFunction(entry) ? `${label} · z = ${entry.name}(x, y)` : label,
+      error: false,
+    };
+  }
   const drawn = ['explicit', 'implicit', 'surface', 'curve'].includes(entry.kind);
   const label = t.kinds[entry.kind];
   return { text: drawn ? label : `${label} · ${t.notDrawnYet}`, error: false };
+}
+
+/** Parametreler ve çizilmeyen fonksiyonlar sahnede görünmez: renk ve göster/gizle yok. */
+function hasColor(entry: Entry): boolean {
+  if (entry.kind === 'parameter') return false;
+  if (entry.kind === 'function') return isSurfaceFunction(entry);
+  return true;
 }
 
 /** Nokta: koordinatlar; vektör: bileşenler ve uzunluk; doğru parçası: uzunluk. */

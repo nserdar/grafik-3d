@@ -51,6 +51,7 @@ Vite, TypeScript, React (yalnızca arayüz), three.js (sahne), math.js (ayrışt
 
 - **Değişken adları tek harftir** (Yunan harfleri ve alt indisler dahil). Bu yüzden `xy` ifadesi `x*y` olarak okunur.
 - **Nokta, vektör, doğru parçası:** `p = (1,2,3)`, `<1,0,2>` (orijinden), `vector(p, q)`, `segment(p, q)`; uçlar adlı nokta ya da `(x,y,z)` olabilir. Nokta adları parametrelerle aynı ad uzayındadır.
+- **Fonksiyonlar:** `f(x,y) = …` tanımlanınca z = f(x,y) olarak çizilir; `g(t) = …` yalnızca tanımdır. `r(t) = (…)` adlı eğri, `S(u,v) = (…)` adlı yüzeydir. `a(x+1)`: a tanımlı fonksiyonsa çağrı, değilse a·(x+1).
 - **`x = 2` bir düzlemdir**, parametre değildir. Sol tarafı x, y ya da z olan eşitlikler hiçbir zaman parametre sayılmaz.
 - **Ayrılmış adlar:** `x y z u v t e π i`. Bu yüzden vektörlere `u`, `v` adı verilemez; `a`, `b`, `w` gibi adlar kullanılır.
 - **Eşitliksiz ifade:** yalnızca x ve y içeriyorsa `z = …` kısaltması sayılır (`x^2 + y^2`).

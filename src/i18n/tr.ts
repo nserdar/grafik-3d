@@ -68,6 +68,7 @@ export const tr = {
     vector: 'Vektör',
     segment: 'Doğru parçası',
     parameter: 'Parametre',
+    function: 'Fonksiyon',
   } satisfies Record<EntryKind, string>,
 
   issues: {

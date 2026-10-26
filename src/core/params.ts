@@ -30,7 +30,9 @@ export function resolveParams(rows: readonly { id: string; entry: Entry }[]): Pa
 
   // Parametre ve nokta adları aynı ad uzayını paylaşır: aynı ad iki kez tanımlanamaz.
   const nameOf = (e: Entry) =>
-    e.kind === 'parameter' || (e.kind === 'point' && e.name) ? e.name : undefined;
+    e.kind === 'parameter' || e.kind === 'function' || (e.kind === 'point' && e.name)
+      ? e.name
+      : undefined;
   const count = new Map<string, number>();
   for (const row of rows) {
     const name = nameOf(row.entry);

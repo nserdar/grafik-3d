@@ -24,7 +24,7 @@ Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%
 
 - [x] [1] Parametrik yüzeyler x(u,v), y(u,v), z(u,v); düzenlenebilir u, v aralıkları (varsayılan [0, 2π] × [0, π]); kapanan yönlerde (tor) dikişsiz normaller, kutuplarda (küre) düzgün normal
 - [x] [2] Nokta `p=(1,2,a)`, vektör `<3,0,4>` / `vector(p,q)`, doğru parçası `segment(p,q)`; satırda koordinat, bileşen ve uzunluk okuması. Not: nokta etiketleri (ad yazısı) henüz yok
-- [ ] [3] Kullanıcı tanımlı fonksiyonlar `f(x,y)=…`; sembol tablosuyla çağrı/çarpım ayrımı, en uzun ad eşleme, tanımsız `f(…)` için "tanımla" önerisi — M
+- [x] [3] Kullanıcı tanımlı fonksiyonlar `f(x,y)=…` (tanımı yüzey olarak da çizilir), `r(t)=(…)` adlı eğri, `S(u,v)=(…)` adlı yüzey; çağrılar liste düzeyinde açılır; `a(x+1)` sembol tablosuyla çağrı/çarpım; argüman sayısı ve döngü hataları
 - [ ] [4] Parçalı ifadeler `{x>0: x^2, -x}` ve kısıtlar `expr {0<x<2}` (dışarısı NaN → üçgenler zaten atlanıyor) — S–M
 - [x] [5] Tek paydalı rasyonel üslerde gerçel kök (`x^(1/3)`, `\sqrt[3]{x}`); küçük tam sayı üsler çarpıma çevrildi
 - [ ] [6] Dual-number (ileri yönlü otomatik türev) codegen modu, 1. ve 2. derece — M–L (1–2 hafta). Normaller, div/curl, κ/τ, K/H ve robot Jacobian'ı bu tek yatırımdan beslenir

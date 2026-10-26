@@ -2,6 +2,7 @@ import { convertLatexToAsciiMath } from 'mathlive';
 import { UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
 import { classify, type Entry } from '../core/classify.ts';
 import { compile, type Params } from '../core/compile.ts';
+import { expandFunctions, isSurfaceFunction } from '../core/functions.ts';
 import { latexToText } from '../core/latex.ts';
 import { parseExpression } from '../core/normalize.ts';
 import {
@@ -35,23 +36,45 @@ export function analyze(latex: string): Analysis {
   return a;
 }
 
+/** Listenin çözümü: açılmış girdiler (fonksiyonlar yerine konmuş), değerler ve sorunlar. */
+export interface ObjectsResolution extends ParamResolution {
+  /** Satır kimliği → fonksiyon çağrıları açılmış girdi. */
+  entries: Readonly<Record<string, Entry>>;
+}
+
 let lastObjects: readonly PlotObject[] | null = null;
-let lastResolution: ParamResolution = {
+let lastResolution: ObjectsResolution = {
   values: {},
   points: {},
   issues: {},
   defined: new Set(),
+  entries: {},
 };
 
-/** Listenin parametre değerleri ve satır sorunları; aynı liste için bir kez hesaplanır. */
-export function resolveObjects(objects: readonly PlotObject[]): ParamResolution {
+/**
+ * Listenin çözümü; aynı liste için bir kez hesaplanır. Sıra: önce kullanıcı fonksiyonları
+ * açılır, sonra parametreler ve adlı noktalar çözülür.
+ */
+export function resolveObjects(objects: readonly PlotObject[]): ObjectsResolution {
   if (objects !== lastObjects) {
-    lastResolution = resolveParams(
-      objects.map((o) => ({ id: o.id, entry: analyze(o.latex).entry })),
-    );
+    const raw = objects.map((o) => ({ id: o.id, entry: analyze(o.latex).entry }));
+    const expanded = expandFunctions(raw);
+    const rows = objects.map((o) => ({ id: o.id, entry: expanded.entries[o.id]! }));
+    const params = resolveParams(rows);
+    lastResolution = {
+      ...params,
+      // Açılım hatası (döngü, argüman sayısı) parametre sorunlarından önce gelir.
+      issues: { ...params.issues, ...expanded.issues },
+      entries: expanded.entries,
+    };
     lastObjects = objects;
   }
   return lastResolution;
+}
+
+/** Satırın açılmış girdisi (çözüm yoksa ham sınıflandırma). */
+export function entryOf(obj: PlotObject, resolution: ObjectsResolution): Entry {
+  return resolution.entries[obj.id] ?? analyze(obj.latex).entry;
 }
 
 /** "2\pi" ya da "a" gibi sabit bir ifadenin değeri; geçersizse NaN. */
@@ -86,12 +109,17 @@ export type Quality = 'full' | 'draft';
 export function jobFor(
   obj: PlotObject,
   bounds: Bounds,
-  resolution: Pick<ParamResolution, 'values' | 'points'>,
+  resolution: ObjectsResolution,
   quality: Quality,
   scale: Scale = UNIT_SCALE,
 ): MeshJob | null {
   const { values, points } = resolution;
-  const { entry } = analyze(obj.latex);
+  if (resolution.issues[obj.id]) return null;
+  const resolved = entryOf(obj, resolution);
+  // f(x, y) tanımı z = f(x, y) yüzeyi olarak çizilir.
+  const entry: Entry = isSurfaceFunction(resolved)
+    ? { kind: 'explicit', axis: 'z', expr: resolved.expr, deps: resolved.deps }
+    : resolved;
   if (!('deps' in entry)) return null;
   if (entry.deps.some((d) => !(d in values) && !(d in points))) return null;
   const params = pickParams(values, entry.deps);

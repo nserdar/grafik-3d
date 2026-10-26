@@ -1,7 +1,7 @@
 import type { MathNode, SymbolNode } from 'mathjs';
 import { ParseIssue, type Issue } from './issues.ts';
 import { math } from './math.ts';
-import { parseExpression } from './normalize.ts';
+import { isUserCallName, parseExpression } from './normalize.ts';
 import { preprocess, splitCall, splitTopLevel, splitTuple } from './text.ts';
 
 export type Axis = 'x' | 'y' | 'z';
@@ -22,7 +22,9 @@ export type Entry =
   /** <a,b,c> (orijinden) ya da vector(A, B): A'dan B'ye ok. */
   | { kind: 'vector'; name?: string; from: PointRef; to: PointRef; deps: string[] }
   | { kind: 'segment'; name?: string; from: PointRef; to: PointRef; deps: string[] }
-  | { kind: 'parameter'; name: string; expr: MathNode; deps: string[] };
+  | { kind: 'parameter'; name: string; expr: MathNode; deps: string[] }
+  /** f(x, y) = expr. args: yerel değişkenler; deps: gövdenin kullandığı parametreler. */
+  | { kind: 'function'; name: string; args: string[]; expr: MathNode; deps: string[] };
 
 export type EntryKind = Entry['kind'];
 
@@ -64,6 +66,10 @@ function classifyUnsafe(s: string): Entry {
 
   const [lhs, rhs] = [sides[0]!.trim(), sides[1]!.trim()];
   if (!lhs || !rhs) throw new ParseIssue('syntax', 'empty side');
+
+  // Fonksiyon tanımı: f(x, y) = …, r(t) = (…)
+  const def = functionHead(lhs);
+  if (def) return classifyFunction(def.name, def.args, rhs);
 
   // Adlı tanım: F = (…), u = <…>, a = 2
   if (NAME_RE.test(lhs) && !COORDS.includes(lhs as Axis) && isSingleSymbol(lhs)) {
@@ -120,6 +126,43 @@ function classifyNamed(name: string, rhs: string): Entry {
   return { kind: 'parameter', name, expr, deps: depsOf([expr]) };
 }
 
+/**
+ * "f(x, y)" biçiminde bir tanım başlığı ise ad ve argümanlar. Argümanların her biri tek bir ad
+ * olmalı ve birbirinden farklı olmalı; değilse (a(x+1) gibi) tanım değil, çarpımdır.
+ */
+function functionHead(lhs: string): { name: string; args: string[] } | null {
+  const m = /^(\p{L}[\p{L}\w]*)\s*\(/u.exec(lhs);
+  if (!m || !isUserCallName(m[1]!)) return null;
+  const call = splitCall(lhs, [m[1]!]);
+  if (!call) return null;
+  const args = call.args;
+  const valid = args.every(
+    (a) => NAME_RE.test(a) && isSingleSymbol(a) && !CONSTANTS.has(a) && a !== 'i',
+  );
+  if (!valid || new Set(args).size !== args.length || args.length === 0) return null;
+  return call;
+}
+
+function classifyFunction(name: string, args: string[], rhs: string): Entry {
+  const tuple = splitTuple(rhs);
+  if (tuple) {
+    // r(t) = (…) adlı eğri, S(u, v) = (…) adlı yüzey; diğer vektör değerli fonksiyonlar yok.
+    const sorted = [...args].sort().join(',');
+    if (tuple.brackets === '()' && (sorted === 't' || sorted === 'u,v')) {
+      return { ...classifyTuple(tuple), name };
+    }
+    throw new ParseIssue('unsupported', 'vector-function');
+  }
+  const expr = parseExpression(rhs);
+  // Gövde yalnızca kendi argümanlarını değişken olarak kullanabilir.
+  rejectVariables(
+    variablesIn(expr),
+    args.filter((a) => VARIABLES.has(a)),
+  );
+  const deps = depsOf([expr]).filter((d) => !args.includes(d));
+  return { kind: 'function', name, args, expr, deps };
+}
+
 type CallEntry = Extract<Entry, { kind: 'segment' | 'vector' }>;
 
 /** segment(A, B) ve vector(A, B); A, B üçlü ya da adlı nokta. */
@@ -144,7 +187,7 @@ function pointRef(arg: string): PointRef {
   throw new ParseIssue('invalid-point', arg);
 }
 
-function depsOfRefs(refs: PointRef[]): string[] {
+export function depsOfRefs(refs: PointRef[]): string[] {
   const deps = new Set<string>();
   for (const r of refs) {
     if ('name' in r) deps.add(r.name);
@@ -196,7 +239,7 @@ function variablesIn(node: MathNode): Set<string> {
   return new Set([...symbolsIn(node)].filter((n) => VARIABLES.has(n)));
 }
 
-function depsOf(nodes: MathNode[]): string[] {
+export function depsOf(nodes: MathNode[]): string[] {
   const deps = new Set<string>();
   for (const n of nodes) {
     for (const name of symbolsIn(n)) {

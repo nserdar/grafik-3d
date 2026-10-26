@@ -198,11 +198,29 @@ function normalizeCall(rawName: string, args: MathNode[]): MathNode {
     }
   }
 
+  // Tek adlık çağrı (f(…), g_1(…), θ(…)): kullanıcı fonksiyonu olabilir. Karar liste düzeyinde
+  // verilir (functions.ts): tanımlıysa açılır, değilse tek argümanda f·(…) çarpımına döner.
+  if (isUserCallName(rawName)) return new math.FunctionNode(rawName, args);
+
   // "x(y+1)" → x·(y+1)
   if (args.length === 1) {
     return implicitProduct([splitSymbol(rawName), new math.ParenthesisNode(args[0]!)]);
   }
   throw new ParseIssue('unknown-function', rawName);
+}
+
+/** Koordinat ve sabit adları fonksiyon olamaz: x(y+1) her zaman çarpımdır. */
+const NOT_CALLABLE = new Set(['x', 'y', 'z', 'u', 'v', 't', 'e', 'pi', 'i']);
+
+/** Tek bir ad (tek harf, Yunan harfi, alt indisli) ve koordinat/sabit değil. */
+export function isUserCallName(name: string): boolean {
+  const tokens = tokenizeName(name);
+  return tokens.length === 1 && !/^\d/.test(name) && !NOT_CALLABLE.has(name);
+}
+
+/** Kullanıcı fonksiyonu çağrısı mı (yerleşik fonksiyon değil)? */
+export function isUserCall(node: MathNode): node is FunctionNode {
+  return node.type === 'FunctionNode' && !((node as FunctionNode).fn.name in FUNCTIONS);
 }
 
 /**

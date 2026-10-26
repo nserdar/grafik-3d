@@ -66,6 +66,7 @@ export const en: Messages = {
     vector: 'Vector',
     segment: 'Segment',
     parameter: 'Parameter',
+    function: 'Function',
   },
 
   issues: {
