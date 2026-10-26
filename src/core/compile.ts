@@ -95,12 +95,13 @@ const CONSTANT_JS: Record<string, string> = { pi: 'Math.PI', e: 'Math.E' };
  * Üretilen fonksiyonun dış kapsamındaki yardımcılar: her çağrıda yeniden kurulmazlar,
  * küçük oldukları için motor tarafından satır içine alınırlar.
  */
-const PRELUDE = `
+export const PRELUDE = `
 const $sq = (t) => t * t;
 const $cube = (t) => t * t * t;
 const $root = (b, p, q) => { const r = Math.pow(Math.abs(b), p / q); return b < 0 && p % 2 !== 0 ? -r : r; };
 const $nthRoot = (r, n) => (r < 0 && n % 2 === 1 ? -Math.pow(-r, 1 / n) : Math.pow(r, 1 / n));
 const $mod = (m, n) => ((m % n) + n) % n;
+const $rp = (b, p, q) => (q % 2 === 1 ? $root(b, p, q) : Math.pow(b, p / q));
 `;
 
 /**
@@ -220,7 +221,7 @@ export function toSource(node: MathNode, args: readonly string[]): CompiledSourc
 }
 
 /** `const $p0 = p["a"], …;` — parametreleri p nesnesinden okuyan bildirim. */
-function paramDeclarations(src: CompiledSource): string {
+export function paramDeclarations(src: { params: readonly string[] }): string {
   if (src.params.length === 0) return '';
   const list = src.params.map((name, i) => `$p${i} = p[${JSON.stringify(name)}]`);
   return `const ${list.join(', ')};`;

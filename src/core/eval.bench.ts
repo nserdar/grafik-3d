@@ -6,6 +6,7 @@
  */
 import { bench, describe } from 'vitest';
 import { bind, compile, toSource } from './compile.ts';
+import { bindDual, toDualSource } from './dual.ts';
 import { all, create } from 'mathjs';
 import { parseExpression } from './normalize.ts';
 import { preprocess } from './text.ts';
@@ -20,6 +21,15 @@ const params = { a: 1.5, b: 0.5 };
 const native = (x: number, y: number) => Math.sin(x) * Math.cos(y) + Math.exp(-(x * x + y * y) / 4);
 const ours = compile(parseExpression(preprocess(EXPR)), ['x', 'y']);
 const oursParams = compile(parseExpression(preprocess(EXPR_PARAMS)), ['x', 'y']);
+const dualOut = new Float64Array(10);
+const dual1 = bindDual(
+  toDualSource(parseExpression(preprocess(EXPR)), ['x', 'y'], ['x', 'y'], 1),
+  {},
+);
+const dual2 = bindDual(
+  toDualSource(parseExpression(preprocess(EXPR)), ['x', 'y'], ['x', 'y'], 2),
+  {},
+);
 const oursBound = bind(toSource(parseExpression(preprocess(EXPR_PARAMS)), ['x', 'y']), params);
 // Uygulamadaki math.js örneği yalnızca ayrıştırıcıyı içerir; karşılaştırma için tam sürüm.
 const mathjs = create(all!).parse(EXPR_PARAMS.replace(/a /, 'a*').replace(/b /, 'b*')).compile();
@@ -55,10 +65,14 @@ describe('10⁶ değerlendirme: sin(x) cos(y) + exp(-(x² + y²)/4)', () => {
   const gridParams = makeGrid();
   const gridMathjs = makeGrid();
   const gridBound = makeGrid();
+  const gridDual1 = makeGrid();
+  const gridDual2 = makeGrid();
   bench('elle yazılmış JS (üst sınır)', () => gridNative(native), options);
   bench('bizim codegen', () => gridOurs(ours), options);
   bench('bizim codegen + parametreler (a, b)', () => gridParams(oursParams, params), options);
   bench('bizim codegen + parametreler, bind', () => gridBound(oursBound as unknown as Fn), options);
+  bench('AD: değer + gradyan', () => gridDual1((x, y) => dual1(x, y, dualOut)), options);
+  bench('AD: değer + gradyan + Hessian', () => gridDual2((x, y) => dual2(x, y, dualOut)), options);
   bench(
     'math.js compile().evaluate()',
     () => {

@@ -1,6 +1,7 @@
 import { scaleBounds, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
 import type { Axis, Entry, Vec3 } from '../core/classify.ts';
 import { bind, toSource, type CompiledSource, type Params } from '../core/compile.ts';
+import { bindDual, toDualSource, type DualSource } from '../core/dual.ts';
 import { sampleCurve, type Point3 } from './curve.ts';
 import { arrowMesh, pointMesh, segmentMesh } from './markers.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
@@ -26,6 +27,8 @@ export type MeshJob =
   | {
       kind: 'implicit';
       f: CompiledSource;
+      /** ∇f için otomatik türev kaynağı: kesin normaller. */
+      df: DualSource;
       bounds: Bounds;
       params: Params;
       resolution: number;
@@ -130,6 +133,7 @@ export function jobFromEntry(
       return {
         kind: 'implicit',
         f: toSource(entry.expr, ['x', 'y', 'z']),
+        df: toDualSource(entry.expr, ['x', 'y', 'z'], ['x', 'y', 'z'], 1),
         bounds,
         params,
         resolution: IMPLICIT_RESOLUTION,
@@ -184,7 +188,8 @@ export function runJob(job: MeshJob): MeshData {
     }
     case 'implicit': {
       const f = bind(job.f, p);
-      return implicitSurface((x, y, z) => f(x, y, z), job.bounds, job.resolution);
+      const df = bindDual(job.df, p);
+      return implicitSurface((x, y, z) => f(x, y, z), job.bounds, job.resolution, df);
     }
     case 'marker': {
       // Dünya koordinatında kur (eksen ölçeği uygulanmış): küre küre, ok yuvarlak kalsın.

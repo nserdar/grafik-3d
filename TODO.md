@@ -27,7 +27,7 @@ Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%
 - [x] [3] Kullanıcı tanımlı fonksiyonlar `f(x,y)=…` (tanımı yüzey olarak da çizilir), `r(t)=(…)` adlı eğri, `S(u,v)=(…)` adlı yüzey; çağrılar liste düzeyinde açılır; `a(x+1)` sembol tablosuyla çağrı/çarpım; argüman sayısı ve döngü hataları
 - [x] [4] Parçalı ifadeler `{x>0: x^2, -x}` (iç içe, and/or/not, zincirli 0<x<2) ve satır sonu kısıtları `expr {koşul}`; açık yüzeyde `{z<3}`, örtük/eğri/yüzey/fonksiyonda kendi değişkenleri. Not: MathLive `{` için kapanışı kendisi eklemiyor
 - [x] [5] Tek paydalı rasyonel üslerde gerçel kök (`x^(1/3)`, `\sqrt[3]{x}`); küçük tam sayı üsler çarpıma çevrildi
-- [ ] [6] Dual-number (ileri yönlü otomatik türev) codegen modu, 1. ve 2. derece — M–L (1–2 hafta). Normaller, div/curl, κ/τ, K/H ve robot Jacobian'ı bu tek yatırımdan beslenir
+- [x] [6] Dual-number (ileri yönlü AD) codegen, 1. ve 2. derece (`src/core/dual.ts`); sembolik türev ve sonlu farkla doğrulandı. Maliyet (10⁶): değer 7 ms, +gradyan 25 ms, +Hessian 30 ms. Örtük yüzey normalleri artık AD'den (kesin)
 - [ ] [7] `grad`, `div`, `curl`, `jacobian`, `hessian` yerleşikleri (math.js `derivative` + ince katman), sembolik sonucu göster — M–L ([6] ile birlikte)
 - [ ] [8] Vektör alanı nesnesi: InstancedMesh oklar, doğrusal/normalize/log ölçek, büyüklüğe göre renk, dilim düzlemi, yoğunluk ayarı — M
 - [ ] [9] Hata taksonomisi (ayrıştırma, tanımsız ad, argüman sayısı, tip/boyut, döngü); hatalıyken son geçerli grafiği soluk tut — S–M

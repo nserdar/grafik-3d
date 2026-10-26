@@ -62,6 +62,18 @@ describe('jobFromEntry / runJob', () => {
     }
   });
 
+  it('örtük yüzey normalleri otomatik türevden: kürede tam radyal', () => {
+    const job = jobFromEntry(classify('x^2 + y^2 + z^2 = 9'), DEFAULT_BOUNDS, {})!;
+    expect(job.kind === 'implicit' && job.df.wrt).toEqual(['x', 'y', 'z']);
+    const m = runJob(structuredClone(job));
+    for (let k = 0; k < m.positions.length / 3; k++) {
+      const p = [m.positions[3 * k]!, m.positions[3 * k + 1]!, m.positions[3 * k + 2]!];
+      const n = [m.normals[3 * k]!, m.normals[3 * k + 1]!, m.normals[3 * k + 2]!];
+      const dot = (p[0]! * n[0]! + p[1]! * n[1]! + p[2]! * n[2]!) / Math.hypot(...p);
+      expect(dot).toBeCloseTo(1, 6); // Float32 normaller
+    }
+  });
+
   it('parametrik yüzey işi: küre, a parametresiyle ve özel aralıklarla', () => {
     const entry = classify('(a cos(u) sin(v), a sin(u) sin(v), a cos(v))');
     expect(entry.kind).toBe('surface');

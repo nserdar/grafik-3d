@@ -44,10 +44,14 @@ const CORNER_OFFSETS = [
  * - Kesişim noktası kenar üzerinde birkaç adım regula falsi ile iyileştirilir. İşaret
  *   değişimi kök değil süreksizlikse (1/x - 1'in x = 0 kutbu gibi) |f| küçülmez; atlanır.
  */
+/** (x, y, z) noktasında ∇f'yi out[1..3]'e yazar (dual.ts düzeni: out[0] = f). */
+export type GradientFn = (x: number, y: number, z: number, out: Float64Array) => number;
+
 export function implicitSurface(
   f: (x: number, y: number, z: number) => number,
   bounds: Bounds,
   n: number,
+  gradient?: GradientFn,
 ): MeshData {
   const xs = linspace(bounds.x[0], bounds.x[1], n);
   const ys = linspace(bounds.y[0], bounds.y[1], n);
@@ -161,7 +165,7 @@ export function implicitSurface(
     }
   }
 
-  const normals = gradientNormals(f, pos, bounds, n);
+  const normals = gradientNormals(f, pos, bounds, n, gradient);
   orientAndFill(pos, normals, indices);
 
   return {
@@ -172,12 +176,18 @@ export function implicitSurface(
 }
 
 /** Her tepe noktasında ∇f / |∇f| (merkezi fark). Tanımsızsa 0 bırakılır. */
+/**
+ * Her tepe noktasında ∇f / |∇f|. Otomatik türev verilmişse kesin gradyan (tek değerlendirme);
+ * sonuç sonlu değilse ya da AD yoksa merkezi fark (6 değerlendirme). Tanımsızsa 0 bırakılır.
+ */
 function gradientNormals(
   f: (x: number, y: number, z: number) => number,
   pos: number[],
   bounds: Bounds,
   n: number,
+  gradient?: GradientFn,
 ): Float32Array {
+  const g = new Float64Array(4);
   const cell =
     Math.min(bounds.x[1] - bounds.x[0], bounds.y[1] - bounds.y[0], bounds.z[1] - bounds.z[0]) /
     (n - 1);
@@ -187,9 +197,18 @@ function gradientNormals(
     const x = pos[v]!;
     const y = pos[v + 1]!;
     const z = pos[v + 2]!;
-    const gx = f(x + h, y, z) - f(x - h, y, z);
-    const gy = f(x, y + h, z) - f(x, y - h, z);
-    const gz = f(x, y, z + h) - f(x, y, z - h);
+    let gx = NaN;
+    let gy = NaN;
+    let gz = NaN;
+    if (gradient) {
+      gradient(x, y, z, g);
+      [gx, gy, gz] = [g[1]!, g[2]!, g[3]!];
+    }
+    if (!(Number.isFinite(gx) && Number.isFinite(gy) && Number.isFinite(gz))) {
+      gx = f(x + h, y, z) - f(x - h, y, z);
+      gy = f(x, y + h, z) - f(x, y - h, z);
+      gz = f(x, y, z + h) - f(x, y, z - h);
+    }
     const len = Math.hypot(gx, gy, gz);
     if (len > 0 && Number.isFinite(len)) {
       out[v] = gx / len;
