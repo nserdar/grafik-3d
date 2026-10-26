@@ -1,8 +1,16 @@
 import { useCallback } from 'react';
+import { classify, type Entry } from '../core/classify.ts';
+import type { Params } from '../core/compile.ts';
+import { formatNumber } from '../core/format.ts';
+import type { Issue } from '../core/issues.ts';
 import { issueMessage, tr } from '../i18n/tr.ts';
-import { analyze, tRangeOf } from '../state/analyze.ts';
+import { analyze, evaluateConstant, resolveObjects, tRangeOf } from '../state/analyze.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { MathField } from './MathField.tsx';
+import { Slider } from './Slider.tsx';
+
+const GREEK =
+  /^(alpha|beta|gamma|delta|epsilon|zeta|theta|iota|kappa|lambda|mu|rho|sigma|tau|upsilon|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Sigma|Phi|Psi|Omega)/;
 
 export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   const update = useObjects((s) => s.update);
@@ -11,32 +19,41 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   const focused = useObjects((s) => s.focusId === obj.id);
   const failed = useObjects((s) => Boolean(s.failed[obj.id]));
   const setFocus = useObjects((s) => s.setFocus);
+  const setInteracting = useObjects((s) => s.setInteracting);
+  const { values, issues } = useObjects((s) => resolveObjects(s.objects));
   const clearFocus = useCallback(() => setFocus(null), [setFocus]);
 
   const { entry } = analyze(obj.latex);
-  const status = statusOf(obj, entry, failed);
+  const issue = entry.kind === 'error' ? entry.issue : issues[obj.id];
+  const status = statusOf(obj, entry, issue, values, failed);
+  const slider = sliderOf(obj, entry, values);
+  const suggestions = issue?.code === 'undefined-symbol' ? sliderSuggestions(issue) : [];
 
   return (
     <li className={`obj${obj.visible ? '' : ' obj-hidden'}`}>
       <div className="obj-gutter">
         <span className="obj-index">{index + 1}</span>
-        <button
-          type="button"
-          className="swatch"
-          style={{ '--swatch': obj.color } as React.CSSProperties}
-          aria-pressed={obj.visible}
-          aria-label={obj.visible ? tr.hideObject : tr.showObject}
-          title={obj.visible ? tr.hideObject : tr.showObject}
-          onClick={() => update(obj.id, { visible: !obj.visible })}
-        />
-        <input
-          type="color"
-          className="color-input"
-          value={obj.color}
-          aria-label={tr.changeColor}
-          title={tr.changeColor}
-          onChange={(e) => update(obj.id, { color: e.target.value })}
-        />
+        {entry.kind !== 'parameter' && (
+          <>
+            <button
+              type="button"
+              className="swatch"
+              style={{ '--swatch': obj.color } as React.CSSProperties}
+              aria-pressed={obj.visible}
+              aria-label={obj.visible ? tr.hideObject : tr.showObject}
+              title={obj.visible ? tr.hideObject : tr.showObject}
+              onClick={() => update(obj.id, { visible: !obj.visible })}
+            />
+            <input
+              type="color"
+              className="color-input"
+              value={obj.color}
+              aria-label={tr.changeColor}
+              title={tr.changeColor}
+              onChange={(e) => update(obj.id, { color: e.target.value })}
+            />
+          </>
+        )}
       </div>
 
       <div className="obj-body">
@@ -50,26 +67,68 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
           focus={focused}
           onFocused={clearFocus}
         />
+
+        {slider && (
+          <div className="slider-row">
+            <MathField
+              className="range-field"
+              value={obj.slider[0]}
+              label={tr.sliderMin}
+              onChange={(v) => update(obj.id, { slider: [v, obj.slider[1]] })}
+            />
+            <Slider
+              value={slider.value}
+              min={slider.min}
+              max={slider.max}
+              label={tr.sliderValue(slider.name)}
+              onChange={(_, text) => update(obj.id, { latex: `${slider.nameLatex}=${text}` })}
+              onDragChange={setInteracting}
+            />
+            <MathField
+              className="range-field"
+              value={obj.slider[1]}
+              label={tr.sliderMax}
+              onChange={(v) => update(obj.id, { slider: [obj.slider[0], v] })}
+            />
+          </div>
+        )}
+
         {entry.kind === 'curve' && (
           <div className="t-range">
             <MathField
-              className="t-field"
+              className="range-field"
               value={obj.tRange[0]}
               label={`${tr.tRange} (min)`}
               onChange={(v) => update(obj.id, { tRange: [v, obj.tRange[1]] })}
             />
             <span className="t-sep">≤ t ≤</span>
             <MathField
-              className="t-field"
+              className="range-field"
               value={obj.tRange[1]}
               label={`${tr.tRange} (max)`}
               onChange={(v) => update(obj.id, { tRange: [obj.tRange[0], v] })}
             />
           </div>
         )}
+
         {status.text && (
           <div className={`obj-status${status.error ? ' obj-error' : ''}`} role="status">
             {status.text}
+          </div>
+        )}
+
+        {suggestions.length > 0 && (
+          <div className="suggestions">
+            {suggestions.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="suggestion"
+                onClick={() => add(obj.id, `${nameToLatex(name)}=1`, false)}
+              >
+                + {tr.addSlider(name)}
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -89,17 +148,57 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
 
 function statusOf(
   obj: PlotObject,
-  entry: ReturnType<typeof analyze>['entry'],
+  entry: Entry,
+  issue: Issue | undefined,
+  values: Params,
   failed: boolean,
 ): { text: string; error: boolean } {
-  if (entry.kind === 'error') return { text: issueMessage(entry.issue), error: true };
+  if (issue) return { text: issueMessage(issue), error: true };
   if (entry.kind === 'empty') return { text: '', error: false };
   if (failed) return { text: tr.computeFailed, error: true };
-  if ('deps' in entry && entry.deps.length > 0) {
-    return { text: tr.needsParameters(entry.deps), error: true };
+  if (entry.kind === 'parameter') {
+    // Kaydırıcısı olan sabit parametrede değer zaten görünüyor; türetilmişte değeri göster.
+    if (entry.deps.length === 0) return { text: '', error: false };
+    return { text: `= ${formatNumber(values[entry.name]!, 6)}`, error: false };
   }
-  if (entry.kind === 'curve' && !tRangeOf(obj)) return { text: tr.invalidRange, error: true };
+  if (entry.kind === 'curve' && !tRangeOf(obj, values)) {
+    return { text: tr.invalidRange, error: true };
+  }
   const drawn = ['explicit', 'implicit', 'curve'].includes(entry.kind);
   const label = tr.kinds[entry.kind];
   return { text: drawn ? label : `${label} · ${tr.notDrawnYet}`, error: false };
+}
+
+/** Yalnızca sayı olan parametre (a = 1.5, a = -2) kaydırıcı alır. */
+function sliderOf(obj: PlotObject, entry: Entry, values: Params) {
+  if (entry.kind !== 'parameter' || entry.deps.length > 0) return null;
+  const e = entry.expr;
+  const literal =
+    e.type === 'ConstantNode' ||
+    (e.type === 'OperatorNode' &&
+      (e as unknown as { fn: string; args: { type: string }[] }).fn === 'unaryMinus' &&
+      (e as unknown as { args: { type: string }[] }).args[0]?.type === 'ConstantNode');
+  const value = values[entry.name];
+  if (!literal || value === undefined) return null;
+
+  let min = evaluateConstant(obj.slider[0], values);
+  let max = evaluateConstant(obj.slider[1], values);
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min >= max) [min, max] = [-10, 10];
+  // Yazılan değer aralığın dışındaysa aralık değeri kapsayacak şekilde genişler.
+  min = Math.min(min, value);
+  max = Math.max(max, value);
+  const eq = obj.latex.indexOf('=');
+  return { name: entry.name, nameLatex: obj.latex.slice(0, eq), value, min, max };
+}
+
+/** Tanımsız adlardan parametre olarak tanımlanabilecek olanlar (i gibi ayrılmış adlar hariç). */
+function sliderSuggestions(issue: Issue): string[] {
+  return (issue.detail ?? '')
+    .split(',')
+    .filter((name) => name && classify(`${name} = 1`).kind === 'parameter');
+}
+
+/** theta → \theta, a_1 → a_1 */
+function nameToLatex(name: string): string {
+  return GREEK.test(name) ? `\\${name}` : name;
 }

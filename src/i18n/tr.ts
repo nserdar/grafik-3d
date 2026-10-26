@@ -11,8 +11,10 @@ export const tr = {
   changeColor: 'Rengi değiştir',
   equation: 'Denklem',
   tRange: 't aralığı',
-  needsParameters: (names: string[]) =>
-    `${names.join(', ')} tanımlı değil (parametreler 8. adımda gelecek)`,
+  addSlider: (name: string) => `${name} için kaydırıcı ekle`,
+  sliderMin: 'Kaydırıcı alt sınırı',
+  sliderMax: 'Kaydırıcı üst sınırı',
+  sliderValue: (name: string) => `${name} değeri`,
   computeFailed: 'Çizilemedi',
   notDrawnYet: 'Henüz çizilmiyor',
   invalidRange: 'Geçersiz aralık',
@@ -44,6 +46,10 @@ export const tr = {
     'not-an-object': () => 'Çizilecek bir şey yok: x, y, z, t ya da u, v kullanın',
     'named-expression': (d) => `${d} = … yerine z = … yazın`,
     'invalid-equation': () => 'Eşitliğin bir tarafında üçlü ya da vektör olamaz',
+    'undefined-symbol': (d) => `Tanımsız: ${d?.replaceAll(',', ', ')}`,
+    cycle: (d) => `${d} dolaylı olarak kendine bağlı`,
+    'duplicate-name': (d) => `${d} birden çok kez tanımlı`,
+    'invalid-value': (d) => `${d} bir sayı değil`,
   } satisfies Record<IssueCode, (detail?: string) => string>,
 };
 

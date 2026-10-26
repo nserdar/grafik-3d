@@ -15,7 +15,11 @@ export type IssueCode =
   | 'needs-equation' // x, y, z'nin üçü de var ama eşitlik yok
   | 'not-an-object' // koordinat içermeyen, adsız ifade
   | 'named-expression' // f = x^2 + y gibi: adlı ama koordinat içeren skaler
-  | 'invalid-equation'; // eşitliğin bir tarafında üçlü ya da vektör
+  | 'invalid-equation' // eşitliğin bir tarafında üçlü ya da vektör
+  | 'undefined-symbol' // detail = tanımsız adlar, ör. "a,b"
+  | 'cycle' // parametreler birbirine dairesel bağlı; detail = ad
+  | 'duplicate-name' // aynı parametre birden çok kez tanımlı; detail = ad
+  | 'invalid-value'; // parametre değeri sayı değil (1/0 gibi)
 
 export interface Issue {
   code: IssueCode;

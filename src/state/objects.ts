@@ -9,6 +9,8 @@ export interface PlotObject {
   visible: boolean;
   /** Eğriler için t aralığı; ifade olarak yazılır ("2pi" gibi). */
   tRange: [string, string];
+  /** Kaydırıcının alt ve üst sınırı (LaTeX). */
+  slider: [string, string];
 }
 
 interface ObjectsState {
@@ -17,12 +19,15 @@ interface ObjectsState {
   focusId: string | null;
   /** Worker'da hesaplanamayan satırlar. */
   failed: Record<string, true>;
+  /** Kaydırıcı sürükleniyor: bu sırada kaba çözünürlük kullanılır. */
+  interacting: boolean;
 
-  add: (afterId?: string) => string;
+  add: (afterId?: string, latex?: string, focus?: boolean) => string;
   update: (id: string, patch: Partial<Omit<PlotObject, 'id'>>) => void;
   remove: (id: string) => void;
   setFocus: (id: string | null) => void;
   setFailed: (id: string, failed: boolean) => void;
+  setInteracting: (interacting: boolean) => void;
 }
 
 let counter = 0;
@@ -35,6 +40,7 @@ export function newObject(latex = ''): PlotObject {
     color: OBJECT_COLORS[n % OBJECT_COLORS.length]!,
     visible: true,
     tRange: ['0', '2\\pi'],
+    slider: ['-10', '10'],
   };
 }
 
@@ -42,14 +48,15 @@ export const useObjects = create<ObjectsState>((set) => ({
   objects: [newObject('z=\\sin x\\cos y')],
   focusId: null,
   failed: {},
+  interacting: false,
 
-  add: (afterId) => {
-    const obj = newObject();
+  add: (afterId, latex = '', focus = true) => {
+    const obj = newObject(latex);
     set((s) => {
       const at = afterId ? s.objects.findIndex((o) => o.id === afterId) + 1 : s.objects.length;
       const objects = [...s.objects];
       objects.splice(at > 0 ? at : objects.length, 0, obj);
-      return { objects, focusId: obj.id };
+      return focus ? { objects, focusId: obj.id } : { objects };
     });
     return obj.id;
   },
@@ -78,4 +85,6 @@ export const useObjects = create<ObjectsState>((set) => ({
       else delete failed[id];
       return { failed };
     }),
+
+  setInteracting: (interacting) => set({ interacting }),
 }));

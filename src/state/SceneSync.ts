@@ -2,19 +2,23 @@ import type { MeshJob } from '../geometry/jobs.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import type { SurfaceStyle } from '../scene/objects.ts';
 import type { MeshClient } from '../worker/client.ts';
-import { jobFor } from './analyze.ts';
+import { jobFor, resolveObjects } from './analyze.ts';
 import type { PlotObject } from './objects.ts';
 
 interface Known {
-  /** Son gönderilen işin özeti; aynıysa yeniden hesaplanmaz. */
+  /** Son tam çözünürlüklü işin özeti; aynıysa yeniden hesaplanmaz. */
   jobKey: string | null;
+  /** Ekrandaki ağ kaba çözünürlükte mi (bırakınca tam çözünürlük gerekir)? */
+  draft: boolean;
   style: SurfaceStyle;
 }
 
 /**
  * Nesne listesini sahneyle eşitler.
  *
- * - Denklem ya da t aralığı değişince (iş özeti farklıysa) ağ worker'da yeniden üretilir.
+ * - Denklem, kullandığı parametreler ya da t aralığı değişince ağ worker'da yeniden üretilir.
+ * - Kullanıcı kaydırıcı sürüklerken (`interacting`) yalnızca değişen nesneler kaba
+ *   çözünürlükte üretilir; bırakınca yalnızca kaba çizilmiş olanlar tam çözünürlüğe geçer.
  * - Yalnızca renk/görünürlük değişince ağ yeniden kurulmaz, malzeme güncellenir.
  * - Listeden çıkan satırların işleri iptal edilir ve sahneden silinir.
  */
@@ -27,20 +31,28 @@ export class SceneSync {
     private readonly onFailed: (id: string, failed: boolean) => void,
   ) {}
 
-  sync(objects: readonly PlotObject[]) {
+  sync(objects: readonly PlotObject[], interacting: boolean) {
+    const { values } = resolveObjects(objects);
+    const bounds = this.view.getBounds();
     const seen = new Set<string>();
+
     for (const obj of objects) {
       seen.add(obj.id);
       const prev = this.known.get(obj.id);
-      const job = jobFor(obj, this.view.getBounds());
+      const job = jobFor(obj, bounds, values, 'full');
       const jobKey = job ? JSON.stringify(job) : null;
       const style: SurfaceStyle = { color: obj.color, opacity: 1, visible: obj.visible };
-      this.known.set(obj.id, { jobKey, style });
 
-      if (jobKey !== (prev?.jobKey ?? null) || !prev) {
+      if (!prev || jobKey !== prev.jobKey) {
+        const draft = interacting && job !== null;
+        this.known.set(obj.id, { jobKey, draft, style });
+        this.compute(obj.id, draft ? jobFor(obj, bounds, values, 'draft') : job);
+      } else if (prev.draft && !interacting) {
+        this.known.set(obj.id, { jobKey, draft: false, style });
         this.compute(obj.id, job);
-      } else if (!sameStyle(prev.style, style)) {
-        this.view.setStyle(obj.id, style);
+      } else {
+        this.known.set(obj.id, { ...prev, style });
+        if (!sameStyle(prev.style, style)) this.view.setStyle(obj.id, style);
       }
     }
 

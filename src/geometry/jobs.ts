@@ -38,6 +38,9 @@ export type MeshJob =
 export const EXPLICIT_RESOLUTION = 128;
 /** Kenar başına düğüm; 64³ ≈ 262 bin değerlendirme. */
 export const IMPLICIT_RESOLUTION = 64;
+/** Kaydırıcı sürüklenirken kullanılan kaba çözünürlükler (bırakınca tam çözünürlük gelir). */
+export const DRAFT_EXPLICIT_RESOLUTION = 48;
+export const DRAFT_IMPLICIT_RESOLUTION = 32;
 /** Eğrilerin varsayılan parametre aralığı. */
 export const DEFAULT_T_RANGE = [0, 2 * Math.PI] as const;
 /** Tüp yarıçapı, görüntü kutusunun en uzun kenarına oranla. */
@@ -78,6 +81,18 @@ export function jobFromEntry(
       };
     default:
       return null;
+  }
+}
+
+/** Aynı işin kaba çözünürlüklü hali (eğriler zaten ucuz; değişmez). */
+export function draftJob(job: MeshJob): MeshJob {
+  switch (job.kind) {
+    case 'explicit':
+      return { ...job, resolution: Math.min(job.resolution, DRAFT_EXPLICIT_RESOLUTION) };
+    case 'implicit':
+      return { ...job, resolution: Math.min(job.resolution, DRAFT_IMPLICIT_RESOLUTION) };
+    case 'curve':
+      return job;
   }
 }
 

@@ -14,9 +14,11 @@ export function App() {
     if (!view) return;
     const store = useObjects;
     const sync = new SceneSync(view, getMeshClient(), store.getState().setFailed);
-    sync.sync(store.getState().objects);
+    sync.sync(store.getState().objects, store.getState().interacting);
     const unsubscribe = store.subscribe((s, prev) => {
-      if (s.objects !== prev.objects) sync.sync(s.objects);
+      if (s.objects !== prev.objects || s.interacting !== prev.interacting) {
+        sync.sync(s.objects, s.interacting);
+      }
     });
     return () => {
       unsubscribe();
