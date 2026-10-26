@@ -68,6 +68,10 @@ export class SceneView {
   private animation = 0;
   private readonly viewListeners = new Set<() => void>();
   private viewportHeight = 1;
+  private bottomInset = 0;
+  private insetApplied = false;
+  /** Tuvalin panel tarafından kapatılmayan üst kısmının yüksekliği. */
+  private visibleHeight = 1;
   private viewInitialized = false;
   private readonly resizeObserver: ResizeObserver;
   private readonly darkQuery = matchMedia('(prefers-color-scheme: dark)');
@@ -229,7 +233,15 @@ export class SceneView {
 
     // Kutunun 8 köşesi de ekrana sığsın (telefon dikeyde yatay açı dar; uzun kutuda dikey).
     const tanV = Math.tan((FOV * Math.PI) / 360);
-    const distance = fitDistance(to, this.boxCorners(center), tanV, tanV * this.camera.aspect);
+    // Dikeyde yalnızca görünen alan (panelin üstü) kullanılır.
+    const { clientHeight: h } = this.container;
+    const tanVisible = h > 0 ? tanV * (this.visibleHeight / h) : tanV;
+    const distance = fitDistance(
+      to,
+      this.boxCorners(center),
+      tanVisible,
+      tanV * this.camera.aspect,
+    );
     const fromTarget = this.controls.target.clone();
 
     const place = (dir: Dir, dist: number, target: Vector3) => {
@@ -245,7 +257,9 @@ export class SceneView {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!animate || reduced || document.hidden || fromDistance === 0) {
       place(to, distance, center);
-      this.emitViewChange();
+      // Yalnızca kullanıcının istediği görünüm değişikliği bildirilir (adres çubuğu güncellensin);
+      // kutu ya da panel yerleşince yapılan otomatik sığdırma bildirilmez.
+      if (animate) this.emitViewChange();
       return;
     }
 
@@ -291,9 +305,7 @@ export class SceneView {
     const { clientWidth: w, clientHeight: h } = this.container;
     if (w === 0 || h === 0) return;
     this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
-    this.viewportHeight = h;
+    this.applyProjection(w, h);
     this.updateLabels();
     // Ana görünüm en-boy oranına bağlı; kap ilk kez boyut aldığında kur.
     if (!this.viewInitialized) {
@@ -302,6 +314,37 @@ export class SceneView {
     }
     // Boyut değişince tuval temizlenir; aynı karede yeniden çiz ki titreme olmasın.
     this.renderFrame();
+  }
+
+  /**
+   * Görünen alan tuvalin üst kısmıysa (telefonda alttan açılan panel), kameranın merkezi
+   * o alanın ortasına kaydırılır. Tuval tam ekranda kalır, panelin arkası da çizilir;
+   * ölçek değişmez (panel açılıp kapanınca sahne yakınlaşıp uzaklaşmaz), yalnızca merkez kayar.
+   */
+  private applyProjection(w: number, h: number) {
+    this.visibleHeight = Math.max(h - this.bottomInset, h * 0.3);
+    this.camera.aspect = w / h;
+    const shift = (h - this.visibleHeight) / 2;
+    if (shift > 0) this.camera.setViewOffset(w, h, 0, shift, w, h);
+    else this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
+    this.viewportHeight = h;
+  }
+
+  /** Alttan kapanan alanın yüksekliği (CSS piksel); sahne bunun üstüne ortalanır. */
+  setBottomInset(px: number) {
+    if (px === this.bottomInset) return;
+    const first = this.bottomInset === 0 && !this.insetApplied;
+    this.bottomInset = px;
+    this.insetApplied = true;
+    const { clientWidth: w, clientHeight: h } = this.container;
+    if (w === 0 || h === 0) return;
+    this.applyProjection(w, h);
+    this.updateLabels();
+    // İlk kez (açılışta) panel yerleşince kutu görünen alana sığdırılır; sonraki panel
+    // hareketlerinde kullanıcının yakınlaştırması korunur.
+    if (first) this.setView('current', false);
+    else this.requestRender();
   }
 
   private rebuildAxes() {

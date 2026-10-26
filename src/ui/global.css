@@ -37,6 +37,8 @@ body,
 }
 
 body {
+  overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg);
   color: var(--fg);
 }
@@ -47,11 +49,11 @@ body {
   grid-template-columns: minmax(300px, 380px) 1fr;
 }
 
-/* 13. adımda telefona özel düzen gelecek; şimdilik dar ekranda üst üste. */
+/* Telefon: sahne tam ekran, liste alttan açılan panelde (bkz. .sheet). */
 @media (max-width: 700px) {
   .app {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 40%) 1fr;
+    height: 100dvh;
   }
 }
 
@@ -209,13 +211,18 @@ body {
   min-height: 0;
   background: var(--panel);
   border-right: 1px solid var(--line);
+}
+
+.panel-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .panel-header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -520,4 +527,80 @@ math-field::part(menu-toggle) {
   border: none;
   background: transparent;
   cursor: text;
+}
+
+/* ---- Telefon: alttan açılan panel ---- */
+
+@media (max-width: 700px) {
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    border-right: none;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -6px 24px rgb(0 0 0 / 0.22);
+    transition:
+      transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+      bottom 0.2s ease;
+    will-change: transform;
+  }
+
+  .sheet-dragging {
+    transition: none;
+  }
+
+  /* Tutamak ve başlık sürüklenebilir; tarayıcı kaydırması devreye girmesin. */
+  .sheet-grab {
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .sheet-handle {
+    width: 40px;
+    height: 5px;
+    margin: 8px auto 2px;
+    border-radius: 3px;
+    background: var(--muted);
+    opacity: 0.6;
+  }
+
+  .sheet-handle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .sheet .panel-header {
+    padding-top: 6px;
+  }
+
+  .panel-scroll {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .view-toolbar {
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+  }
+
+  .view-button {
+    min-width: 34px;
+    height: 34px;
+  }
+
+  /* iOS 16 px'ten küçük alanlara odaklanınca sayfayı yakınlaştırır. */
+  .bounds-input,
+  .share-manual input {
+    font-size: 16px;
+  }
+
+  .obj-field {
+    font-size: 19px;
+  }
+}
+
+/* Dokunmatik ekranda çift dokunarak yakınlaştırma düğmeleri geciktirmesin. */
+button,
+.swatch {
+  touch-action: manipulation;
 }

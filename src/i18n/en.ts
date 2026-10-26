@@ -18,6 +18,8 @@ export const en: Messages = {
   notDrawnYet: 'Not drawn yet',
   invalidRange: 'Invalid range',
 
+  toggleList: 'Expand/collapse list',
+
   language: {
     other: 'TR',
     switch: 'Türkçeye geç',

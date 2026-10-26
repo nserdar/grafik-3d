@@ -1,5 +1,5 @@
 import { MathfieldElement } from 'mathlive';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { displayScale } from '../core/bounds.ts';
 import { useLang } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
@@ -15,6 +15,8 @@ import { Viewport } from './Viewport.tsx';
 export function App() {
   const [view, setView] = useState<SceneView | null>(null);
   const lang = useLang((s) => s.lang);
+  // Telefonda panel sahnenin altını kaplar; sahne görünen kısma ortalanır.
+  const onInsetChange = useCallback((px: number) => view?.setBottomInset(px), [view]);
 
   // Ekran okuyucular ve MathLive doğru dili kullansın.
   useEffect(() => {
@@ -64,7 +66,7 @@ export function App() {
 
   return (
     <main className="app">
-      <ObjectPanel />
+      <ObjectPanel onInsetChange={onInsetChange} />
       <div className="stage">
         <Viewport onReady={setView} />
         {view && <ViewToolbar view={view} />}

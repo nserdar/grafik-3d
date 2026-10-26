@@ -19,6 +19,8 @@ export const tr = {
   notDrawnYet: 'Henüz çizilmiyor',
   invalidRange: 'Geçersiz aralık',
 
+  toggleList: 'Listeyi aç/kapat',
+
   language: {
     /** Düğmede gösterilen, geçilecek dilin kısaltması. */
     other: 'EN',
