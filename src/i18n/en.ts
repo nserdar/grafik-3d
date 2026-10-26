@@ -19,6 +19,20 @@ export const en: Messages = {
   invalidRange: 'Invalid range',
   length: 'length',
 
+  field: {
+    length: 'Arrow length',
+    linear: 'Proportional',
+    normalize: 'Equal',
+    log: 'Logarithmic',
+    density: 'Arrows per axis',
+    colorByMagnitude: 'Color by magnitude',
+    slice: 'Slice',
+    sliceNone: 'Whole box',
+    slicePlane: (axis: string) => `${axis} =`,
+    sliceAt: (axis: string) => `Slice position (${axis})`,
+    magnitude: 'Magnitude scale',
+  },
+
   toggleList: 'Expand/collapse list',
 
   language: {

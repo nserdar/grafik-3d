@@ -1,5 +1,6 @@
 import { compressToEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_FIELD } from '../geometry/field.ts';
 import {
   decodeScene,
   encodeScene,
@@ -18,6 +19,7 @@ const obj = (latex: string, patch: Partial<SharedObject> = {}): SharedObject => 
   uRange: ['0', '2\\pi'],
   vRange: ['0', '\\pi'],
   slider: ['-10', '10'],
+  field: DEFAULT_FIELD,
   ...patch,
 });
 
@@ -116,5 +118,31 @@ describe('decodeScene: bozuk ve kötü niyetli girdiler', () => {
     // JSON'da Infinity yok; 1e999 ayrıştırılınca Infinity olur.
     const json = '{"v":1,"o":[],"k":[1e999,0,0,0,0,0]}';
     expect(decodeScene(compressToEncodedURIComponent(json))!.camera).toBeUndefined();
+  });
+});
+
+describe('vektör alanı ayarları', () => {
+  it('gidiş-dönüş', () => {
+    const field = {
+      ...DEFAULT_FIELD,
+      scale: 'log',
+      density: 12,
+      slice: 'z',
+      sliceAt: 'a',
+    } as const;
+    const s = { ...scene, objects: [obj('F=\\left(-y,x,0\\right)', { field })] };
+    expect(decodeScene(encodeScene(s))!.objects[0]!.field).toEqual(field);
+  });
+
+  it('varsayılanlar yazılmaz; bozuk değerler varsayılana döner', () => {
+    const encode = (f: unknown) =>
+      compressToEncodedURIComponent(JSON.stringify({ v: 1, o: [{ l: 'F', c: '#000000', f }] }));
+    expect(
+      decodeScene(encode({ scale: 'cubic', density: 99, slice: 'w', colorByMagnitude: 1 }))!
+        .objects[0]!.field,
+    ).toEqual(DEFAULT_FIELD);
+    expect(decodeScene(encode({ density: 4, colorByMagnitude: false }))!.objects[0]!.field).toEqual(
+      { ...DEFAULT_FIELD, density: 4, colorByMagnitude: false },
+    );
   });
 });

@@ -439,6 +439,57 @@ math-field::part(menu-toggle) {
   white-space: nowrap;
 }
 
+.field-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.field-row select {
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 2px;
+}
+
+.field-row .range-field {
+  min-width: 36px;
+  max-width: 64px;
+}
+
+.field-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.field-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.field-gradient {
+  display: inline-block;
+  width: 56px;
+  height: 8px;
+  border-radius: 2px;
+}
+
 .obj-symbolic {
   margin-top: 2px;
   overflow-x: auto;

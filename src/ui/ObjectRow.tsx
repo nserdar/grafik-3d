@@ -15,6 +15,12 @@ import {
   resolveObjects,
 } from '../state/analyze.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
+import {
+  viridisCss,
+  type FieldScale,
+  type FieldSettings,
+  type SliceAxis,
+} from '../geometry/field.ts';
 import { symbolicLatex, usesVectorCalculus } from '../core/symbolic.ts';
 import type { Point } from '../core/params.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
@@ -31,6 +37,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   const remove = useObjects((s) => s.remove);
   const focused = useObjects((s) => s.focusId === obj.id);
   const failed = useObjects((s) => Boolean(s.failed[obj.id]));
+  const magnitude = useObjects((s) => s.magnitude[obj.id]);
   const setFocus = useObjects((s) => s.setFocus);
   const setInteracting = useObjects((s) => s.setInteracting);
   const resolution = useObjects((s) => resolveObjects(s.objects));
@@ -111,6 +118,14 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
           </div>
         )}
 
+        {entry.kind === 'field' && (
+          <FieldControls
+            value={obj.field}
+            magnitude={magnitude}
+            onChange={(patch) => update(obj.id, { field: { ...obj.field, ...patch } })}
+          />
+        )}
+
         {entry.kind === 'curve' && (
           <RangeRow
             name="t"
@@ -172,6 +187,92 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         ×
       </button>
     </li>
+  );
+}
+
+const DENSITIES = [4, 6, 8, 10, 12, 16, 20];
+const SCALES: readonly FieldScale[] = ['linear', 'normalize', 'log'];
+const GRADIENT = `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map(viridisCss).join(', ')})`;
+
+/** Vektör alanı: ok boyu, yoğunluk, renk, dilim düzlemi ve |F| renk ölçeği. */
+function FieldControls({
+  value,
+  magnitude,
+  onChange,
+}: {
+  value: FieldSettings;
+  magnitude: readonly [number, number] | undefined;
+  onChange: (patch: Partial<FieldSettings>) => void;
+}) {
+  const t = useT();
+  const densities = DENSITIES.includes(value.density) ? DENSITIES : [...DENSITIES, value.density];
+  return (
+    <div className="field-controls">
+      <div className="field-row">
+        <select
+          aria-label={t.field.length}
+          title={t.field.length}
+          value={value.scale}
+          onChange={(e) => onChange({ scale: e.target.value as FieldScale })}
+        >
+          {SCALES.map((s) => (
+            <option key={s} value={s}>
+              {t.field[s]}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={t.field.density}
+          title={t.field.density}
+          value={value.density}
+          onChange={(e) => onChange({ density: Number(e.target.value) })}
+        >
+          {densities.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={t.field.slice}
+          title={t.field.slice}
+          value={value.slice}
+          onChange={(e) => onChange({ slice: e.target.value as SliceAxis })}
+        >
+          <option value="none">{t.field.sliceNone}</option>
+          {(['x', 'y', 'z'] as const).map((a) => (
+            <option key={a} value={a}>
+              {t.field.slicePlane(a)}
+            </option>
+          ))}
+        </select>
+        {value.slice !== 'none' && (
+          <MathField
+            className="range-field"
+            value={value.sliceAt}
+            label={t.field.sliceAt(value.slice)}
+            onChange={(sliceAt) => onChange({ sliceAt })}
+          />
+        )}
+      </div>
+      <div className="field-row">
+        <label className="field-check">
+          <input
+            type="checkbox"
+            checked={value.colorByMagnitude}
+            onChange={(e) => onChange({ colorByMagnitude: e.target.checked })}
+          />
+          {t.field.colorByMagnitude}
+        </label>
+        {value.colorByMagnitude && magnitude && (
+          <span className="field-legend" aria-label={t.field.magnitude} title={t.field.magnitude}>
+            {formatNumber(magnitude[0], 3)}
+            <span className="field-gradient" style={{ background: GRADIENT }} />
+            {formatNumber(magnitude[1], 3)}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -247,7 +348,7 @@ function statusOf(
       error: false,
     };
   }
-  const drawn = ['explicit', 'implicit', 'surface', 'curve'].includes(entry.kind);
+  const drawn = ['explicit', 'implicit', 'surface', 'curve', 'field'].includes(entry.kind);
   const label = t.kinds[entry.kind];
   return { text: drawn ? label : `${label} · ${t.notDrawnYet}`, error: false };
 }

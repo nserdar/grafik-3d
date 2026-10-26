@@ -1,8 +1,11 @@
+import type { InstanceData } from './field.ts';
 /** Sahneden bağımsız üçgen ağı; worker'dan kopyalanmadan aktarılabilir diziler. */
 export interface MeshData {
   positions: Float32Array;
   normals: Float32Array;
   indices: Uint32Array;
+  /** Varsa ağ tek bir örnektir; sahne bu matrislerle çoğaltarak çizer (vektör alanı). */
+  instances?: InstanceData;
 }
 
 /**

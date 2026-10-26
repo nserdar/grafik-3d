@@ -53,6 +53,7 @@ Vite, TypeScript, React (yalnızca arayüz), three.js (sahne), math.js (ayrışt
 - **Nokta, vektör, doğru parçası:** `p = (1,2,3)`, `<1,0,2>` (orijinden), `vector(p, q)`, `segment(p, q)`; uçlar adlı nokta ya da `(x,y,z)` olabilir. Nokta adları parametrelerle aynı ad uzayındadır.
 - **Fonksiyonlar:** `f(x,y) = …` tanımlanınca z = f(x,y) olarak çizilir; `g(t) = …` yalnızca tanımdır. `r(t) = (…)` adlı eğri, `S(u,v) = (…)` adlı yüzeydir. `a(x+1)`: a tanımlı fonksiyonsa çağrı, değilse a·(x+1).
 - **Parçalı ifade ve kısıt:** `{x>0: x^2, -x}` (varsayılan yoksa NaN); satır sonunda `{0<x<2}` kısıtı bütün nesneye uygulanır, birden çok kısıt "ve" anlamındadır. Karşılaştırmalar yalnızca koşul yerlerinde geçerlidir.
+- **Vektör alanı:** `F = (P, Q, R)` — P, Q, R yalnızca x, y, z ve parametrelere bağlı üçlü; ok olarak çizilir (ayarlar satırda).
 - **Vektör analizi:** `grad f` / `∇f` alan, `curl F` / `∇×F` alan, `div F` / `∇·F` skaler (`div(grad f)` Laplasyen). `f` adlı fonksiyon (kendi argümanlarıyla türevlenir) ya da ifade, `F` adlı alan ya da başka bir işleç sonucu olabilir.
 - **`x = 2` bir düzlemdir**, parametre değildir. Sol tarafı x, y ya da z olan eşitlikler hiçbir zaman parametre sayılmaz.
 - **Ayrılmış adlar:** `x y z u v t e π i`. Bu yüzden vektörlere `u`, `v` adı verilemez; `a`, `b`, `w` gibi adlar kullanılır.

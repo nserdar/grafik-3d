@@ -1,4 +1,12 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
+import {
+  DEFAULT_FIELD,
+  MAX_DENSITY,
+  MIN_DENSITY,
+  type FieldScale,
+  type FieldSettings,
+  type SliceAxis,
+} from '../geometry/field.ts';
 
 /**
  * Paylaşılan sahne: nesneler, görüntü aralığı ve kamera. URL'de `#s=…` olarak,
@@ -16,6 +24,7 @@ export interface SharedObject {
   uRange: [string, string];
   vRange: [string, string];
   slider: [string, string];
+  field: FieldSettings;
 }
 
 export type AxisText = readonly [string, string];
@@ -43,7 +52,17 @@ const FALLBACK_COLOR = '#5b6cf0';
 /** Kısa anahtarlı biçim: varsayılan değerler yazılmaz, böylece bağlantı kısa kalır. */
 interface Compact {
   v: number;
-  o: { l: string; c: string; h?: 1; t?: AxisText; u?: AxisText; v?: AxisText; s?: AxisText }[];
+  o: {
+    l: string;
+    c: string;
+    h?: 1;
+    t?: AxisText;
+    u?: AxisText;
+    v?: AxisText;
+    s?: AxisText;
+    /** Vektör alanı ayarlarının varsayılandan farklı olanları. */
+    f?: Partial<FieldSettings>;
+  }[];
   b?: { x?: AxisText; y?: AxisText; z?: AxisText };
   e?: 1;
   k?: number[];
@@ -60,6 +79,7 @@ export function encodeScene(scene: SharedScene): string {
       ...(sameRange(o.uRange, DEFAULT_U) ? {} : { u: o.uRange }),
       ...(sameRange(o.vRange, DEFAULT_V) ? {} : { v: o.vRange }),
       ...(sameRange(o.slider, DEFAULT_SLIDER) ? {} : { s: o.slider }),
+      ...fieldDiff(o.field),
     })),
   };
   const b: Compact['b'] = {};
@@ -100,6 +120,7 @@ export function decodeScene(encoded: string): SharedScene | null {
       uRange: range(o.u) ?? [...DEFAULT_U],
       vRange: range(o.v) ?? [...DEFAULT_V],
       slider: range(o.s) ?? [...DEFAULT_SLIDER],
+      field: fieldSettings(o.f),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -127,6 +148,36 @@ export function sceneFromHash(hash: string): SharedScene | null {
 
 export function hashForScene(scene: SharedScene): string {
   return `#${HASH_KEY}=${encodeScene(scene)}`;
+}
+
+function fieldDiff(field: FieldSettings): { f?: Partial<FieldSettings> } {
+  const diff: Partial<Record<keyof FieldSettings, unknown>> = {};
+  for (const key of Object.keys(DEFAULT_FIELD) as (keyof FieldSettings)[]) {
+    if (field[key] !== DEFAULT_FIELD[key]) diff[key] = field[key];
+  }
+  return Object.keys(diff).length > 0 ? { f: diff as Partial<FieldSettings> } : {};
+}
+
+const FIELD_SCALES: readonly FieldScale[] = ['linear', 'normalize', 'log'];
+const SLICE_AXES: readonly SliceAxis[] = ['none', 'x', 'y', 'z'];
+
+function fieldSettings(v: unknown): FieldSettings {
+  const f = isRecord(v) ? v : {};
+  const pick = <T>(value: unknown, allowed: readonly T[], fallback: T): T =>
+    allowed.includes(value as T) ? (value as T) : fallback;
+  return {
+    scale: pick(f.scale, FIELD_SCALES, DEFAULT_FIELD.scale),
+    density:
+      Number.isInteger(f.density) &&
+      (f.density as number) >= MIN_DENSITY &&
+      (f.density as number) <= MAX_DENSITY
+        ? (f.density as number)
+        : DEFAULT_FIELD.density,
+    colorByMagnitude:
+      typeof f.colorByMagnitude === 'boolean' ? f.colorByMagnitude : DEFAULT_FIELD.colorByMagnitude,
+    slice: pick(f.slice, SLICE_AXES, DEFAULT_FIELD.slice),
+    sliceAt: text(f.sliceAt, LIMITS.range) ?? DEFAULT_FIELD.sliceAt,
+  };
 }
 
 function sameRange(a: AxisText, b: AxisText) {

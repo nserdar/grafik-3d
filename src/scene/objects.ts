@@ -2,6 +2,8 @@ import {
   BufferAttribute,
   BufferGeometry,
   DoubleSide,
+  InstancedBufferAttribute,
+  InstancedMesh,
   Mesh,
   MeshStandardMaterial,
   Plane,
@@ -9,6 +11,7 @@ import {
   type Object3D,
 } from 'three';
 import type { Bounds } from '../core/bounds.ts';
+import type { InstanceData } from '../geometry/field.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 
 export interface SurfaceStyle {
@@ -31,6 +34,7 @@ export function boxClippingPlanes(b: Bounds): Plane[] {
 }
 
 export function createSurface(data: MeshData, style: SurfaceStyle, clip: Plane[]): Mesh {
+  if (data.instances) return createInstanced(data, data.instances, style, clip);
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
   geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
@@ -58,11 +62,44 @@ export function createSurface(data: MeshData, style: SurfaceStyle, clip: Plane[]
   return mesh;
 }
 
+/**
+ * Aynı ağın çok sayıda kopyası (vektör alanı okları). Örnek matrisleri dünya koordinatında
+ * geldiği için nesne, ölçekli nesne grubunun içinde 1/ölçek ile yerleştirilir.
+ * Renkler örnek başınaysa malzeme beyazdır ve nesne rengi kullanılmaz.
+ */
+function createInstanced(
+  data: MeshData,
+  instances: InstanceData,
+  style: SurfaceStyle,
+  clip: Plane[],
+): Mesh {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
+  geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
+  geometry.setIndex(new BufferAttribute(data.indices, 1));
+  const material = new MeshStandardMaterial({
+    color: instances.colors ? '#ffffff' : style.color,
+    roughness: 0.5,
+    metalness: 0,
+    clippingPlanes: clip,
+  });
+  const mesh = new InstancedMesh(geometry, material, instances.count);
+  mesh.instanceMatrix = new InstancedBufferAttribute(instances.matrices, 16);
+  if (instances.colors) mesh.instanceColor = new InstancedBufferAttribute(instances.colors, 3);
+  const [kx, ky, kz] = instances.worldScale;
+  mesh.scale.set(1 / kx, 1 / ky, 1 / kz);
+  // Sınır küresi örneklerden hesaplanmıyor; oklar zaten kutunun içinde.
+  mesh.frustumCulled = false;
+  mesh.userData.ownColors = instances.colors !== null;
+  mesh.visible = style.visible;
+  return mesh;
+}
+
 /** Ağı yeniden kurmadan rengi, saydamlığı ve görünürlüğü günceller. */
 export function applyStyle(mesh: Mesh, style: SurfaceStyle) {
   const m = mesh.material as MeshStandardMaterial;
   const transparent = style.opacity < 1;
-  m.color.set(style.color);
+  if (!mesh.userData.ownColors) m.color.set(style.color);
   m.opacity = style.opacity;
   if (m.transparent !== transparent) {
     m.transparent = transparent;

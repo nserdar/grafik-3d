@@ -3,6 +3,7 @@ import type { Axis, Entry, Vec3 } from '../core/classify.ts';
 import { bind, toSource, type CompiledSource, type Params } from '../core/compile.ts';
 import { bindDual, toDualSource, type DualSource } from '../core/dual.ts';
 import { sampleCurve, type Point3 } from './curve.ts';
+import { vectorField, type FieldOptions } from './field.ts';
 import { arrowMesh, pointMesh, segmentMesh } from './markers.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
 import { implicitSurface } from './implicit.ts';
@@ -52,6 +53,14 @@ export type MeshJob =
       scale: Scale;
     }
   | {
+      kind: 'field';
+      comps: Vec3<CompiledSource>;
+      bounds: Bounds;
+      scale: Scale;
+      params: Params;
+      options: FieldOptions;
+    }
+  | {
       kind: 'curve';
       comps: Vec3<CompiledSource>;
       t: readonly [number, number];
@@ -85,7 +94,15 @@ export interface JobOptions {
   u?: readonly [number, number];
   v?: readonly [number, number];
   scale?: Scale;
+  field?: FieldOptions;
 }
+
+export const DEFAULT_FIELD_OPTIONS: FieldOptions = {
+  scale: 'linear',
+  density: 8,
+  colorByMagnitude: true,
+  slice: null,
+};
 /** Tüp yarıçapı, görüntü kutusunun en uzun kenarına oranla. */
 const TUBE_RADIUS = 0.006;
 /** Nokta ve ok boyutları, kutu boyuna oranla (dünya koordinatında). */
@@ -118,6 +135,7 @@ export function jobFromEntry(
     u = DEFAULT_U_RANGE,
     v = DEFAULT_V_RANGE,
     scale = UNIT_SCALE,
+    field = DEFAULT_FIELD_OPTIONS,
   } = options;
   switch (entry.kind) {
     case 'explicit':
@@ -157,6 +175,15 @@ export function jobFromEntry(
         scale,
         params,
       };
+    case 'field':
+      return {
+        kind: 'field',
+        comps: entry.comps.map((c) => toSource(c, ['x', 'y', 'z'])) as Vec3<CompiledSource>,
+        bounds,
+        scale,
+        params,
+        options: field,
+      };
     default:
       return null;
   }
@@ -174,6 +201,7 @@ export function draftJob(job: MeshJob): MeshJob {
     case 'surface':
       return { ...job, resolution: Math.min(job.resolution, DRAFT_SURFACE_RESOLUTION) };
     case 'curve':
+    case 'field':
       return job;
   }
 }
@@ -220,6 +248,19 @@ export function runJob(job: MeshJob): MeshData {
         job.bounds,
         n,
         n,
+      );
+    }
+    case 'field': {
+      const [fx, fy, fz] = job.comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;
+      return vectorField(
+        (x, y, z, out) => {
+          out[0] = fx(x, y, z);
+          out[1] = fy(x, y, z);
+          out[2] = fz(x, y, z);
+        },
+        job.bounds,
+        job.scale,
+        job.options,
       );
     }
     case 'curve': {

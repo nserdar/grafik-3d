@@ -111,8 +111,7 @@ describe('jobFromEntry / runJob', () => {
     }
   });
 
-  it('henüz çizilmeyen türler için null', () => {
+  it('çizilmeyen türler için null', () => {
     expect(jobFromEntry(classify('c = 1'), DEFAULT_BOUNDS, {})).toBeNull();
-    expect(jobFromEntry(classify('F = (-y, x, 0)'), DEFAULT_BOUNDS, {})).toBeNull();
   });
 });

@@ -29,6 +29,10 @@ export class SceneSync {
     private readonly view: SceneView,
     private readonly client: MeshClient,
     private readonly onFailed: (id: string, failed: boolean) => void,
+    private readonly onMagnitude: (
+      id: string,
+      range: readonly [number, number] | null,
+    ) => void = () => {},
   ) {}
 
   sync(objects: readonly PlotObject[], interacting: boolean) {
@@ -62,6 +66,7 @@ export class SceneSync {
       this.known.delete(id);
       this.client.cancel(id);
       this.view.removeObject(id);
+      this.onMagnitude(id, null);
     }
   }
 
@@ -78,6 +83,7 @@ export class SceneSync {
       this.client.cancel(id);
       this.view.removeObject(id);
       this.onFailed(id, false);
+      this.onMagnitude(id, null);
       return;
     }
     this.client.request(
@@ -89,6 +95,7 @@ export class SceneSync {
         if (!style) return;
         this.view.setSurface(id, mesh, style);
         this.onFailed(id, false);
+        this.onMagnitude(id, mesh.instances?.magnitude ?? null);
       },
       () => {
         this.view.removeObject(id);

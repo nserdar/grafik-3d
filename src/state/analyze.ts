@@ -13,6 +13,7 @@ import {
   type Point,
 } from '../core/params.ts';
 import { preprocess } from '../core/text.ts';
+import type { FieldOptions, FieldSettings } from '../geometry/field.ts';
 import { draftJob, jobFromEntry, markerJob, type MeshJob } from '../geometry/jobs.ts';
 import type { PlotObject } from './objects.ts';
 
@@ -134,6 +135,9 @@ export function jobFor(
   if (entry.kind === 'curve') {
     const t = rangeOf(obj.tRange, values);
     job = t ? jobFromEntry(entry, bounds, params, { t, scale }) : null;
+  } else if (entry.kind === 'field') {
+    const field = fieldOptions(obj.field, values);
+    job = field ? jobFromEntry(entry, bounds, params, { scale, field }) : null;
   } else if (entry.kind === 'surface') {
     const u = rangeOf(obj.uRange, values);
     const v = rangeOf(obj.vRange, values);
@@ -142,6 +146,16 @@ export function jobFor(
     job = jobFromEntry(entry, bounds, params);
   }
   return job && quality === 'draft' ? draftJob(job) : job;
+}
+
+/** Satır ayarlarından iş seçenekleri; dilim konumu hesaplanamıyorsa null. */
+export function fieldOptions(settings: FieldSettings, params: Params): FieldOptions | null {
+  const { scale, density, colorByMagnitude, slice } = settings;
+  if (slice === 'none') return { scale, density, colorByMagnitude, slice: null };
+  const at = evaluateConstant(settings.sliceAt, params);
+  return Number.isFinite(at)
+    ? { scale, density, colorByMagnitude, slice: { axis: slice, at } }
+    : null;
 }
 
 /**

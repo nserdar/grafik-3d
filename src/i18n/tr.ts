@@ -22,6 +22,20 @@ export const tr = {
 
   toggleList: 'Listeyi aç/kapat',
 
+  field: {
+    length: 'Ok boyu',
+    linear: 'Orantılı',
+    normalize: 'Eşit',
+    log: 'Logaritmik',
+    density: 'Eksen başına ok',
+    colorByMagnitude: 'Büyüklüğe göre renk',
+    slice: 'Dilim',
+    sliceNone: 'Tüm kutu',
+    slicePlane: (axis: string) => `${axis} =`,
+    sliceAt: (axis: string) => `Dilim konumu (${axis})`,
+    magnitude: 'Büyüklük ölçeği',
+  },
+
   language: {
     /** Düğmede gösterilen, geçilecek dilin kısaltması. */
     other: 'EN',

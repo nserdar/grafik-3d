@@ -14,11 +14,16 @@ const api = {
     const mesh = runJob(job);
     const ms = performance.now() - t0;
     // Diziler kopyalanmadan ana thread'e devredilir.
-    return transfer({ mesh, ms }, [
+    const buffers: ArrayBufferLike[] = [
       mesh.positions.buffer,
       mesh.normals.buffer,
       mesh.indices.buffer,
-    ]);
+    ];
+    if (mesh.instances) {
+      buffers.push(mesh.instances.matrices.buffer);
+      if (mesh.instances.colors) buffers.push(mesh.instances.colors.buffer);
+    }
+    return transfer({ mesh, ms }, buffers as Transferable[]);
   },
 };
 
