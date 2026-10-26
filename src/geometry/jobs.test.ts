@@ -14,6 +14,15 @@ describe('jobFromEntry / runJob', () => {
     expect(m1.positions[2]).toBeCloseTo(2 * Math.sin(-5) - 5, 5);
   });
 
+  it('örtük yüzey işi: x² + y² + z² = c, c parametresiyle', () => {
+    const job = jobFromEntry(classify('x^2 + y^2 + z^2 = c'), DEFAULT_BOUNDS, { c: 9 })!;
+    expect(job.kind).toBe('implicit');
+    const m = runJob(structuredClone(job));
+    expect(m.indices.length).toBeGreaterThan(0);
+    const p = [m.positions[0]!, m.positions[1]!, m.positions[2]!];
+    expect(Math.hypot(...p)).toBeCloseTo(3, 5);
+  });
+
   it('henüz çizilmeyen türler için null', () => {
     expect(jobFromEntry(classify('(cos(t), sin(t), t)'), DEFAULT_BOUNDS, {})).toBeNull();
     expect(jobFromEntry(classify('c = 1'), DEFAULT_BOUNDS, {})).toBeNull();
