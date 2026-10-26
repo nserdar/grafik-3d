@@ -2,7 +2,7 @@ import type { MathNode, SymbolNode } from 'mathjs';
 import { ParseIssue, type Issue } from './issues.ts';
 import { math } from './math.ts';
 import { parseExpression } from './normalize.ts';
-import { preprocess, splitTopLevel, splitTuple } from './text.ts';
+import { preprocess, splitCall, splitTopLevel, splitTuple } from './text.ts';
 
 export type Axis = 'x' | 'y' | 'z';
 export type Vec3<T> = [T, T, T];
@@ -19,10 +19,19 @@ export type Entry =
   | { kind: 'curve'; name?: string; comps: Vec3<MathNode>; deps: string[] }
   | { kind: 'field'; name?: string; comps: Vec3<MathNode>; deps: string[] }
   | { kind: 'point'; name?: string; comps: Vec3<MathNode>; deps: string[] }
-  | { kind: 'vector'; name?: string; comps: Vec3<MathNode>; deps: string[] }
+  /** <a,b,c> (orijinden) ya da vector(A, B): A'dan B'ye ok. */
+  | { kind: 'vector'; name?: string; from: PointRef; to: PointRef; deps: string[] }
+  | { kind: 'segment'; name?: string; from: PointRef; to: PointRef; deps: string[] }
   | { kind: 'parameter'; name: string; expr: MathNode; deps: string[] };
 
 export type EntryKind = Entry['kind'];
+
+/** Nokta argümanı: doğrudan bir üçlü ya da adlı bir nokta (p). */
+export type PointRef = { tuple: Vec3<MathNode> } | { name: string };
+
+const ORIGIN = (): PointRef => ({
+  tuple: [new math.ConstantNode(0), new math.ConstantNode(0), new math.ConstantNode(0)],
+});
 
 const COORDS = ['x', 'y', 'z'] as const;
 /** Nesne türünü belirleyen değişkenler. */
@@ -87,6 +96,8 @@ function classifyUnsafe(s: string): Entry {
 
 /** Eşitliksiz satır: üçlü, vektör ya da z = f(x, y) kısaltması. */
 function classifyBare(s: string): Entry {
+  const call = classifyCall(s);
+  if (call) return call;
   const tuple = splitTuple(s);
   if (tuple) return classifyTuple(tuple);
 
@@ -99,6 +110,8 @@ function classifyBare(s: string): Entry {
 }
 
 function classifyNamed(name: string, rhs: string): Entry {
+  const call = classifyCall(rhs);
+  if (call) return { ...call, name };
   const tuple = splitTuple(rhs);
   if (tuple) return { ...classifyTuple(tuple), name };
 
@@ -107,7 +120,40 @@ function classifyNamed(name: string, rhs: string): Entry {
   return { kind: 'parameter', name, expr, deps: depsOf([expr]) };
 }
 
-type TupleEntry = Extract<Entry, { comps: Vec3<MathNode> }>;
+type CallEntry = Extract<Entry, { kind: 'segment' | 'vector' }>;
+
+/** segment(A, B) ve vector(A, B); A, B üçlü ya da adlı nokta. */
+function classifyCall(s: string): CallEntry | null {
+  const call = splitCall(s, ['segment', 'vector']);
+  if (!call) return null;
+  if (call.args.length !== 2) throw new ParseIssue('arity', call.name);
+  const [from, to] = call.args.map(pointRef) as [PointRef, PointRef];
+  const deps = depsOfRefs([from, to]);
+  return { kind: call.name as 'segment' | 'vector', from, to, deps };
+}
+
+function pointRef(arg: string): PointRef {
+  const tuple = splitTuple(arg);
+  if (tuple && tuple.brackets === '()') {
+    if (tuple.parts.length !== 3) throw new ParseIssue('tuple-size', String(tuple.parts.length));
+    const comps = tuple.parts.map((p) => parseExpression(p.trim())) as Vec3<MathNode>;
+    for (const c of comps) rejectVariables(variablesIn(c), []);
+    return { tuple: comps };
+  }
+  if (NAME_RE.test(arg) && isSingleSymbol(arg) && !RESERVED.has(arg)) return { name: arg };
+  throw new ParseIssue('invalid-point', arg);
+}
+
+function depsOfRefs(refs: PointRef[]): string[] {
+  const deps = new Set<string>();
+  for (const r of refs) {
+    if ('name' in r) deps.add(r.name);
+    else for (const d of depsOf(r.tuple)) deps.add(d);
+  }
+  return [...deps].sort();
+}
+
+type TupleEntry = Extract<Entry, { kind: 'surface' | 'curve' | 'field' | 'point' | 'vector' }>;
 
 function classifyTuple(tuple: NonNullable<ReturnType<typeof splitTuple>>): TupleEntry {
   if (tuple.parts.length !== 3) throw new ParseIssue('tuple-size', String(tuple.parts.length));
@@ -117,7 +163,7 @@ function classifyTuple(tuple: NonNullable<ReturnType<typeof splitTuple>>): Tuple
 
   if (tuple.brackets === '<>') {
     rejectVariables(vars, []);
-    return { kind: 'vector', comps, deps };
+    return { kind: 'vector', from: ORIGIN(), to: { tuple: comps }, deps };
   }
   if (vars.size === 0) return { kind: 'point', comps, deps };
 

@@ -82,3 +82,20 @@ describe('latexToText → classify: anlam korunur', () => {
     }
   });
 });
+
+describe('anahtar kelimeler', () => {
+  it.each([
+    ['segment(p,q)', 'segment(p,q)'],
+    ['\\operatorname{segment}\\left(p,q\\right)', 'segment (p,q)'],
+    ['vector\\left(\\left(1,2,3\\right),q\\right)', 'vector((1,2,3),q)'],
+    // Tamamlanmamış kelime birleştirilmez: s·e·g çarpımı olarak kalır
+    ['seg', 's e g'],
+  ])('%s → %s', (latex, expected) => {
+    expect(text(latex)).toBe(expected);
+  });
+
+  it('MathLive çıktısı sınıflandırılır', () => {
+    expect(classify(text('segment\\left(p,q\\right)')).kind).toBe('segment');
+    expect(classify(text('w=vector\\left(A,B\\right)')).kind).toBe('vector');
+  });
+});

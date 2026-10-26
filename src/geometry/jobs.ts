@@ -1,11 +1,13 @@
 import { scaleBounds, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
 import type { Axis, Entry, Vec3 } from '../core/classify.ts';
 import { bind, toSource, type CompiledSource, type Params } from '../core/compile.ts';
-import { sampleCurve } from './curve.ts';
+import { sampleCurve, type Point3 } from './curve.ts';
+import { arrowMesh, pointMesh, segmentMesh } from './markers.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
 import { implicitSurface } from './implicit.ts';
 import { parametricSurface } from './parametric.ts';
 import type { MeshData } from './mesh.ts';
+import { toDataSpace } from './space.ts';
 import { tubeMesh } from './tube.ts';
 
 /**
@@ -36,6 +38,15 @@ export type MeshJob =
       bounds: Bounds;
       params: Params;
       resolution: number;
+    }
+  | {
+      /** Nokta, ok ya da doğru parçası; uçlar ana thread'de çözülmüş koordinatlardır. */
+      kind: 'marker';
+      shape: MarkerShape;
+      a: Point3;
+      b: Point3;
+      bounds: Bounds;
+      scale: Scale;
     }
   | {
       kind: 'curve';
@@ -74,6 +85,23 @@ export interface JobOptions {
 }
 /** Tüp yarıçapı, görüntü kutusunun en uzun kenarına oranla. */
 const TUBE_RADIUS = 0.006;
+/** Nokta ve ok boyutları, kutu boyuna oranla (dünya koordinatında). */
+const POINT_RADIUS = 0.012;
+const ARROW_HEAD_LENGTH = 0.045;
+const ARROW_HEAD_RADIUS = 0.016;
+
+export type MarkerShape = 'point' | 'vector' | 'segment';
+
+/** Nokta (yalnızca a), a → b ok ya da a–b doğru parçası işi. */
+export function markerJob(
+  shape: MarkerShape,
+  a: Point3,
+  b: Point3,
+  bounds: Bounds,
+  scale: Scale = UNIT_SCALE,
+): MeshJob {
+  return { kind: 'marker', shape, a, b, bounds, scale };
+}
 
 /** Ana thread'de: girdiden iş tanımı. Henüz çizilmeyen türler için null. */
 export function jobFromEntry(
@@ -137,6 +165,8 @@ export function draftJob(job: MeshJob): MeshJob {
       return { ...job, resolution: Math.min(job.resolution, DRAFT_EXPLICIT_RESOLUTION) };
     case 'implicit':
       return { ...job, resolution: Math.min(job.resolution, DRAFT_IMPLICIT_RESOLUTION) };
+    case 'marker':
+      return job;
     case 'surface':
       return { ...job, resolution: Math.min(job.resolution, DRAFT_SURFACE_RESOLUTION) };
     case 'curve':
@@ -146,7 +176,7 @@ export function draftJob(job: MeshJob): MeshJob {
 
 /** Worker'da (ya da testte): işi çalıştırıp ağı üretir. */
 export function runJob(job: MeshJob): MeshData {
-  const p = job.params;
+  const p = 'params' in job ? job.params : {};
   switch (job.kind) {
     case 'explicit': {
       const f = bind(job.f, p);
@@ -155,6 +185,25 @@ export function runJob(job: MeshJob): MeshData {
     case 'implicit': {
       const f = bind(job.f, p);
       return implicitSurface((x, y, z) => f(x, y, z), job.bounds, job.resolution);
+    }
+    case 'marker': {
+      // Dünya koordinatında kur (eksen ölçeği uygulanmış): küre küre, ok yuvarlak kalsın.
+      const k = job.scale;
+      const a: Point3 = [job.a[0] * k[0], job.a[1] * k[1], job.a[2] * k[2]];
+      const b: Point3 = [job.b[0] * k[0], job.b[1] * k[1], job.b[2] * k[2]];
+      const { x, y, z } = scaleBounds(job.bounds, k);
+      const span = Math.max(x[1] - x[0], y[1] - y[0], z[1] - z[0]);
+      const mesh =
+        job.shape === 'point'
+          ? pointMesh(a, span * POINT_RADIUS)
+          : job.shape === 'vector'
+            ? arrowMesh(a, b, {
+                shaft: span * TUBE_RADIUS,
+                headLength: span * ARROW_HEAD_LENGTH,
+                headRadius: span * ARROW_HEAD_RADIUS,
+              })
+            : segmentMesh(a, b, span * TUBE_RADIUS);
+      return toDataSpace(mesh, k);
     }
     case 'surface': {
       const [fx, fy, fz] = job.comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;
@@ -180,26 +229,4 @@ export function runJob(job: MeshJob): MeshData {
       return toDataSpace(tubeMesh(pieces, span * TUBE_RADIUS), job.scale);
     }
   }
-}
-
-/**
- * Dünya koordinatında kurulmuş ağı veri koordinatına çevirir; sahnedeki nesne grubu
- * yeniden ölçekleyince aynı şekle döner. Normaller ters-devrik dönüşümle: n_veri ∝ n_dünya · k.
- */
-function toDataSpace(mesh: MeshData, scale: Scale): MeshData {
-  if (scale.every((k) => k === 1)) return mesh;
-  const { positions: pos, normals: nrm } = mesh;
-  for (let i = 0; i < pos.length; i += 3) {
-    pos[i] = pos[i]! / scale[0];
-    pos[i + 1] = pos[i + 1]! / scale[1];
-    pos[i + 2] = pos[i + 2]! / scale[2];
-    const nx = nrm[i]! * scale[0];
-    const ny = nrm[i + 1]! * scale[1];
-    const nz = nrm[i + 2]! * scale[2];
-    const len = Math.hypot(nx, ny, nz) || 1;
-    nrm[i] = nx / len;
-    nrm[i + 1] = ny / len;
-    nrm[i + 2] = nz / len;
-  }
-  return mesh;
 }

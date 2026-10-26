@@ -17,6 +17,7 @@ export const en: Messages = {
   computeFailed: 'Could not be drawn',
   notDrawnYet: 'Not drawn yet',
   invalidRange: 'Invalid range',
+  length: 'length',
 
   toggleList: 'Expand/collapse list',
 
@@ -63,6 +64,7 @@ export const en: Messages = {
     field: 'Vector field',
     point: 'Point',
     vector: 'Vector',
+    segment: 'Segment',
     parameter: 'Parameter',
   },
 
@@ -84,5 +86,6 @@ export const en: Messages = {
     cycle: (d) => `${d} depends on itself`,
     'duplicate-name': (d) => `${d} is defined more than once`,
     'invalid-value': (d) => `${d} is not a number`,
+    'invalid-point': (d) => `"${d}" is not a point: write (x, y, z) or a point name`,
   },
 };

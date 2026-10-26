@@ -19,7 +19,8 @@ export type IssueCode =
   | 'undefined-symbol' // detail = tanımsız adlar, ör. "a,b"
   | 'cycle' // parametreler birbirine dairesel bağlı; detail = ad
   | 'duplicate-name' // aynı parametre birden çok kez tanımlı; detail = ad
-  | 'invalid-value'; // parametre değeri sayı değil (1/0 gibi)
+  | 'invalid-value' // parametre değeri sayı değil (1/0 gibi)
+  | 'invalid-point'; // segment/vector argümanı nokta değil; detail = argüman
 
 export interface Issue {
   code: IssueCode;

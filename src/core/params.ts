@@ -1,10 +1,16 @@
-import type { Entry } from './classify.ts';
+import type { Entry, PointRef, Vec3 } from './classify.ts';
 import { compile, type Params } from './compile.ts';
 import type { Issue } from './issues.ts';
+
+export type Point = Vec3<number>;
 
 export interface ParamResolution {
   /** Hesaplanabilen tüm parametrelerin değerleri. */
   values: Params;
+  /** Adlı noktaların konumları (p = (1, 2, a) gibi). */
+  points: Readonly<Record<string, Point>>;
+  /** Listede tanımı olan tüm adlar (hesaplanamasalar bile): "kaydırıcı ekle" bunları önermez. */
+  defined: ReadonlySet<string>;
   /** Satır kimliği → sorun (tanımsız ad, döngü, çift tanım…). */
   issues: Record<string, Issue>;
 }
@@ -20,20 +26,27 @@ export interface ParamResolution {
 export function resolveParams(rows: readonly { id: string; entry: Entry }[]): ParamResolution {
   const issues: Record<string, Issue> = {};
   const defs = new Map<string, { id: string; entry: Extract<Entry, { kind: 'parameter' }> }>();
-  const duplicates = new Set<string>();
+  const pointDefs = new Map<string, { id: string; entry: Extract<Entry, { kind: 'point' }> }>();
 
+  // Parametre ve nokta adları aynı ad uzayını paylaşır: aynı ad iki kez tanımlanamaz.
+  const nameOf = (e: Entry) =>
+    e.kind === 'parameter' || (e.kind === 'point' && e.name) ? e.name : undefined;
+  const count = new Map<string, number>();
   for (const row of rows) {
-    if (row.entry.kind !== 'parameter') continue;
-    const name = row.entry.name;
-    if (defs.has(name)) duplicates.add(name);
-    else defs.set(name, { id: row.id, entry: row.entry });
+    const name = nameOf(row.entry);
+    if (name) count.set(name, (count.get(name) ?? 0) + 1);
   }
   for (const row of rows) {
-    if (row.entry.kind === 'parameter' && duplicates.has(row.entry.name)) {
-      issues[row.id] = { code: 'duplicate-name', detail: row.entry.name };
+    const name = nameOf(row.entry);
+    if (!name) continue;
+    if (count.get(name)! > 1) {
+      issues[row.id] = { code: 'duplicate-name', detail: name };
+    } else if (row.entry.kind === 'parameter') {
+      defs.set(name, { id: row.id, entry: row.entry });
+    } else if (row.entry.kind === 'point') {
+      pointDefs.set(name, { id: row.id, entry: row.entry });
     }
   }
-  for (const name of duplicates) defs.delete(name);
 
   const values: Record<string, number> = {};
   const state = new Map<string, 'visiting' | 'done' | 'failed'>();
@@ -79,16 +92,42 @@ export function resolveParams(rows: readonly { id: string; entry: Entry }[]): Pa
 
   for (const name of defs.keys()) evaluate(name, []);
 
-  // Parametre olmayan satırlar: kullandıkları adlar tanımlı mı?
+  // Adlı noktalar: bileşenleri yalnızca parametrelere bağlı olabilir.
+  const points: Record<string, Point> = {};
+  for (const [name, { id, entry }] of pointDefs) {
+    const missing = entry.deps.filter((d) => !(d in values));
+    if (missing.length > 0) {
+      issues[id] = { code: 'undefined-symbol', detail: missing.join(',') };
+      continue;
+    }
+    const p = entry.comps.map((c) => compile(c, [])(values)) as Point;
+    if (p.every(Number.isFinite)) points[name] = p;
+    else issues[id] = { code: 'invalid-value', detail: name };
+  }
+
+  // Diğer satırlar: kullandıkları adlar (parametre ya da nokta) tanımlı mı?
   for (const row of rows) {
     const e = row.entry;
     if (e.kind === 'parameter' || !('deps' in e) || issues[row.id]) continue;
-    const missing = e.deps.filter((d) => !(d in values));
-    if (missing.length > 0)
+    if (e.kind === 'point' && e.name) continue; // yukarıda denetlendi
+    const missing = e.deps.filter((d) => !(d in values) && !(d in points));
+    if (missing.length > 0) {
       issues[row.id] = { code: 'undefined-symbol', detail: missing.join(',') };
+    }
   }
 
-  return { values, issues };
+  return { values, points, issues, defined: new Set(count.keys()) };
+}
+
+/** Nokta argümanının konumu; tanımsızsa ya da sayı değilse null. */
+export function resolvePoint(
+  ref: PointRef,
+  values: Params,
+  points: Readonly<Record<string, Point>>,
+): Point | null {
+  if ('name' in ref) return points[ref.name] ?? null;
+  const p = ref.tuple.map((c) => compile(c, [])(values)) as Point;
+  return p.every(Number.isFinite) ? p : null;
 }
 
 /** Bir satırın yalnızca kullandığı parametreler: başka bir kaydırıcı oynarken iş değişmesin. */

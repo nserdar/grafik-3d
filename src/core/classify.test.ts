@@ -40,6 +40,10 @@ describe('PLAN.md sözdizimi tablosu', () => {
     ['p = (1, 2, 3)', { kind: 'point', name: 'p', deps: [] }],
     ['(1, 2, a)', { kind: 'point', deps: ['a'] }],
     ['w = <1, 0, 2>', { kind: 'vector', name: 'w', deps: [] }],
+    ['segment(p, q)', { kind: 'segment', deps: ['p', 'q'] }],
+    ['s = segment((0, 0, 0), (1, a, 2))', { kind: 'segment', name: 's', deps: ['a'] }],
+    ['vector(p, (1, 2, 3))', { kind: 'vector', deps: ['p'] }],
+    ['w = vector(A, B)', { kind: 'vector', name: 'w', deps: ['A', 'B'] }],
     ['x^2 + y^2', { kind: 'explicit', axis: 'z', deps: [] }],
     ['   ', { kind: 'empty' }],
   ])('%s', (text, expected) => {
@@ -63,6 +67,12 @@ describe('hatalı girişler', () => {
     ['1 + 2', 'not-an-object'],
     ['ab = 3', 'not-an-object'],
     ['z = (1, 2, 3)', 'invalid-equation'],
+    ['segment(p)', 'arity', 'segment'],
+    ['segment(p, q, r)', 'arity', 'segment'],
+    ['segment(p, x+1)', 'invalid-point', 'x+1'],
+    ['segment(p, (1, 2))', 'tuple-size', '2'],
+    ['segment((t, 0, 0), q)', 'unexpected-variable', 't'],
+    ['segment(p, x)', 'invalid-point', 'x'],
     ['z = ', 'syntax'],
     ['z = sin(', 'syntax'],
   ])('%s → %s', (text, code, detail) => {
@@ -95,5 +105,18 @@ describe('derlenen ifadeler doğru anlamı taşır', () => {
     if (e.kind !== 'curve') throw new Error(e.kind);
     const [fx, fy, fz] = e.comps.map((c) => compile(c, ['t']));
     expect([fx!(0, {}), fy!(0, {}), fz!(5, {})]).toEqual([1, 0, 1]);
+  });
+});
+
+describe('vektör ve doğru parçası uçları', () => {
+  it('<a,b,c> orijinden başlar; vector(A, B) A’dan B’ye', () => {
+    const v = classify('<1, 2, 3>');
+    if (v.kind !== 'vector') throw new Error(v.kind);
+    expect('tuple' in v.from && v.from.tuple.map((c) => c.toString())).toEqual(['0', '0', '0']);
+    expect('tuple' in v.to && v.to.tuple.map((c) => c.toString())).toEqual(['1', '2', '3']);
+
+    const w = classify('vector(p, (1, 2, 3))');
+    if (w.kind !== 'vector') throw new Error(w.kind);
+    expect(w.from).toEqual({ name: 'p' });
   });
 });

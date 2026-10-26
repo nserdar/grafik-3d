@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classify } from './classify.ts';
-import { pickParams, resolveParams } from './params.ts';
+import { pickParams, resolveParams, resolvePoint } from './params.ts';
 
 /** Satırları "r0", "r1"… kimlikleriyle sınıflandırıp çözer. */
 function resolve(...lines: string[]) {
@@ -66,5 +66,41 @@ describe('resolveParams', () => {
 describe('pickParams', () => {
   it('yalnızca kullanılan parametreleri seçer', () => {
     expect(pickParams({ a: 1, b: 2, c: 3 }, ['c', 'a', 'q'])).toEqual({ c: 3, a: 1 });
+  });
+});
+
+describe('adlı noktalar', () => {
+  it('nokta konumları parametrelerle hesaplanır; segment uçları bulunur', () => {
+    const r = resolve('p = (1, a, 3)', 'a = 2', 'segment(p, q)', 'q = (0, 0, 0)');
+    expect(r.points).toEqual({ p: [1, 2, 3], q: [0, 0, 0] });
+    expect(r.issues).toEqual({});
+  });
+
+  it('tanımsız nokta adı ve tanımsız parametreli nokta', () => {
+    const r = resolve('segment(p, r)', 'p = (b, 0, 0)');
+    expect(r.issues.r1).toEqual({ code: 'undefined-symbol', detail: 'b' });
+    expect(r.issues.r0).toEqual({ code: 'undefined-symbol', detail: 'p,r' });
+  });
+
+  it('tanımlı ama hesaplanamayan ad da "tanımlı" sayılır (kaydırıcı önerilmez)', () => {
+    const r = resolve('p = (1, 2, a)', 'segment(p, q)', 'q = (0, 0, 0)');
+    expect(r.defined).toEqual(new Set(['p', 'q']));
+    expect(r.points.p).toBeUndefined();
+  });
+
+  it('nokta ve parametre aynı adı paylaşamaz', () => {
+    const r = resolve('p = 2', 'p = (1, 2, 3)');
+    expect(r.issues.r0?.code).toBe('duplicate-name');
+    expect(r.issues.r1?.code).toBe('duplicate-name');
+  });
+
+  it('resolvePoint: üçlü ya da ad', () => {
+    const points = { p: [1, 2, 3] as [number, number, number] };
+    const tuple = classify('(a, 0, 1)');
+    if (tuple.kind !== 'point') throw new Error(tuple.kind);
+    expect(resolvePoint({ tuple: tuple.comps }, { a: 5 }, points)).toEqual([5, 0, 1]);
+    expect(resolvePoint({ name: 'p' }, {}, points)).toEqual([1, 2, 3]);
+    expect(resolvePoint({ name: 'q' }, {}, points)).toBeNull();
+    expect(resolvePoint({ tuple: tuple.comps }, {}, points)).toBeNull(); // a tanımsız
   });
 });

@@ -4,9 +4,15 @@ import { classify, type Entry } from '../core/classify.ts';
 import { compile, type Params } from '../core/compile.ts';
 import { latexToText } from '../core/latex.ts';
 import { parseExpression } from '../core/normalize.ts';
-import { pickParams, resolveParams, type ParamResolution } from '../core/params.ts';
+import {
+  pickParams,
+  resolveParams,
+  resolvePoint,
+  type ParamResolution,
+  type Point,
+} from '../core/params.ts';
 import { preprocess } from '../core/text.ts';
-import { draftJob, jobFromEntry, type MeshJob } from '../geometry/jobs.ts';
+import { draftJob, jobFromEntry, markerJob, type MeshJob } from '../geometry/jobs.ts';
 import type { PlotObject } from './objects.ts';
 
 export interface Analysis {
@@ -30,7 +36,12 @@ export function analyze(latex: string): Analysis {
 }
 
 let lastObjects: readonly PlotObject[] | null = null;
-let lastResolution: ParamResolution = { values: {}, issues: {} };
+let lastResolution: ParamResolution = {
+  values: {},
+  points: {},
+  issues: {},
+  defined: new Set(),
+};
 
 /** Listenin parametre değerleri ve satır sorunları; aynı liste için bir kez hesaplanır. */
 export function resolveObjects(objects: readonly PlotObject[]): ParamResolution {
@@ -75,14 +86,21 @@ export type Quality = 'full' | 'draft';
 export function jobFor(
   obj: PlotObject,
   bounds: Bounds,
-  values: Params,
+  resolution: Pick<ParamResolution, 'values' | 'points'>,
   quality: Quality,
   scale: Scale = UNIT_SCALE,
 ): MeshJob | null {
+  const { values, points } = resolution;
   const { entry } = analyze(obj.latex);
   if (!('deps' in entry)) return null;
-  if (entry.deps.some((d) => !(d in values))) return null;
+  if (entry.deps.some((d) => !(d in values) && !(d in points))) return null;
   const params = pickParams(values, entry.deps);
+
+  // Nokta, vektör, doğru parçası: uçlar burada çözülür, worker'a koordinat gider.
+  if (entry.kind === 'point' || entry.kind === 'vector' || entry.kind === 'segment') {
+    const ends = markerEnds(entry, values, points);
+    return ends ? markerJob(entry.kind, ends[0], ends[1], bounds, scale) : null;
+  }
 
   let job: MeshJob | null;
   if (entry.kind === 'curve') {
@@ -96,4 +114,21 @@ export function jobFor(
     job = jobFromEntry(entry, bounds, params);
   }
   return job && quality === 'draft' ? draftJob(job) : job;
+}
+
+/**
+ * Noktada [p, p], vektör ve doğru parçasında [başlangıç, bitiş]. Uçlardan biri tanımsızsa null.
+ */
+export function markerEnds(
+  entry: Extract<Entry, { kind: 'point' | 'vector' | 'segment' }>,
+  values: Params,
+  points: Readonly<Record<string, Point>>,
+): [Point, Point] | null {
+  if (entry.kind === 'point') {
+    const p = resolvePoint({ tuple: entry.comps }, values, points);
+    return p ? [p, p] : null;
+  }
+  const a = resolvePoint(entry.from, values, points);
+  const b = resolvePoint(entry.to, values, points);
+  return a && b ? [a, b] : null;
 }

@@ -4,7 +4,14 @@ import type { Params } from '../core/compile.ts';
 import { formatNumber } from '../core/format.ts';
 import type { Issue } from '../core/issues.ts';
 import { issueMessage, useT, type Messages } from '../i18n/index.ts';
-import { analyze, evaluateConstant, rangesValid, resolveObjects } from '../state/analyze.ts';
+import {
+  analyze,
+  evaluateConstant,
+  markerEnds,
+  rangesValid,
+  resolveObjects,
+} from '../state/analyze.ts';
+import type { Point } from '../core/params.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { MathField } from './MathField.tsx';
 import { Slider } from './Slider.tsx';
@@ -21,14 +28,14 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   const failed = useObjects((s) => Boolean(s.failed[obj.id]));
   const setFocus = useObjects((s) => s.setFocus);
   const setInteracting = useObjects((s) => s.setInteracting);
-  const { values, issues } = useObjects((s) => resolveObjects(s.objects));
+  const { values, points, issues, defined } = useObjects((s) => resolveObjects(s.objects));
   const clearFocus = useCallback(() => setFocus(null), [setFocus]);
 
   const { entry } = analyze(obj.latex);
   const issue = entry.kind === 'error' ? entry.issue : issues[obj.id];
-  const status = statusOf(t, obj, entry, issue, values, failed);
+  const status = statusOf(t, obj, entry, issue, values, points, failed);
   const slider = sliderOf(obj, entry, values);
-  const suggestions = issue?.code === 'undefined-symbol' ? sliderSuggestions(issue) : [];
+  const suggestions = issue?.code === 'undefined-symbol' ? sliderSuggestions(issue, defined) : [];
 
   return (
     <li className={`obj${obj.visible ? '' : ' obj-hidden'}`}>
@@ -191,6 +198,7 @@ function statusOf(
   entry: Entry,
   issue: Issue | undefined,
   values: Params,
+  points: Readonly<Record<string, Point>>,
   failed: boolean,
 ): { text: string; error: boolean } {
   if (issue) return { text: issueMessage(issue, t), error: true };
@@ -202,9 +210,32 @@ function statusOf(
     return { text: `= ${formatNumber(values[entry.name]!, 6)}`, error: false };
   }
   if (!rangesValid(obj, entry, values)) return { text: t.invalidRange, error: true };
+  if (entry.kind === 'point' || entry.kind === 'vector' || entry.kind === 'segment') {
+    return { text: markerReadout(t, entry, values, points), error: false };
+  }
   const drawn = ['explicit', 'implicit', 'surface', 'curve'].includes(entry.kind);
   const label = t.kinds[entry.kind];
   return { text: drawn ? label : `${label} · ${t.notDrawnYet}`, error: false };
+}
+
+/** Nokta: koordinatlar; vektör: bileşenler ve uzunluk; doğru parçası: uzunluk. */
+function markerReadout(
+  t: Messages,
+  entry: Extract<Entry, { kind: 'point' | 'vector' | 'segment' }>,
+  values: Params,
+  points: Readonly<Record<string, Point>>,
+): string {
+  const label = t.kinds[entry.kind];
+  const ends = markerEnds(entry, values, points);
+  if (!ends) return label;
+  const [a, b] = ends;
+  const n = (v: number) => formatNumber(v, 4);
+  if (entry.kind === 'point') return `${label} (${a.map(n).join(', ')})`;
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const length = n(Math.hypot(d[0]!, d[1]!, d[2]!));
+  if (entry.kind === 'segment') return `${label} · ${t.length} ${length}`;
+  const name = entry.name ?? 'v';
+  return `${label} ⟨${d.map(n).join(', ')}⟩ · |${name}| = ${length}`;
 }
 
 /** Yalnızca sayı olan parametre (a = 1.5, a = -2) kaydırıcı alır. */
@@ -229,11 +260,14 @@ function sliderOf(obj: PlotObject, entry: Entry, values: Params) {
   return { name: entry.name, nameLatex: obj.latex.slice(0, eq), value, min, max };
 }
 
-/** Tanımsız adlardan parametre olarak tanımlanabilecek olanlar (i gibi ayrılmış adlar hariç). */
-function sliderSuggestions(issue: Issue): string[] {
+/**
+ * Tanımsız adlardan parametre olarak tanımlanabilecek olanlar. Listede zaten tanımı olan
+ * (ör. hesaplanamayan bir nokta) ve ayrılmış adlar (i) önerilmez: çift tanım yaratırlar.
+ */
+function sliderSuggestions(issue: Issue, defined: ReadonlySet<string>): string[] {
   return (issue.detail ?? '')
     .split(',')
-    .filter((name) => name && classify(`${name} = 1`).kind === 'parameter');
+    .filter((name) => name && !defined.has(name) && classify(`${name} = 1`).kind === 'parameter');
 }
 
 /** theta → \theta, a_1 → a_1 */

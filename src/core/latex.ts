@@ -10,6 +10,12 @@ export type AsciiConverter = (latex: string) => string;
 /** Bir harften uzun olup MathLive'ın tanımadığı ya da harf harf yazdığı fonksiyon adları. */
 const TEXT_FUNCTIONS = ['sgn', 'tg', 'ctg', 'cotg', 'cosec', 'arcsinh', 'arccosh', 'arctanh'];
 
+/**
+ * Uygulamanın çok harfli anahtar kelimeleri. MathLive harf harf yazılanı "s e g m e n t"
+ * diye verir; bunlar tek kelimeye birleştirilir.
+ */
+export const KEYWORDS = ['segment', 'vector'];
+
 /** Üs alabilen fonksiyon adları: sin²x → (sin(x))^2 */
 const POWERABLE = [
   'sin',
@@ -42,6 +48,7 @@ export function latexToText(latex: string, convert: AsciiConverter): string {
     .replace(/\(:/g, '<') // ⟨ ⟩ → (: :)
     .replace(/:\)/g, '>')
     .replace(/_\((\w+)\)/g, '_$1'); // a_(12) → a_12
+  s = collapseKeywords(s);
   s = wrapFractions(s);
   s = rewriteRoot(s);
   s = rewriteLogBase(s);
@@ -77,6 +84,15 @@ function matchingOpen(s: string, closeIndex: number): number {
     else if (s[j] === '(' && --depth === 0) return j;
   }
   return -1;
+}
+
+/** "s e g m e n t" → "segment" (yalnızca bilinen anahtar kelimeler, kelime sınırında). */
+function collapseKeywords(s: string): string {
+  for (const word of KEYWORDS) {
+    const spaced = word.split('').join(' ?');
+    s = s.replace(new RegExp(`(?<![A-Za-z])${spaced}(?![A-Za-z])`, 'g'), word);
+  }
+  return s;
 }
 
 /** root(n)(x) → nthRoot(x, n) */

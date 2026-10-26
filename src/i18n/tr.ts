@@ -18,6 +18,7 @@ export const tr = {
   computeFailed: 'Çizilemedi',
   notDrawnYet: 'Henüz çizilmiyor',
   invalidRange: 'Geçersiz aralık',
+  length: 'uzunluk',
 
   toggleList: 'Listeyi aç/kapat',
 
@@ -65,6 +66,7 @@ export const tr = {
     field: 'Vektör alanı',
     point: 'Nokta',
     vector: 'Vektör',
+    segment: 'Doğru parçası',
     parameter: 'Parametre',
   } satisfies Record<EntryKind, string>,
 
@@ -86,6 +88,7 @@ export const tr = {
     cycle: (d) => `${d} dolaylı olarak kendine bağlı`,
     'duplicate-name': (d) => `${d} birden çok kez tanımlı`,
     'invalid-value': (d) => `${d} bir sayı değil`,
+    'invalid-point': (d) => `"${d}" bir nokta değil: (x, y, z) ya da bir nokta adı yazın`,
   } satisfies Record<IssueCode, (detail?: string) => string>,
 };
 

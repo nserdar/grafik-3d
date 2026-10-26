@@ -88,3 +88,19 @@ function matchingClose(s: string, openIndex: number): number {
   }
   return -1;
 }
+
+/**
+ * `ad(a, b, …)` biçiminde, adı `names` içinde olan ve parantezi tüm ifadeyi saran bir çağrı ise
+ * adı ve üst düzey argümanları döndürür: "segment(p, (1,2,3))" → segment, ["p", "(1,2,3)"].
+ */
+export function splitCall(
+  s: string,
+  names: readonly string[],
+): { name: string; args: string[] } | null {
+  const t = s.trim();
+  const m = /^([A-Za-z]+)\s*\(/.exec(t);
+  if (!m || !names.includes(m[1]!)) return null;
+  const open = m[0].length - 1;
+  if (matchingClose(t, open) !== t.length - 1) return null;
+  return { name: m[1]!, args: splitTopLevel(t.slice(open + 1, -1), ',').map((a) => a.trim()) };
+}

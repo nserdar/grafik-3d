@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOUNDS } from '../core/bounds.ts';
 import { classify } from '../core/classify.ts';
-import { draftJob, jobFromEntry, runJob } from './jobs.ts';
+import { draftJob, jobFromEntry, markerJob, runJob } from './jobs.ts';
 
 describe('jobFromEntry / runJob', () => {
   it('iş structured clone ile kopyalanabilir ve aynı ağı üretir', () => {
@@ -84,6 +84,19 @@ describe('jobFromEntry / runJob', () => {
   it('taslak iş yüzeyde çözünürlüğü düşürür', () => {
     const job = jobFromEntry(classify('(u, v, u v)'), DEFAULT_BOUNDS, {})!;
     expect(draftJob(job)).toMatchObject({ kind: 'surface', resolution: 40 });
+  });
+
+  it('işaretçi: ölçekli eksenlerde nokta ekranda küre kalır', () => {
+    const bounds = { x: [-5, 5], y: [-5, 5], z: [-0.5, 0.5] } as const;
+    const scale = [1, 1, 10] as const;
+    const m = runJob(structuredClone(markerJob('point', [1, 2, 0.3], [1, 2, 0.3], bounds, scale)));
+    const r = 10 * 0.012; // dünya kutusu kenarı 10
+    for (let k = 0; k < m.positions.length / 3; k++) {
+      const dx = m.positions[3 * k]! - 1;
+      const dy = m.positions[3 * k + 1]! - 2;
+      const dz = (m.positions[3 * k + 2]! - 0.3) * scale[2]; // dünyaya geri ölçekle
+      expect(Math.hypot(dx, dy, dz)).toBeCloseTo(r, 5);
+    }
   });
 
   it('henüz çizilmeyen türler için null', () => {
