@@ -51,6 +51,13 @@ const FUNCTION_JS: Record<string, (a: string[]) => string> = {
   min: (a) => `Math.min(${a[0]},${a[1]})`,
   max: (a) => `Math.max(${a[0]},${a[1]})`,
   mod: (a) => `$mod(${a[0]},${a[1]})`,
+  // k1 ? d1 : k2 ? d2 : … : varsayılan (yoksa NaN)
+  piecewise: (a) => {
+    let out = a.length % 2 === 1 ? a[a.length - 1]! : 'NaN';
+    for (let i = a.length - (a.length % 2) - 2; i >= 0; i -= 2)
+      out = `(${a[i]}?${a[i + 1]}:${out})`;
+    return out;
+  },
 };
 
 const OPERATOR_JS: Record<string, (a: string[]) => string> = {
@@ -61,6 +68,25 @@ const OPERATOR_JS: Record<string, (a: string[]) => string> = {
   mod: (a) => FUNCTION_JS.mod!(a),
   unaryMinus: (a) => `(-${a[0]})`,
   unaryPlus: (a) => `(+${a[0]})`,
+  // Koşullar (yalnızca piecewise içinde; normalize.ts başka yerde reddeder)
+  larger: (a) => `(${a[0]}>${a[1]})`,
+  smaller: (a) => `(${a[0]}<${a[1]})`,
+  largerEq: (a) => `(${a[0]}>=${a[1]})`,
+  smallerEq: (a) => `(${a[0]}<=${a[1]})`,
+  equal: (a) => `(${a[0]}===${a[1]})`,
+  unequal: (a) => `(${a[0]}!==${a[1]})`,
+  and: (a) => `(${a[0]}&&${a[1]})`,
+  or: (a) => `(${a[0]}||${a[1]})`,
+  not: (a) => `(!${a[0]})`,
+};
+
+const RELATION_JS: Record<string, string> = {
+  larger: '>',
+  smaller: '<',
+  largerEq: '>=',
+  smallerEq: '<=',
+  equal: '===',
+  unequal: '!==',
 };
 
 const CONSTANT_JS: Record<string, string> = { pi: 'Math.PI', e: 'Math.E' };
@@ -169,6 +195,13 @@ export function toSource(node: MathNode, args: readonly string[]): CompiledSourc
         const gen = OPERATOR_JS[op.fn];
         if (!gen) throw new ParseIssue('unsupported', op.fn);
         return gen(op.args.map(emit));
+      }
+      case 'RelationalNode': {
+        // 0 < x < 2 → (0<x)&&(x<2)
+        const r = n as unknown as { conditionals: string[]; params: MathNode[] };
+        const p = r.params.map(emit);
+        const parts = r.conditionals.map((c, i) => `(${p[i]}${RELATION_JS[c]}${p[i + 1]})`);
+        return `(${parts.join('&&')})`;
       }
       case 'FunctionNode': {
         const fn = n as FunctionNode;

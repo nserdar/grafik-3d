@@ -1,8 +1,15 @@
 import type { MathNode, SymbolNode } from 'mathjs';
 import { ParseIssue, type Issue } from './issues.ts';
 import { math } from './math.ts';
-import { isUserCallName, parseExpression } from './normalize.ts';
-import { preprocess, splitCall, splitTopLevel, splitTuple } from './text.ts';
+import { isUserCallName, normalizeCondition, parseExpression } from './normalize.ts';
+import {
+  extractRestrictions,
+  preprocess,
+  rewritePiecewise,
+  splitCall,
+  splitTopLevel,
+  splitTuple,
+} from './text.ts';
 
 export type Axis = 'x' | 'y' | 'z';
 export type Vec3<T> = [T, T, T];
@@ -58,7 +65,15 @@ export function classify(text: string): Entry {
   }
 }
 
-function classifyUnsafe(s: string): Entry {
+function classifyUnsafe(line: string): Entry {
+  // Satır sonundaki {koşul} kısıtları bütün nesneye uygulanır (Desmos'taki gibi).
+  const { body: s, conditions } = extractRestrictions(line);
+  if (!s) throw new ParseIssue('syntax', 'empty');
+  const entry = classifyBody(s);
+  return conditions.length > 0 ? restrict(entry, conditions.map(parseCondition)) : entry;
+}
+
+function classifyBody(s: string): Entry {
   const sides = splitTopLevel(s, '=');
   if (sides.length > 2) throw new ParseIssue('multiple-equals');
 
@@ -254,3 +269,76 @@ function rejectVariables(found: Set<string>, allowed: readonly string[]) {
     if (!allowed.includes(v)) throw new ParseIssue('unexpected-variable', v);
   }
 }
+
+/** "{0 < x < 2}" içeriğini koşul olarak ayrıştırır. */
+function parseCondition(text: string): MathNode {
+  const rewritten = rewritePiecewise(text);
+  if (rewritten === null) throw new ParseIssue('misplaced-restriction');
+  let node: MathNode;
+  try {
+    node = math.parse(rewritten);
+  } catch (e) {
+    throw new ParseIssue('syntax', e instanceof Error ? e.message : String(e));
+  }
+  return normalizeCondition(node);
+}
+
+/** Koşullar sağlanmadığında NaN: piecewise(k1, piecewise(k2, ifade)). */
+function guard(expr: MathNode, conditions: MathNode[]): MathNode {
+  return conditions.reduceRight<MathNode>(
+    (acc, c) => new math.FunctionNode('piecewise', [c, acc]),
+    expr,
+  );
+}
+
+/**
+ * Kısıtları girdiye uygular. Koşullar yalnızca nesnenin kendi değişkenlerini kullanabilir
+ * (yüzeyde u, v; eğride t; örtük yüzeyde x, y, z). Açık yüzeyde eksenin kendisi de
+ * kullanılabilir: z = x² {z < 3} — z yerine ifade konur.
+ */
+function restrict(entry: Entry, conditions: MathNode[]): Entry {
+  const check = (allowed: readonly string[]) => {
+    for (const c of conditions) rejectVariables(variablesIn(c), allowed);
+  };
+  const withDeps = (deps: string[]) => [...new Set([...deps, ...depsOf(conditions)])].sort();
+  switch (entry.kind) {
+    case 'explicit': {
+      const axis = entry.axis;
+      const conds = conditions.map((c) =>
+        c.transform((n) =>
+          n.type === 'SymbolNode' && (n as SymbolNode).name === axis
+            ? new math.ParenthesisNode(entry.expr)
+            : n,
+        ),
+      );
+      for (const c of conds) rejectVariables(variablesIn(c), EXPLICIT_INPUTS_OF[axis]);
+      return { ...entry, expr: guard(entry.expr, conds), deps: withDeps(entry.deps) };
+    }
+    case 'implicit':
+      check(COORDS);
+      return { ...entry, expr: guard(entry.expr, conditions), deps: withDeps(entry.deps) };
+    case 'function':
+      check(entry.args.filter((a) => VARIABLES.has(a)));
+      return { ...entry, expr: guard(entry.expr, conditions), deps: withDeps(entry.deps) };
+    case 'surface':
+    case 'curve':
+    case 'field': {
+      check(entry.kind === 'surface' ? ['u', 'v'] : entry.kind === 'curve' ? ['t'] : COORDS);
+      const comps = entry.comps.map((c) => guard(c, conditions)) as Vec3<MathNode>;
+      return { ...entry, comps, deps: withDeps(entry.deps) };
+    }
+    case 'empty':
+    case 'error':
+      return entry;
+    default:
+      // Parametre, nokta, vektör, doğru parçası: kısıt anlamsız.
+      throw new ParseIssue('unsupported', 'restriction');
+  }
+}
+
+/** Açık yüzeyde koşulların kullanabileceği girdiler. */
+const EXPLICIT_INPUTS_OF: Record<Axis, readonly string[]> = {
+  z: ['x', 'y'],
+  x: ['y', 'z'],
+  y: ['x', 'z'],
+};

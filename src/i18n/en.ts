@@ -87,6 +87,10 @@ export const en: Messages = {
     cycle: (d) => `${d} depends on itself`,
     'duplicate-name': (d) => `${d} is defined more than once`,
     'invalid-value': (d) => `${d} is not a number`,
+    'invalid-condition': () =>
+      'A condition needs a comparison such as x > 0 (comparisons cannot be used as values)',
+    'misplaced-restriction': () =>
+      'A {condition} restriction must be at the end of the line; inside, write {condition: value, …}',
     'invalid-point': (d) => `"${d}" is not a point: write (x, y, z) or a point name`,
   },
 };

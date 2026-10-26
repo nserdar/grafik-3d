@@ -7,6 +7,11 @@ const REPLACEMENTS: [RegExp, string][] = [
   [/π/g, 'pi'],
   [/²/g, '^2'],
   [/³/g, '^3'],
+  [/≤/g, '<='],
+  [/≥/g, '>='],
+  [/≠/g, '!='],
+  // MathLive süslü parantezi kaçışlı verir: \{x>0\}
+  [/\\([{}])/g, '$1'],
 ];
 
 export function preprocess(text: string): string {
@@ -103,4 +108,55 @@ export function splitCall(
   const open = m[0].length - 1;
   if (matchingClose(t, open) !== t.length - 1) return null;
   return { name: m[1]!, args: splitTopLevel(t.slice(open + 1, -1), ',').map((a) => a.trim()) };
+}
+
+/**
+ * Satır sonundaki kısıtları ayırır: "x^2 {0<x<2} {y>0}" → gövde "x^2", koşullar ["0<x<2", "y>0"].
+ * Kısıt, iki nokta içermeyen süslü parantez grubudur; parçalı ifade ({x>0: …}) kısıt değildir.
+ */
+export function extractRestrictions(s: string): { body: string; conditions: string[] } {
+  let body = s.trim();
+  const conditions: string[] = [];
+  while (body.endsWith('}')) {
+    const open = matchingOpenBrace(body, body.length - 1);
+    if (open < 0) break;
+    const content = body.slice(open + 1, -1);
+    if (splitTopLevel(content, ':').length > 1) break; // parçalı ifade
+    conditions.unshift(content.trim());
+    body = body.slice(0, open).trim();
+  }
+  return { body, conditions };
+}
+
+function matchingOpenBrace(s: string, closeIndex: number): number {
+  let depth = 0;
+  for (let j = closeIndex; j >= 0; j--) {
+    const ch = s[j]!;
+    if (ch in OPENERS) {
+      if (--depth === 0) return ch === '{' ? j : -1;
+    } else if (CLOSERS.has(ch)) depth++;
+  }
+  return -1;
+}
+
+/**
+ * Parçalı ifadeleri yerleşik çağrıya çevirir (en içteki önce):
+ * "{x<0: a, x<1: b, c}" → "piecewise((x<0),(a),(x<1),(b),(c))". Varsayılan yoksa sonuç NaN.
+ * İki nokta içermeyen grup ifadenin ortasında kısıt demektir; desteklenmez (null döner).
+ */
+export function rewritePiecewise(s: string): string | null {
+  let out = s;
+  for (;;) {
+    const m = /\{([^{}]*)\}/.exec(out);
+    if (!m) return out;
+    const parts = splitTopLevel(m[1]!, ',').map((p) => p.trim());
+    const args: string[] = [];
+    for (let i = 0; i < parts.length; i++) {
+      const pair = splitTopLevel(parts[i]!, ':');
+      if (pair.length === 2) args.push(`(${pair[0]!.trim()})`, `(${pair[1]!.trim()})`);
+      else if (pair.length === 1 && i === parts.length - 1 && i > 0) args.push(`(${pair[0]})`);
+      else return null;
+    }
+    out = `${out.slice(0, m.index)}piecewise(${args.join(',')})${out.slice(m.index + m[0].length)}`;
+  }
 }

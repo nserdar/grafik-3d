@@ -1,6 +1,7 @@
 import type { ConstantNode, FunctionNode, MathNode, OperatorNode, SymbolNode } from 'mathjs';
 import { ParseIssue } from './issues.ts';
 import { math } from './math.ts';
+import { rewritePiecewise } from './text.ts';
 
 /**
  * Desteklenen fonksiyonlar ve kabul ettikleri argüman sayısı [en az, en çok].
@@ -38,6 +39,8 @@ export const FUNCTIONS: Record<string, readonly [number, number]> = {
   min: [2, 2],
   max: [2, 2],
   mod: [2, 2],
+  /** piecewise(k1, d1, k2, d2, …, [varsayılan]) — {k1: d1, …} yazımından üretilir. */
+  piecewise: [2, 99],
 };
 
 /** Kullanıcının yazabileceği diğer adlar → math.js adı. */
@@ -106,9 +109,11 @@ const ALLOWED_OPERATORS = new Set([
 /** Metni ayrıştırır ve uygulamanın kurallarına göre normalleştirir. */
 export function parseExpression(text: string): MathNode {
   if (!text.trim()) throw new ParseIssue('syntax', 'empty');
+  const rewritten = rewritePiecewise(text);
+  if (rewritten === null) throw new ParseIssue('misplaced-restriction');
   let node: MathNode;
   try {
-    node = math.parse(text);
+    node = math.parse(rewritten);
   } catch (e) {
     throw new ParseIssue('syntax', e instanceof Error ? e.message : String(e));
   }
@@ -129,10 +134,12 @@ function normalize(n: MathNode): MathNode {
     case 'FunctionNode': {
       const fn = n as FunctionNode;
       if (fn.fn.type !== 'SymbolNode') throw new ParseIssue('unsupported', fn.fn.type);
+      if (fn.fn.name === 'piecewise') return normalizePiecewise(fn.args);
       return normalizeCall(fn.fn.name, fn.args.map(normalize));
     }
     case 'OperatorNode': {
       const op = n as OperatorNode;
+      if (COMPARISONS.has(op.fn) || LOGIC.has(op.fn)) throw new ParseIssue('invalid-condition');
       if (!ALLOWED_OPERATORS.has(op.fn)) throw new ParseIssue('unsupported', op.fn);
       if (op.fn === 'multiply' && op.implicit) return normalizeImplicitProduct(op);
       return new math.OperatorNode(
@@ -142,6 +149,8 @@ function normalize(n: MathNode): MathNode {
         op.implicit,
       );
     }
+    case 'RelationalNode':
+      throw new ParseIssue('invalid-condition');
     default:
       throw new ParseIssue('unsupported', n.type);
   }
@@ -207,6 +216,41 @@ function normalizeCall(rawName: string, args: MathNode[]): MathNode {
     return implicitProduct([splitSymbol(rawName), new math.ParenthesisNode(args[0]!)]);
   }
   throw new ParseIssue('unknown-function', rawName);
+}
+
+/** Karşılaştırmalar ve mantık işleçleri: yalnızca koşul yerlerinde geçerli. */
+const COMPARISONS = new Set(['larger', 'smaller', 'largerEq', 'smallerEq', 'equal', 'unequal']);
+const LOGIC = new Set(['and', 'or', 'not']);
+
+/** piecewise(k1, d1, k2, d2, …, [varsayılan]): çift sıradakiler koşul, diğerleri değer. */
+function normalizePiecewise(args: MathNode[]): MathNode {
+  const out = args.map((a, i) => {
+    const isCondition = i % 2 === 0 && i < args.length - (args.length % 2 === 1 ? 1 : 0);
+    return isCondition ? normalizeCondition(a) : normalize(a);
+  });
+  return new math.FunctionNode('piecewise', out);
+}
+
+/** Koşul: karşılaştırma (zincirli 0<x<2 dahil) ya da onların and/or/not birleşimi. */
+export function normalizeCondition(n: MathNode): MathNode {
+  if (n.type === 'ParenthesisNode') {
+    return new math.ParenthesisNode(
+      normalizeCondition((n as unknown as { content: MathNode }).content),
+    );
+  }
+  if (n.type === 'RelationalNode') {
+    const r = n as unknown as { conditionals: string[]; params: MathNode[] };
+    if (!r.conditionals.every((c) => COMPARISONS.has(c))) throw new ParseIssue('invalid-condition');
+    return new math.RelationalNode(r.conditionals, r.params.map(normalize));
+  }
+  const op = n as OperatorNode;
+  if (n.type === 'OperatorNode' && COMPARISONS.has(op.fn)) {
+    return new math.OperatorNode(op.op as never, op.fn as never, op.args.map(normalize));
+  }
+  if (n.type === 'OperatorNode' && LOGIC.has(op.fn)) {
+    return new math.OperatorNode(op.op as never, op.fn as never, op.args.map(normalizeCondition));
+  }
+  throw new ParseIssue('invalid-condition');
 }
 
 /** Koordinat ve sabit adları fonksiyon olamaz: x(y+1) her zaman çarpımdır. */

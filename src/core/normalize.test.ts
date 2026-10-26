@@ -75,7 +75,7 @@ describe('hatalar', () => {
     ['x^2 +', 'syntax'],
     ['sin(x', 'syntax'],
     ['x!', 'unsupported'],
-    ['x > 1', 'unsupported'],
+    ['x > 1', 'invalid-condition'], // karşılaştırma yalnızca koşul yerinde
     ['[1, 2]', 'unsupported'],
     ['foo(1, 2)', 'unknown-function'],
     ['sin(x, y)', 'arity'],

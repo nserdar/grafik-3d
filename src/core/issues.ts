@@ -20,7 +20,9 @@ export type IssueCode =
   | 'cycle' // parametreler birbirine dairesel bağlı; detail = ad
   | 'duplicate-name' // aynı parametre birden çok kez tanımlı; detail = ad
   | 'invalid-value' // parametre değeri sayı değil (1/0 gibi)
-  | 'invalid-point'; // segment/vector argümanı nokta değil; detail = argüman
+  | 'invalid-point' // segment/vector argümanı nokta değil; detail = argüman
+  | 'invalid-condition' // koşul yerinde karşılaştırma yok ya da değer yerinde karşılaştırma var
+  | 'misplaced-restriction'; // {koşul} kısıtı satırın sonunda değil
 
 export interface Issue {
   code: IssueCode;

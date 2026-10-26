@@ -89,6 +89,10 @@ export const tr = {
     cycle: (d) => `${d} dolaylı olarak kendine bağlı`,
     'duplicate-name': (d) => `${d} birden çok kez tanımlı`,
     'invalid-value': (d) => `${d} bir sayı değil`,
+    'invalid-condition': () =>
+      'Koşul yerinde x > 0 gibi bir karşılaştırma olmalı (karşılaştırma değer olarak kullanılamaz)',
+    'misplaced-restriction': () =>
+      '{koşul} kısıtı satırın sonunda olmalı; ortada {koşul: değer, …} yazın',
     'invalid-point': (d) => `"${d}" bir nokta değil: (x, y, z) ya da bir nokta adı yazın`,
   } satisfies Record<IssueCode, (detail?: string) => string>,
 };
