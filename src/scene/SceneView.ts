@@ -1,0 +1,173 @@
+import {
+  Color,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  PerspectiveCamera,
+  Scene,
+  Sprite,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { DEFAULT_BOUNDS, type Bounds } from '../core/bounds.ts';
+import { createAxes } from './axes.ts';
+import { disposeObject } from './dispose.ts';
+import { updateLabelScale } from './labels.ts';
+import { DARK_THEME, LIGHT_THEME, type SceneTheme } from './theme.ts';
+
+const FOV = 40;
+/** Ana görünüm yönü: x izleyiciye doğru sol-aşağı, y sağa, z yukarı. */
+const HOME_DIRECTION = new Vector3(1, 0.62, 0.55).normalize();
+
+/**
+ * three.js sahnesinin sahibi. React'ten bağımsızdır: bir kap elemanına bağlanır,
+ * yalnızca bir şey değişince çizer (pil dostu).
+ */
+export class SceneView {
+  readonly renderer: WebGLRenderer;
+  readonly scene = new Scene();
+  readonly camera = new PerspectiveCamera(FOV, 1, 0.01, 1000);
+  readonly controls: OrbitControls;
+
+  private bounds: Bounds;
+  private theme: SceneTheme;
+  private axes: Group | null = null;
+  private frame = 0;
+  private viewportHeight = 1;
+  private viewInitialized = false;
+  private readonly resizeObserver: ResizeObserver;
+  private readonly darkQuery = matchMedia('(prefers-color-scheme: dark)');
+
+  constructor(
+    private readonly container: HTMLElement,
+    bounds: Bounds = DEFAULT_BOUNDS,
+  ) {
+    this.bounds = bounds;
+    this.theme = this.darkQuery.matches ? DARK_THEME : LIGHT_THEME;
+
+    this.renderer = new WebGLRenderer({ antialias: true });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    container.appendChild(this.renderer.domElement);
+
+    // Matematikteki gibi z yukarı.
+    this.camera.up.set(0, 0, 1);
+    this.scene.add(this.camera);
+
+    // Yumuşak ortam ışığı + kameraya bağlı "kafa lambası": yüzey hangi açıdan bakılırsa aydınlık.
+    this.scene.add(new HemisphereLight(0xffffff, 0x404050, 1.4));
+    const headlight = new DirectionalLight(0xffffff, 1.8);
+    headlight.position.set(1, 1.5, 2);
+    this.camera.add(headlight);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.12;
+    this.controls.screenSpacePanning = true;
+    this.controls.addEventListener('change', this.requestRender);
+
+    this.rebuildAxes();
+
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(container);
+    this.darkQuery.addEventListener('change', this.onColorSchemeChange);
+    this.resize();
+  }
+
+  /** Bir sonraki animasyon karesinde çizim ister; aynı karede birden çok istek birleşir. */
+  requestRender = () => {
+    if (!this.frame) this.frame = requestAnimationFrame(this.renderFrame);
+  };
+
+  setBounds(bounds: Bounds) {
+    this.bounds = bounds;
+    this.rebuildAxes();
+    this.requestRender();
+  }
+
+  /** Kamerayı görüntü kutusunun tamamını gösteren ana görünüme getirir. */
+  resetView() {
+    const { center, radius } = this.boxSphere();
+    // Dikey ve yatay yarım açılardan dar olanına göre sığdır (telefon dikeyde yatay açı dardır).
+    const halfV = (FOV * Math.PI) / 360;
+    const halfH = Math.atan(Math.tan(halfV) * this.camera.aspect);
+    // Kutunun köşeleri hiçbir yönden aynı anda ekran dışına taşmaz; çevrel küreye göre biraz yakın dur.
+    const distance = (radius / Math.sin(Math.min(halfV, halfH))) * 0.78;
+    this.camera.position.copy(center).addScaledVector(HOME_DIRECTION, distance);
+    this.controls.target.copy(center);
+    this.controls.minDistance = radius * 0.05;
+    this.controls.maxDistance = radius * 20;
+    this.camera.near = radius * 0.01;
+    this.camera.far = radius * 50;
+    this.camera.updateProjectionMatrix();
+    this.controls.update();
+    this.requestRender();
+  }
+
+  dispose() {
+    cancelAnimationFrame(this.frame);
+    this.resizeObserver.disconnect();
+    this.darkQuery.removeEventListener('change', this.onColorSchemeChange);
+    this.controls.dispose();
+    disposeObject(this.scene);
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+
+  private renderFrame = () => {
+    this.frame = 0;
+    // Sönümleme sürerken update() 'change' yayar ve bir sonraki kareyi kendisi ister.
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  private resize() {
+    const { clientWidth: w, clientHeight: h } = this.container;
+    if (w === 0 || h === 0) return;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.viewportHeight = h;
+    this.updateLabels();
+    // Ana görünüm en-boy oranına bağlı; kap ilk kez boyut aldığında kur.
+    if (!this.viewInitialized) {
+      this.viewInitialized = true;
+      this.resetView();
+    }
+    // Boyut değişince tuval temizlenir; aynı karede yeniden çiz ki titreme olmasın.
+    this.renderFrame();
+  }
+
+  private rebuildAxes() {
+    if (this.axes) {
+      this.scene.remove(this.axes);
+      disposeObject(this.axes);
+    }
+    this.axes = createAxes(this.bounds, this.theme);
+    this.scene.add(this.axes);
+    this.scene.background = new Color(this.theme.background);
+    this.updateLabels();
+  }
+
+  private updateLabels() {
+    this.axes?.traverse((o) => {
+      if (o instanceof Sprite) updateLabelScale(o, this.viewportHeight, FOV);
+    });
+  }
+
+  private onColorSchemeChange = () => {
+    this.theme = this.darkQuery.matches ? DARK_THEME : LIGHT_THEME;
+    this.rebuildAxes();
+    this.requestRender();
+  };
+
+  private boxSphere() {
+    const { x, y, z } = this.bounds;
+    const min = new Vector3(x[0], y[0], z[0]);
+    const max = new Vector3(x[1], y[1], z[1]);
+    return {
+      center: min.clone().add(max).multiplyScalar(0.5),
+      radius: max.distanceTo(min) / 2,
+    };
+  }
+}
