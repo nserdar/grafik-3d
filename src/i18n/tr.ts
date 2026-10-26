@@ -1,5 +1,5 @@
 import type { EntryKind } from '../core/classify.ts';
-import type { IssueCode } from '../core/issues.ts';
+import type { IssueCategory, IssueCode } from '../core/issues.ts';
 
 /** Türkçe arayüz metinleri; tüm diller bu yapıya uyar (bkz. Messages). */
 export const tr = {
@@ -18,6 +18,7 @@ export const tr = {
   computeFailed: 'Çizilemedi',
   notDrawnYet: 'Henüz çizilmiyor',
   invalidRange: 'Geçersiz aralık',
+  invalidSlice: 'Dilim konumu bir sayı değil',
   length: 'uzunluk',
 
   toggleList: 'Listeyi aç/kapat',
@@ -85,9 +86,23 @@ export const tr = {
     function: 'Fonksiyon',
   } satisfies Record<EntryKind, string>,
 
+  /** Hata etiketleri (mesajın başında). */
+  issueCategories: {
+    syntax: 'Yazım',
+    name: 'Ad',
+    arity: 'Sayı',
+    type: 'Tür',
+    cycle: 'Döngü',
+    value: 'Değer',
+    unsupported: 'Desteklenmiyor',
+    compute: 'Hesaplama',
+  } satisfies Record<IssueCategory | 'compute', string>,
+  /** Hatalıyken sahnede soluk kalan son geçerli grafik için. */
+  staleHint: 'son geçerli çizim soluk gösteriliyor',
+
   issues: {
     syntax: () => 'İfade tamamlanmamış ya da hatalı',
-    unsupported: (d) => `Desteklenmiyor${d ? `: ${d}` : ''}`,
+    unsupported: (d) => (d ? `Bu yapı kullanılamaz: ${d}` : 'Bu yapı kullanılamaz'),
     'unknown-function': (d) => `Bilinmeyen fonksiyon: ${d}`,
     arity: (d) => `${d} için argüman sayısı yanlış`,
     'multiple-equals': () => 'Birden fazla "=" var',

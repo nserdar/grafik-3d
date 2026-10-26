@@ -101,6 +101,7 @@ export function rangesValid(obj: PlotObject, entry: Entry, params: Params): bool
   if (entry.kind === 'surface') {
     return rangeOf(obj.uRange, params) !== null && rangeOf(obj.vRange, params) !== null;
   }
+  if (entry.kind === 'field') return fieldOptions(obj.field, params) !== null;
   return true;
 }
 

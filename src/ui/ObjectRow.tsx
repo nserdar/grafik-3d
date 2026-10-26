@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { classify, type Entry } from '../core/classify.ts';
 import type { Params } from '../core/compile.ts';
 import { formatNumber } from '../core/format.ts';
-import type { Issue } from '../core/issues.ts';
+import { ISSUE_CATEGORY, type Issue, type IssueCategory } from '../core/issues.ts';
 import { issueMessage, useT, type Messages } from '../i18n/index.ts';
 import {
   analyze,
@@ -36,8 +36,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   const add = useObjects((s) => s.add);
   const remove = useObjects((s) => s.remove);
   const focused = useObjects((s) => s.focusId === obj.id);
-  const failed = useObjects((s) => Boolean(s.failed[obj.id]));
-  const magnitude = useObjects((s) => s.magnitude[obj.id]);
+  const drawState = useObjects((s) => s.drawState[obj.id]);
   const setFocus = useObjects((s) => s.setFocus);
   const setInteracting = useObjects((s) => s.setInteracting);
   const resolution = useObjects((s) => resolveObjects(s.objects));
@@ -48,7 +47,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   // Fonksiyon çağrıları açılmış girdi; sınıflandırma hatasında ham girdi (hata mesajı için).
   const entry = raw.kind === 'error' ? raw : entryOf(obj, resolution);
   const issue = entry.kind === 'error' ? entry.issue : issues[obj.id];
-  const status = statusOf(t, obj, entry, issue, values, points, failed);
+  const status = statusOf(t, obj, entry, issue, values, points, Boolean(drawState?.failed));
   const slider = sliderOf(obj, entry, values);
   // grad/div/curl satırları: açılmış sonucun sadeleştirilmiş hali (ör. ∇f = (2x, 2y, 2z)).
   const symbolic = !issue && usesVectorCalculus(obj.latex) ? symbolicMarkup(entry) : null;
@@ -121,7 +120,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         {entry.kind === 'field' && (
           <FieldControls
             value={obj.field}
-            magnitude={magnitude}
+            magnitude={drawState?.magnitude}
             onChange={(patch) => update(obj.id, { field: { ...obj.field, ...patch } })}
           />
         )}
@@ -157,7 +156,13 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
 
         {status.text && (
           <div className={`obj-status${status.error ? ' obj-error' : ''}`} role="status">
+            {status.category && (
+              <span className="issue-tag">{t.issueCategories[status.category]}</span>
+            )}
             {status.text}
+            {status.error && drawState?.stale && (
+              <span className="stale-hint"> · {t.staleHint}</span>
+            )}
           </div>
         )}
 
@@ -328,16 +333,21 @@ function statusOf(
   values: Params,
   points: Readonly<Record<string, Point>>,
   failed: boolean,
-): { text: string; error: boolean } {
-  if (issue) return { text: issueMessage(issue, t), error: true };
+): { text: string; error: boolean; category?: IssueCategory | 'compute' } {
+  if (issue) {
+    return { text: issueMessage(issue, t), error: true, category: ISSUE_CATEGORY[issue.code] };
+  }
   if (entry.kind === 'empty') return { text: '', error: false };
-  if (failed) return { text: t.computeFailed, error: true };
+  if (failed) return { text: t.computeFailed, error: true, category: 'compute' };
   if (entry.kind === 'parameter') {
     // Kaydırıcısı olan sabit parametrede değer zaten görünüyor; türetilmişte değeri göster.
     if (entry.deps.length === 0) return { text: '', error: false };
     return { text: `= ${formatNumber(values[entry.name]!, 6)}`, error: false };
   }
-  if (!rangesValid(obj, entry, values)) return { text: t.invalidRange, error: true };
+  if (!rangesValid(obj, entry, values)) {
+    const text = entry.kind === 'field' ? t.invalidSlice : t.invalidRange;
+    return { text, error: true, category: 'value' };
+  }
   if (entry.kind === 'point' || entry.kind === 'vector' || entry.kind === 'segment') {
     return { text: markerReadout(t, entry, values, points), error: false };
   }

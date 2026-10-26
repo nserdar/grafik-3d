@@ -29,12 +29,7 @@ export function App() {
   useEffect(() => {
     if (!view) return;
     const store = useObjects;
-    const sync = new SceneSync(
-      view,
-      getMeshClient(),
-      store.getState().setFailed,
-      store.getState().setMagnitude,
-    );
+    const sync = new SceneSync(view, getMeshClient(), store.getState().setDrawState);
     const resync = () => sync.sync(store.getState().objects, store.getState().interacting);
 
     // Görüntü kutusu → sahne; ardından tüm nesneler yeni kutuda yeniden üretilir.

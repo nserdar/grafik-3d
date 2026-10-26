@@ -19,24 +19,30 @@ export interface PlotObject {
   field: FieldSettings;
 }
 
+export interface DrawState {
+  /** Worker'da hesaplanamadı. */
+  failed?: true;
+  /** Satır hatalı; sahnedeki çizim son geçerli halidir ve soluk gösterilir. */
+  stale?: true;
+  /** Vektör alanında sonlu |F| değerlerinin aralığı (renk ölçeği göstergesi). */
+  magnitude?: readonly [number, number];
+}
+
 interface ObjectsState {
   objects: PlotObject[];
   /** Klavye odağının taşınacağı satır (yeni eklenen satır gibi). */
   focusId: string | null;
-  /** Worker'da hesaplanamayan satırlar. */
-  failed: Record<string, true>;
+  /** Satırların sahnedeki durumu (hesaplanamadı, soluk, |F| aralığı); boşsa kayıt yok. */
+  drawState: Record<string, DrawState>;
   /** Kaydırıcı sürükleniyor: bu sırada kaba çözünürlük kullanılır. */
   interacting: boolean;
-  /** Çizilmiş vektör alanlarında |F| aralığı (renk ölçeği göstergesi için). */
-  magnitude: Record<string, readonly [number, number]>;
 
   add: (afterId?: string, latex?: string, focus?: boolean) => string;
   update: (id: string, patch: Partial<Omit<PlotObject, 'id'>>) => void;
   remove: (id: string) => void;
   setFocus: (id: string | null) => void;
-  setFailed: (id: string, failed: boolean) => void;
+  setDrawState: (id: string, state: DrawState | null) => void;
   setInteracting: (interacting: boolean) => void;
-  setMagnitude: (id: string, range: readonly [number, number] | null) => void;
   /** Tüm listeyi değiştirir (paylaşılan bağlantıdan yükleme). */
   replaceAll: (objects: Omit<PlotObject, 'id'>[]) => void;
 }
@@ -61,9 +67,8 @@ export function newObject(latex = ''): PlotObject {
 export const useObjects = create<ObjectsState>((set) => ({
   objects: [newObject('z=\\sin x\\cos y')],
   focusId: null,
-  failed: {},
+  drawState: {},
   interacting: false,
-  magnitude: {},
 
   add: (afterId, latex = '', focus = true) => {
     const obj = newObject(latex);
@@ -85,39 +90,38 @@ export const useObjects = create<ObjectsState>((set) => ({
       const objects = s.objects.filter((o) => o.id !== id);
       // Silinen satırın yerine (ya da bir üstüne) odaklan.
       const next = objects[Math.min(index, objects.length - 1)];
-      const failed = { ...s.failed };
-      delete failed[id];
-      return { objects, focusId: next?.id ?? null, failed };
+      const drawState = { ...s.drawState };
+      delete drawState[id];
+      return { objects, focusId: next?.id ?? null, drawState };
     }),
 
   setFocus: (focusId) => set({ focusId }),
 
-  setFailed: (id, value) =>
+  setDrawState: (id, state) =>
     set((s) => {
-      if (Boolean(s.failed[id]) === value) return s;
-      const failed = { ...s.failed };
-      if (value) failed[id] = true;
-      else delete failed[id];
-      return { failed };
+      if (sameDrawState(s.drawState[id], state ?? undefined)) return s;
+      const drawState = { ...s.drawState };
+      if (state) drawState[id] = state;
+      else delete drawState[id];
+      return { drawState };
     }),
 
   setInteracting: (interacting) => set({ interacting }),
-
-  setMagnitude: (id, range) =>
-    set((s) => {
-      const old = s.magnitude[id];
-      if (old === range || (old && range && old[0] === range[0] && old[1] === range[1])) return s;
-      const magnitude = { ...s.magnitude };
-      if (range) magnitude[id] = range;
-      else delete magnitude[id];
-      return { magnitude };
-    }),
 
   replaceAll: (list) =>
     set({
       objects: list.length > 0 ? list.map((o) => ({ ...newObject(), ...o })) : [newObject()],
       focusId: null,
-      failed: {},
-      magnitude: {},
+      drawState: {},
     }),
 }));
+
+function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {
+  if (!a || !b) return a === b;
+  return (
+    a.failed === b.failed &&
+    a.stale === b.stale &&
+    a.magnitude?.[0] === b.magnitude?.[0] &&
+    a.magnitude?.[1] === b.magnitude?.[1]
+  );
+}

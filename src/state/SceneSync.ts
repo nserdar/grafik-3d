@@ -2,15 +2,24 @@ import type { MeshJob } from '../geometry/jobs.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import type { SurfaceStyle } from '../scene/objects.ts';
 import type { MeshClient } from '../worker/client.ts';
-import { jobFor, resolveObjects } from './analyze.ts';
-import type { PlotObject } from './objects.ts';
+import { isSurfaceFunction } from '../core/functions.ts';
+import { analyze, jobFor, resolveObjects } from './analyze.ts';
+import type { DrawState, PlotObject } from './objects.ts';
+
+/** Hatalı satırın son geçerli çiziminin saydamlığı. */
+export const STALE_OPACITY = 0.25;
 
 interface Known {
-  /** Son tam çözünürlüklü işin özeti; aynıysa yeniden hesaplanmaz. */
+  /** Son istenen tam çözünürlüklü işin özeti; aynıysa yeniden hesaplanmaz. */
   jobKey: string | null;
   /** Ekrandaki ağ kaba çözünürlükte mi (bırakınca tam çözünürlük gerekir)? */
   draft: boolean;
-  style: SurfaceStyle;
+  /** Ekranda bu satırın bir çizimi var mı (güncel ya da soluk)? */
+  shown: boolean;
+  /** Satır hatalı: ekrandaki çizim son geçerli halidir, soluk gösterilir. */
+  stale: boolean;
+  color: string;
+  visible: boolean;
 }
 
 /**
@@ -20,6 +29,9 @@ interface Known {
  * - Kullanıcı kaydırıcı sürüklerken (`interacting`) yalnızca değişen nesneler kaba
  *   çözünürlükte üretilir; bırakınca yalnızca kaba çizilmiş olanlar tam çözünürlüğe geçer.
  * - Yalnızca renk/görünürlük değişince ağ yeniden kurulmaz, malzeme güncellenir.
+ * - Satır hatalıyken (yazım hatası, tanımsız ad, geçersiz aralık, hesaplama hatası) son
+ *   geçerli çizim silinmez, soluk kalır: yazarken sahne yanıp sönmez. Satır boşaltılır ya da
+ *   çizilmeyen bir türe (parametre gibi) dönerse çizim kalkar.
  * - Listeden çıkan satırların işleri iptal edilir ve sahneden silinir.
  */
 export class SceneSync {
@@ -28,11 +40,7 @@ export class SceneSync {
   constructor(
     private readonly view: SceneView,
     private readonly client: MeshClient,
-    private readonly onFailed: (id: string, failed: boolean) => void,
-    private readonly onMagnitude: (
-      id: string,
-      range: readonly [number, number] | null,
-    ) => void = () => {},
+    private readonly onDrawState: (id: string, state: DrawState | null) => void,
   ) {}
 
   sync(objects: readonly PlotObject[], interacting: boolean) {
@@ -43,21 +51,39 @@ export class SceneSync {
 
     for (const obj of objects) {
       seen.add(obj.id);
-      const prev = this.known.get(obj.id);
+      const prev = this.known.get(obj.id) ?? {
+        jobKey: null,
+        draft: false,
+        shown: false,
+        stale: false,
+        color: obj.color,
+        visible: obj.visible,
+      };
       const job = jobFor(obj, bounds, resolution, 'full', scale);
       const jobKey = job ? JSON.stringify(job) : null;
-      const style: SurfaceStyle = { color: obj.color, opacity: 1, visible: obj.visible };
+      const next: Known = { ...prev, color: obj.color, visible: obj.visible };
+      this.known.set(obj.id, next);
 
-      if (!prev || jobKey !== prev.jobKey) {
-        const draft = interacting && job !== null;
-        this.known.set(obj.id, { jobKey, draft, style });
-        this.compute(obj.id, draft ? jobFor(obj, bounds, resolution, 'draft', scale) : job);
+      if (!job) {
+        this.client.cancel(obj.id);
+        next.jobKey = null;
+        next.draft = false;
+        if (next.shown && failing(obj)) {
+          this.markStale(obj.id, next);
+        } else {
+          this.clear(obj.id, next);
+        }
+      } else if (jobKey !== prev.jobKey) {
+        next.jobKey = jobKey;
+        next.draft = interacting;
+        this.compute(obj.id, interacting ? jobFor(obj, bounds, resolution, 'draft', scale)! : job);
+        // Yeni sonuç gelene kadar eski çizim stilini korur (soluksa soluk).
+        if (prev.color !== next.color || prev.visible !== next.visible) this.applyStyle(obj.id);
       } else if (prev.draft && !interacting) {
-        this.known.set(obj.id, { jobKey, draft: false, style });
+        next.draft = false;
         this.compute(obj.id, job);
-      } else {
-        this.known.set(obj.id, { ...prev, style });
-        if (!sameStyle(prev.style, style)) this.view.setStyle(obj.id, style);
+      } else if (prev.color !== next.color || prev.visible !== next.visible) {
+        this.applyStyle(obj.id);
       }
     }
 
@@ -66,7 +92,7 @@ export class SceneSync {
       this.known.delete(id);
       this.client.cancel(id);
       this.view.removeObject(id);
-      this.onMagnitude(id, null);
+      this.onDrawState(id, null);
     }
   }
 
@@ -78,33 +104,67 @@ export class SceneSync {
     this.known.clear();
   }
 
-  private compute(id: string, job: MeshJob | null) {
-    if (!job) {
-      this.client.cancel(id);
-      this.view.removeObject(id);
-      this.onFailed(id, false);
-      this.onMagnitude(id, null);
-      return;
+  private style(k: Known): SurfaceStyle {
+    return { color: k.color, opacity: k.stale ? STALE_OPACITY : 1, visible: k.visible };
+  }
+
+  private applyStyle(id: string) {
+    const k = this.known.get(id);
+    if (k?.shown) this.view.setStyle(id, this.style(k));
+  }
+
+  private markStale(id: string, k: Known) {
+    if (!k.stale) {
+      k.stale = true;
+      this.view.setStyle(id, this.style(k));
+    } else {
+      this.applyStyle(id);
     }
+    this.onDrawState(id, { stale: true });
+  }
+
+  private clear(id: string, k: Known) {
+    k.shown = false;
+    k.stale = false;
+    this.view.removeObject(id);
+    this.onDrawState(id, null);
+  }
+
+  private compute(id: string, job: MeshJob) {
     this.client.request(
       id,
       job,
       ({ mesh }) => {
         // Sonuç gelene kadar renk ya da görünürlük değişmiş olabilir: güncel stili kullan.
-        const style = this.known.get(id)?.style;
-        if (!style) return;
-        this.view.setSurface(id, mesh, style);
-        this.onFailed(id, false);
-        this.onMagnitude(id, mesh.instances?.magnitude ?? null);
+        const k = this.known.get(id);
+        if (!k) return;
+        k.shown = true;
+        k.stale = false;
+        this.view.setSurface(id, mesh, this.style(k));
+        const magnitude = mesh.instances?.magnitude;
+        this.onDrawState(id, magnitude ? { magnitude } : null);
       },
       () => {
-        this.view.removeObject(id);
-        this.onFailed(id, true);
+        const k = this.known.get(id);
+        if (!k) return;
+        // Hesaplanamadı: önceki çizim varsa soluk kalır. İş anahtarı kalır, aynı iş tekrar denenmez.
+        if (k.shown) {
+          k.stale = true;
+          this.view.setStyle(id, this.style(k));
+        }
+        this.onDrawState(id, k.shown ? { failed: true, stale: true } : { failed: true });
       },
     );
   }
 }
 
-function sameStyle(a: SurfaceStyle, b: SurfaceStyle) {
-  return a.color === b.color && a.opacity === b.opacity && a.visible === b.visible;
+/** Satır çizilebilir bir türdeyken hatalı mı (yoksa boş ya da çizilmeyen bir tür mü)? */
+function failing(obj: PlotObject): boolean {
+  const raw = analyze(obj.latex).entry;
+  if (raw.kind === 'error') return true;
+  if (raw.kind === 'empty' || raw.kind === 'parameter') return false;
+  // f(x, y) yüzey olarak çizilir; diğer fonksiyon tanımları çizilmez.
+  if (raw.kind === 'function') return isSurfaceFunction(raw);
+  // Çizilebilir tür ama iş yok: tanımsız ad, açılım hatası, geçersiz aralık ya da dilim.
+  return true;
 }

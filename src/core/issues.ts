@@ -26,6 +26,44 @@ export type IssueCode =
   | 'not-a-field' // div/curl argümanı vektör alanı değil; detail = ad
   | 'vector-in-scalar'; // grad/curl sonucu (vektör) skaler yerde kullanılmış
 
+/**
+ * Sorunların kullanıcıya gösterilen sınıfı: mesajın başında küçük bir etiket olarak durur,
+ * böylece "neyi düzeltmeliyim?" sorusu mesajı okumadan da yanıtlanır.
+ */
+export type IssueCategory =
+  | 'syntax' // yazım: eksik parantez, fazla "=", yanlış yerde koşul
+  | 'name' // ad: tanımsız, bilinmeyen fonksiyon, ayrılmış ya da çift tanımlı ad
+  | 'arity' // sayı: argüman ya da bileşen sayısı
+  | 'type' // tür/boyut: yanlış değişken, vektör yerine skaler, nokta olmayan argüman
+  | 'cycle' // döngüsel tanım
+  | 'value' // değer: sayı olmayan parametre, geçersiz aralık
+  | 'unsupported'; // dilin desteklemediği yapı
+
+export const ISSUE_CATEGORY: Readonly<Record<IssueCode, IssueCategory>> = {
+  syntax: 'syntax',
+  'multiple-equals': 'syntax',
+  'invalid-condition': 'syntax',
+  'misplaced-restriction': 'syntax',
+  'unknown-function': 'name',
+  'undefined-symbol': 'name',
+  'reserved-name': 'name',
+  'duplicate-name': 'name',
+  arity: 'arity',
+  'tuple-size': 'arity',
+  'mixed-variables': 'type',
+  'unexpected-variable': 'type',
+  'needs-equation': 'type',
+  'not-an-object': 'type',
+  'named-expression': 'type',
+  'invalid-equation': 'type',
+  'invalid-point': 'type',
+  'not-a-field': 'type',
+  'vector-in-scalar': 'type',
+  cycle: 'cycle',
+  'invalid-value': 'value',
+  unsupported: 'unsupported',
+};
+
 export interface Issue {
   code: IssueCode;
   detail?: string;

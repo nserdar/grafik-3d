@@ -17,6 +17,7 @@ export const en: Messages = {
   computeFailed: 'Could not be drawn',
   notDrawnYet: 'Not drawn yet',
   invalidRange: 'Invalid range',
+  invalidSlice: 'Slice position is not a number',
   length: 'length',
 
   field: {
@@ -83,9 +84,21 @@ export const en: Messages = {
     function: 'Function',
   },
 
+  issueCategories: {
+    syntax: 'Syntax',
+    name: 'Name',
+    arity: 'Count',
+    type: 'Type',
+    cycle: 'Cycle',
+    value: 'Value',
+    unsupported: 'Unsupported',
+    compute: 'Compute',
+  },
+  staleHint: 'showing the last valid plot dimmed',
+
   issues: {
     syntax: () => 'Incomplete or invalid expression',
-    unsupported: (d) => `Not supported${d ? `: ${d}` : ''}`,
+    unsupported: (d) => (d ? `This construct can't be used: ${d}` : "This construct can't be used"),
     'unknown-function': (d) => `Unknown function: ${d}`,
     arity: (d) => `Wrong number of arguments for ${d}`,
     'multiple-equals': () => 'More than one "="',
