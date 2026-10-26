@@ -22,7 +22,9 @@ export type IssueCode =
   | 'invalid-value' // parametre değeri sayı değil (1/0 gibi)
   | 'invalid-point' // segment/vector argümanı nokta değil; detail = argüman
   | 'invalid-condition' // koşul yerinde karşılaştırma yok ya da değer yerinde karşılaştırma var
-  | 'misplaced-restriction'; // {koşul} kısıtı satırın sonunda değil
+  | 'misplaced-restriction' // {koşul} kısıtı satırın sonunda değil
+  | 'not-a-field' // div/curl argümanı vektör alanı değil; detail = ad
+  | 'vector-in-scalar'; // grad/curl sonucu (vektör) skaler yerde kullanılmış
 
 export interface Issue {
   code: IssueCode;

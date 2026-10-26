@@ -439,6 +439,13 @@ math-field::part(menu-toggle) {
   white-space: nowrap;
 }
 
+.obj-symbolic {
+  margin-top: 2px;
+  overflow-x: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .obj-status {
   margin-top: 2px;
   font-size: 12px;

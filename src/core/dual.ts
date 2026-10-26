@@ -100,6 +100,21 @@ const UNARY: Record<string, Unary> = {
     d1: (_, v) => `(1-${v}*${v})`,
     d2: (_, v, k1) => `(-2*${v}*${k1})`,
   },
+  sech: {
+    v: (u) => `(1/Math.cosh(${u}))`,
+    d1: (u, v) => `(-${v}*Math.tanh(${u}))`,
+    d2: (u, v) => `${v}*(Math.tanh(${u})**2-${v}*${v})`,
+  },
+  csch: {
+    v: (u) => `(1/Math.sinh(${u}))`,
+    d1: (u, v) => `(-${v}/Math.tanh(${u}))`,
+    d2: (u, v) => `${v}*(1/Math.tanh(${u})**2+${v}*${v})`,
+  },
+  coth: {
+    v: (u) => `(1/Math.tanh(${u}))`,
+    d1: (_, v) => `(1-${v}*${v})`,
+    d2: (_, v, k1) => `(-2*${v}*${k1})`,
+  },
   asinh: {
     v: (u) => `Math.asinh(${u})`,
     d1: (u) => `(1/Math.sqrt(${u}*${u}+1))`,

@@ -93,6 +93,9 @@ export const tr = {
       'Koşul yerinde x > 0 gibi bir karşılaştırma olmalı (karşılaştırma değer olarak kullanılamaz)',
     'misplaced-restriction': () =>
       '{koşul} kısıtı satırın sonunda olmalı; ortada {koşul: değer, …} yazın',
+    'not-a-field': (d) => `${d ?? 'Argüman'} bir vektör alanı değil: F = (P, Q, R) gibi tanımlayın`,
+    'vector-in-scalar': () =>
+      'grad ve curl vektör verir; F = grad(f) gibi ayrı bir satırda tanımlayın',
     'invalid-point': (d) => `"${d}" bir nokta değil: (x, y, z) ya da bir nokta adı yazın`,
   } satisfies Record<IssueCode, (detail?: string) => string>,
 };

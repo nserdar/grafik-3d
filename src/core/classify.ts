@@ -1,7 +1,12 @@
-import type { MathNode, SymbolNode } from 'mathjs';
+import type { FunctionNode, MathNode, SymbolNode } from 'mathjs';
 import { ParseIssue, type Issue } from './issues.ts';
 import { math } from './math.ts';
-import { isUserCallName, normalizeCondition, parseExpression } from './normalize.ts';
+import {
+  isUserCallName,
+  normalizeCondition,
+  parseExpression,
+  vectorOperatorComponent,
+} from './normalize.ts';
 import {
   extractRestrictions,
   preprocess,
@@ -123,6 +128,8 @@ function classifyBare(s: string): Entry {
   if (tuple) return classifyTuple(tuple);
 
   const expr = parseExpression(s);
+  const field = vectorOperator(expr);
+  if (field) return { kind: 'field', comps: field, deps: depsOf(field) };
   const vars = variablesIn(expr);
   if (vars.has('z')) throw new ParseIssue('needs-equation');
   rejectVariables(vars, ['x', 'y']);
@@ -137,6 +144,8 @@ function classifyNamed(name: string, rhs: string): Entry {
   if (tuple) return { ...classifyTuple(tuple), name };
 
   const expr = parseExpression(rhs);
+  const field = vectorOperator(expr);
+  if (field) return { kind: 'field', name, comps: field, deps: depsOf(field) };
   if (variablesIn(expr).size > 0) throw new ParseIssue('named-expression', name);
   return { kind: 'parameter', name, expr, deps: depsOf([expr]) };
 }
@@ -342,3 +351,14 @@ const EXPLICIT_INPUTS_OF: Record<Axis, readonly string[]> = {
   x: ['y', 'z'],
   y: ['x', 'z'],
 };
+
+/** Satırın tamamı grad(f) ya da curl(F) ise vektör alanının bileşenleri. */
+function vectorOperator(expr: MathNode): Vec3<MathNode> | null {
+  let n = expr;
+  while (n.type === 'ParenthesisNode') n = (n as unknown as { content: MathNode }).content;
+  if (n.type !== 'FunctionNode') return null;
+  const fn = n as FunctionNode;
+  const op = fn.fn.name;
+  if (op !== 'grad' && op !== 'curl') return null;
+  return [0, 1, 2].map((i) => vectorOperatorComponent(op, fn.args[0]!, i)) as Vec3<MathNode>;
+}

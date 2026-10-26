@@ -91,6 +91,10 @@ export const en: Messages = {
       'A condition needs a comparison such as x > 0 (comparisons cannot be used as values)',
     'misplaced-restriction': () =>
       'A {condition} restriction must be at the end of the line; inside, write {condition: value, …}',
+    'not-a-field': (d) =>
+      `${d ?? 'The argument'} is not a vector field: define it like F = (P, Q, R)`,
+    'vector-in-scalar': () =>
+      'grad and curl give vectors; define them on their own line, like F = grad(f)',
     'invalid-point': (d) => `"${d}" is not a point: write (x, y, z) or a point name`,
   },
 };

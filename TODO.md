@@ -28,7 +28,7 @@ Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%
 - [x] [4] Parçalı ifadeler `{x>0: x^2, -x}` (iç içe, and/or/not, zincirli 0<x<2) ve satır sonu kısıtları `expr {koşul}`; açık yüzeyde `{z<3}`, örtük/eğri/yüzey/fonksiyonda kendi değişkenleri. Not: MathLive `{` için kapanışı kendisi eklemiyor
 - [x] [5] Tek paydalı rasyonel üslerde gerçel kök (`x^(1/3)`, `\sqrt[3]{x}`); küçük tam sayı üsler çarpıma çevrildi
 - [x] [6] Dual-number (ileri yönlü AD) codegen, 1. ve 2. derece (`src/core/dual.ts`); sembolik türev ve sonlu farkla doğrulandı. Maliyet (10⁶): değer 7 ms, +gradyan 25 ms, +Hessian 30 ms. Örtük yüzey normalleri artık AD'den (kesin)
-- [ ] [7] `grad`, `div`, `curl`, `jacobian`, `hessian` yerleşikleri (math.js `derivative` + ince katman), sembolik sonucu göster — M–L ([6] ile birlikte)
+- [x] [7] `grad f`, `div F`, `curl F` (ve `∇f`, `∇·F`, `∇×F` LaTeX girdisi, iç içe `div(grad f)`); bileşenler sembolik türevle (math.js) liste düzeyinde açılır; satırda sadeleştirilmiş sonuç (MathLive işaretlemesi). Not: `jacobian`/`hessian` yerleşikleri ertelendi (matris nesnesi gerektiriyor); vektör alanları [8]'e kadar çizilmiyor
 - [ ] [8] Vektör alanı nesnesi: InstancedMesh oklar, doğrusal/normalize/log ölçek, büyüklüğe göre renk, dilim düzlemi, yoğunluk ayarı — M
 - [ ] [9] Hata taksonomisi (ayrıştırma, tanımsız ad, argüman sayısı, tip/boyut, döngü); hatalıyken son geçerli grafiği soluk tut — S–M
 - [ ] [10] Okabe–Ito varsayılan paleti, viridis "z'ye göre renk", shader ile kontur ve u/v ızgara çizgileri — S–M

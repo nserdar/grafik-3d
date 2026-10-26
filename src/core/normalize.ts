@@ -41,7 +41,44 @@ export const FUNCTIONS: Record<string, readonly [number, number]> = {
   mod: [2, 2],
   /** piecewise(k1, d1, k2, d2, …, [varsayılan]) — {k1: d1, …} yazımından üretilir. */
   piecewise: [2, 99],
+  // Sembolik türev sonuçlarında çıkabilen hiperbolik fonksiyonlar
+  sech: [1, 1],
+  csch: [1, 1],
+  coth: [1, 1],
+  // Vektör analizi işleçleri (functions.ts'te sembolik olarak açılır)
+  grad: [1, 1],
+  div: [1, 1],
+  curl: [1, 1],
 };
+
+/** ∂e/∂v ve F'nin i'inci bileşeni için iç düğüm adları (kullanıcı yazamaz). */
+export const PARTIAL = '$d';
+export const COMPONENT = '$c';
+const AXIS_NAMES = ['x', 'y', 'z'] as const;
+
+export const partial = (e: MathNode, v: string): MathNode =>
+  new math.FunctionNode(PARTIAL, [e, new math.SymbolNode(v)]);
+export const component = (f: MathNode, i: number): MathNode =>
+  new math.FunctionNode(COMPONENT, [f, new math.ConstantNode(i)]);
+
+/** div F = ∂P/∂x + ∂Q/∂y + ∂R/∂z (bileşenler açılımda bulunur). */
+function divergence(f: MathNode): MathNode {
+  const terms = AXIS_NAMES.map((v, i) => partial(component(f, i), v));
+  return new math.ParenthesisNode(
+    terms.reduce((a, b) => new math.OperatorNode('+', 'add', [a, b])),
+  );
+}
+
+/** grad f ya da curl F'nin i'inci bileşeni. */
+export function vectorOperatorComponent(op: 'grad' | 'curl', arg: MathNode, i: number): MathNode {
+  if (op === 'grad') return partial(arg, AXIS_NAMES[i]!);
+  // curl F = (∂R/∂y − ∂Q/∂z, ∂P/∂z − ∂R/∂x, ∂Q/∂x − ∂P/∂y)
+  const [a, b] = [(i + 1) % 3, (i + 2) % 3];
+  return new math.OperatorNode('-', 'subtract', [
+    partial(component(arg, b), AXIS_NAMES[a]!),
+    partial(component(arg, a), AXIS_NAMES[b]!),
+  ]);
+}
 
 /** Kullanıcının yazabileceği diğer adlar → math.js adı. */
 const ALIASES: Record<string, string> = {
@@ -196,6 +233,7 @@ function normalizeCall(rawName: string, args: MathNode[]): MathNode {
     const fnName = rawName === 'log' && args.length === 1 ? 'log10' : name;
     const [min, max] = FUNCTIONS[fnName]!;
     if (args.length < min || args.length > max) throw new ParseIssue('arity', rawName);
+    if (fnName === 'div') return divergence(args[0]!);
     return new math.FunctionNode(fnName, args);
   }
 

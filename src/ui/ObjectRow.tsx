@@ -1,3 +1,5 @@
+import { convertLatexToMarkup } from 'mathlive';
+import './mathlive-static.css';
 import { useCallback } from 'react';
 import { classify, type Entry } from '../core/classify.ts';
 import type { Params } from '../core/compile.ts';
@@ -13,6 +15,7 @@ import {
   resolveObjects,
 } from '../state/analyze.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
+import { symbolicLatex, usesVectorCalculus } from '../core/symbolic.ts';
 import type { Point } from '../core/params.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { MathField } from './MathField.tsx';
@@ -40,6 +43,8 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   const issue = entry.kind === 'error' ? entry.issue : issues[obj.id];
   const status = statusOf(t, obj, entry, issue, values, points, failed);
   const slider = sliderOf(obj, entry, values);
+  // grad/div/curl satırları: açılmış sonucun sadeleştirilmiş hali (ör. ∇f = (2x, 2y, 2z)).
+  const symbolic = !issue && usesVectorCalculus(obj.latex) ? symbolicMarkup(entry) : null;
   const suggestions = issue?.code === 'undefined-symbol' ? sliderSuggestions(issue, defined) : [];
 
   return (
@@ -131,6 +136,10 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
           </>
         )}
 
+        {symbolic && (
+          <div className="obj-symbolic" dangerouslySetInnerHTML={{ __html: symbolic }} />
+        )}
+
         {status.text && (
           <div className={`obj-status${status.error ? ' obj-error' : ''}`} role="status">
             {status.text}
@@ -195,6 +204,19 @@ function RangeRow({
       />
     </div>
   );
+}
+
+const markupCache = new WeakMap<Entry, string | null>();
+
+/** Sembolik sonucun MathLive işaretlemesi; sadeleştirme pahalı, girdi başına bir kez. */
+function symbolicMarkup(entry: Entry): string | null {
+  let markup = markupCache.get(entry);
+  if (markup === undefined) {
+    const latex = symbolicLatex(entry);
+    markup = latex && convertLatexToMarkup(latex);
+    markupCache.set(entry, markup);
+  }
+  return markup;
 }
 
 function statusOf(

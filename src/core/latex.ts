@@ -14,7 +14,7 @@ const TEXT_FUNCTIONS = ['sgn', 'tg', 'ctg', 'cotg', 'cosec', 'arcsinh', 'arccosh
  * Uygulamanın çok harfli anahtar kelimeleri. MathLive harf harf yazılanı "s e g m e n t"
  * diye verir; bunlar tek kelimeye birleştirilir.
  */
-export const KEYWORDS = ['segment', 'vector'];
+export const KEYWORDS = ['segment', 'vector', 'grad', 'div', 'curl'];
 
 /** Üs alabilen fonksiyon adları: sin²x → (sin(x))^2 */
 const POWERABLE = [
@@ -38,6 +38,13 @@ const POWERABLE = [
 
 export function latexToText(latex: string, convert: AsciiConverter): string {
   const prepared = latex
+    // MathLive ∇·F ile ∇×F'yi aynı "∇ * F" diye verir; önceden ayır.
+    .replace(/\\nabla\s*\\cdot/g, '\\text{div}')
+    .replace(/\\nabla\s*\\times/g, '\\text{curl}')
+    .replace(/\\nabla/g, '\\text{grad}')
+    // \vec{F}, \vec F → F
+    .replace(/\\vec\s*\{([^{}]*)\}/g, '$1')
+    .replace(/\\vec\s*/g, '')
     // \operatorname{arctan} gibi çok harfli adlar MathLive'da "a r c t a n" olur; \text ad olarak kalır.
     .replace(/\\(?:operatorname|mathrm|text)\{([A-Za-z]{2,})\}/g, '\\text{$1}')
     .replace(new RegExp(`\\\\(${TEXT_FUNCTIONS.join('|')})(?![A-Za-z])`, 'g'), '\\text{$1}');
@@ -92,7 +99,8 @@ function collapseKeywords(s: string): string {
     const spaced = word.split('').join(' ?');
     s = s.replace(new RegExp(`(?<![A-Za-z])${spaced}(?![A-Za-z])`, 'g'), word);
   }
-  return s;
+  // ∇·∇f: MathLive işleçleri bitişik yazar ("divgrad f") → div(grad f)
+  return s.replace(/(div|curl) ?(grad|curl) ?([A-Za-z]\w*)/g, '$1($2 $3)');
 }
 
 /** root(n)(x) → nthRoot(x, n) */
