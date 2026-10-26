@@ -1,15 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SceneView } from '../scene/SceneView.ts';
-import { DevInput } from './DevInput.tsx';
+import { useObjects } from '../state/objects.ts';
+import { SceneSync } from '../state/SceneSync.ts';
+import { getMeshClient } from '../worker/client.ts';
+import { ObjectPanel } from './ObjectPanel.tsx';
 import { Viewport } from './Viewport.tsx';
 
 export function App() {
   const [view, setView] = useState<SceneView | null>(null);
 
+  // Liste → sahne. React'in yeniden çizimine bağlı değil: store'a doğrudan abone olur.
+  useEffect(() => {
+    if (!view) return;
+    const store = useObjects;
+    const sync = new SceneSync(view, getMeshClient(), store.getState().setFailed);
+    sync.sync(store.getState().objects);
+    const unsubscribe = store.subscribe((s, prev) => {
+      if (s.objects !== prev.objects) sync.sync(s.objects);
+    });
+    return () => {
+      unsubscribe();
+      sync.dispose();
+    };
+  }, [view]);
+
   return (
     <main className="app">
+      <ObjectPanel />
       <Viewport onReady={setView} />
-      {view && <DevInput view={view} />}
     </main>
   );
 }

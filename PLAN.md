@@ -53,7 +53,8 @@ Vite, TypeScript, React (yalnızca arayüz), three.js (sahne), math.js (ayrışt
 - **`x = 2` bir düzlemdir**, parametre değildir. Sol tarafı x, y ya da z olan eşitlikler hiçbir zaman parametre sayılmaz.
 - **Ayrılmış adlar:** `x y z u v t e π i`. Bu yüzden vektörlere `u`, `v` adı verilemez; `a`, `b`, `w` gibi adlar kullanılır.
 - **Eşitliksiz ifade:** yalnızca x ve y içeriyorsa `z = …` kısaltması sayılır (`x^2 + y^2`).
-- **Eğrilerde t aralığı** varsayılan olarak [0, 2π]; 7. adımda nesne listesinden değiştirilebilecek.
+- **Eğrilerde t aralığı** varsayılan olarak [0, 2π]; satırın altındaki alanlardan değiştirilir.
+- **Ondalık ayırıcı noktadır** (`1.5`); virgül bileşenleri ayırır.
 - **`log` 10 tabanıdır**, `ln` doğal logaritmadır; `log(x, b)` b tabanında. `sin x`, `2 sin x`, `|x|`, `x²`, `π` de yazılabilir.
 
 ## Adımlar (v0.1)
@@ -86,13 +87,13 @@ Her adım kendi başına çalışır ve kontrol edilebilir durumda bitirilir.
 
 ## Riskler
 
-| Risk                                                                      | Önlem                                                                                 |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| MathLive'ın ürettiği LaTeX'in math.js'e çevrilmesi                        | Dönüştürücü 7. adımda, MathLive'ın gerçek çıktısına karşı testlerle yazılır           |
-| Tekillikler (1/r², log 0) yüzünden bozulan ağ ya da okların aşırı uzaması | NaN/∞ olan hücreler atlanır; ok uzunluğu sınırlanır ya da logaritmik ölçek kullanılır |
-| Telefonda performans                                                      | Kademeli çözünürlük, worker, derlenmiş JS fonksiyonu                                  |
-| Örtük yüzeylerde ince detayların kaçması                                  | Kullanıcının ayarlayabileceği çözünürlük; yakınlaşınca yeniden hesaplama              |
-| iOS Safari farkları (MediaRecorder formatı, PWA depolama)                 | v0.2'den önce gerçek cihazda test                                                     |
+| Risk                                                                      | Önlem                                                                                                    |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| MathLive'ın ürettiği LaTeX'in math.js'e çevrilmesi                        | Çözüldü (7. adım): MathLive'ın gerçek çıktısına karşı 46 test; kesir, kök, log tabanı, sin² düzeltmeleri |
+| Tekillikler (1/r², log 0) yüzünden bozulan ağ ya da okların aşırı uzaması | NaN/∞ olan hücreler atlanır; ok uzunluğu sınırlanır ya da logaritmik ölçek kullanılır                    |
+| Telefonda performans                                                      | Kademeli çözünürlük, worker, derlenmiş JS fonksiyonu                                                     |
+| Örtük yüzeylerde ince detayların kaçması                                  | Kullanıcının ayarlayabileceği çözünürlük; yakınlaşınca yeniden hesaplama                                 |
+| iOS Safari farkları (MediaRecorder formatı, PWA depolama)                 | v0.2'den önce gerçek cihazda test                                                                        |
 
 ## Kararlar
 

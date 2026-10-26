@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-mathlive-fonts.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-mathlive-fonts.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -15,9 +17,11 @@
   "dependencies": {
     "comlink": "^4.4.2",
     "mathjs": "^15.2.0",
+    "mathlive": "^0.111.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.186.1"
+    "three": "^0.186.1",
+    "zustand": "^5.0.16"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

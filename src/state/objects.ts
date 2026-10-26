@@ -1,0 +1,81 @@
+import { create } from 'zustand';
+import { OBJECT_COLORS } from '../scene/objects.ts';
+
+/** Listedeki bir satır: kullanıcının yazdığı LaTeX ve görünüm ayarları. */
+export interface PlotObject {
+  id: string;
+  latex: string;
+  color: string;
+  visible: boolean;
+  /** Eğriler için t aralığı; ifade olarak yazılır ("2pi" gibi). */
+  tRange: [string, string];
+}
+
+interface ObjectsState {
+  objects: PlotObject[];
+  /** Klavye odağının taşınacağı satır (yeni eklenen satır gibi). */
+  focusId: string | null;
+  /** Worker'da hesaplanamayan satırlar. */
+  failed: Record<string, true>;
+
+  add: (afterId?: string) => string;
+  update: (id: string, patch: Partial<Omit<PlotObject, 'id'>>) => void;
+  remove: (id: string) => void;
+  setFocus: (id: string | null) => void;
+  setFailed: (id: string, failed: boolean) => void;
+}
+
+let counter = 0;
+
+export function newObject(latex = ''): PlotObject {
+  const n = counter++;
+  return {
+    id: `o${n}`,
+    latex,
+    color: OBJECT_COLORS[n % OBJECT_COLORS.length]!,
+    visible: true,
+    tRange: ['0', '2\\pi'],
+  };
+}
+
+export const useObjects = create<ObjectsState>((set) => ({
+  objects: [newObject('z=\\sin x\\cos y')],
+  focusId: null,
+  failed: {},
+
+  add: (afterId) => {
+    const obj = newObject();
+    set((s) => {
+      const at = afterId ? s.objects.findIndex((o) => o.id === afterId) + 1 : s.objects.length;
+      const objects = [...s.objects];
+      objects.splice(at > 0 ? at : objects.length, 0, obj);
+      return { objects, focusId: obj.id };
+    });
+    return obj.id;
+  },
+
+  update: (id, patch) =>
+    set((s) => ({ objects: s.objects.map((o) => (o.id === id ? { ...o, ...patch } : o)) })),
+
+  remove: (id) =>
+    set((s) => {
+      const index = s.objects.findIndex((o) => o.id === id);
+      const objects = s.objects.filter((o) => o.id !== id);
+      // Silinen satırın yerine (ya da bir üstüne) odaklan.
+      const next = objects[Math.min(index, objects.length - 1)];
+      const failed = { ...s.failed };
+      delete failed[id];
+      return { objects, focusId: next?.id ?? null, failed };
+    }),
+
+  setFocus: (focusId) => set({ focusId }),
+
+  setFailed: (id, value) =>
+    set((s) => {
+      if (Boolean(s.failed[id]) === value) return s;
+      const failed = { ...s.failed };
+      if (value) failed[id] = true;
+      else delete failed[id];
+      return { failed };
+    }),
+}));

@@ -1,0 +1,52 @@
+import type { EntryKind } from '../core/classify.ts';
+import type { Issue, IssueCode } from '../core/issues.ts';
+
+/** Arayüz metinleri. 12. adımda İngilizcesi eklenecek; tüm metinler buradan gelir. */
+export const tr = {
+  appName: 'Grafik 3D',
+  addObject: 'Nesne ekle',
+  deleteObject: 'Sil',
+  showObject: 'Göster',
+  hideObject: 'Gizle',
+  changeColor: 'Rengi değiştir',
+  equation: 'Denklem',
+  tRange: 't aralığı',
+  needsParameters: (names: string[]) =>
+    `${names.join(', ')} tanımlı değil (parametreler 8. adımda gelecek)`,
+  computeFailed: 'Çizilemedi',
+  notDrawnYet: 'Henüz çizilmiyor',
+  invalidRange: 'Geçersiz aralık',
+
+  kinds: {
+    empty: '',
+    error: '',
+    explicit: 'Yüzey',
+    implicit: 'Örtük yüzey',
+    surface: 'Parametrik yüzey',
+    curve: 'Parametrik eğri',
+    field: 'Vektör alanı',
+    point: 'Nokta',
+    vector: 'Vektör',
+    parameter: 'Parametre',
+  } satisfies Record<EntryKind, string>,
+
+  issues: {
+    syntax: () => 'İfade tamamlanmamış ya da hatalı',
+    unsupported: (d) => `Desteklenmiyor${d ? `: ${d}` : ''}`,
+    'unknown-function': (d) => `Bilinmeyen fonksiyon: ${d}`,
+    arity: (d) => `${d} için argüman sayısı yanlış`,
+    'multiple-equals': () => 'Birden fazla "=" var',
+    'tuple-size': (d) => `Üç bileşen gerekli (${d} var)`,
+    'mixed-variables': (d) => `Değişkenler karışık: ${d?.replaceAll(',', ', ')}`,
+    'unexpected-variable': (d) => `${d} burada kullanılamaz`,
+    'reserved-name': (d) => `"${d}" ayrılmış bir ad; başka bir ad seçin`,
+    'needs-equation': () => 'x, y ve z birlikte kullanılıyorsa "=" gerekli',
+    'not-an-object': () => 'Çizilecek bir şey yok: x, y, z, t ya da u, v kullanın',
+    'named-expression': (d) => `${d} = … yerine z = … yazın`,
+    'invalid-equation': () => 'Eşitliğin bir tarafında üçlü ya da vektör olamaz',
+  } satisfies Record<IssueCode, (detail?: string) => string>,
+};
+
+export function issueMessage(issue: Issue): string {
+  return tr.issues[issue.code](issue.detail);
+}

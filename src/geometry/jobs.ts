@@ -38,13 +38,18 @@ export type MeshJob =
 export const EXPLICIT_RESOLUTION = 128;
 /** Kenar başına düğüm; 64³ ≈ 262 bin değerlendirme. */
 export const IMPLICIT_RESOLUTION = 64;
-/** Eğrilerin varsayılan parametre aralığı; nesne listesinde (7. adım) değiştirilebilecek. */
+/** Eğrilerin varsayılan parametre aralığı. */
 export const DEFAULT_T_RANGE = [0, 2 * Math.PI] as const;
 /** Tüp yarıçapı, görüntü kutusunun en uzun kenarına oranla. */
 const TUBE_RADIUS = 0.006;
 
 /** Ana thread'de: girdiden iş tanımı. Henüz çizilmeyen türler için null. */
-export function jobFromEntry(entry: Entry, bounds: Bounds, params: Params): MeshJob | null {
+export function jobFromEntry(
+  entry: Entry,
+  bounds: Bounds,
+  params: Params,
+  t: readonly [number, number] = DEFAULT_T_RANGE,
+): MeshJob | null {
   switch (entry.kind) {
     case 'explicit':
       return {
@@ -67,7 +72,7 @@ export function jobFromEntry(entry: Entry, bounds: Bounds, params: Params): Mesh
       return {
         kind: 'curve',
         comps: entry.comps.map((c) => toSource(c, ['t'])) as Vec3<CompiledSource>,
-        t: DEFAULT_T_RANGE,
+        t,
         bounds,
         params,
       };

@@ -3,6 +3,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  Mesh,
   type Object3D,
   PerspectiveCamera,
   type Plane,
@@ -15,9 +16,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEFAULT_BOUNDS, type Bounds } from '../core/bounds.ts';
 import { createAxes } from './axes.ts';
 import { disposeObject } from './dispose.ts';
-import { updateLabelScale } from './labels.ts';
 import type { MeshData } from '../geometry/mesh.ts';
-import { boxClippingPlanes, createSurface, updateClipping, type SurfaceStyle } from './objects.ts';
+import { updateLabelScale } from './labels.ts';
+import {
+  applyStyle,
+  boxClippingPlanes,
+  createSurface,
+  updateClipping,
+  type SurfaceStyle,
+} from './objects.ts';
 import { DARK_THEME, LIGHT_THEME, type SceneTheme } from './theme.ts';
 
 const FOV = 40;
@@ -110,6 +117,14 @@ export class SceneView {
     mesh.name = id;
     this.objects.set(id, mesh);
     this.objectGroup.add(mesh);
+    this.requestRender();
+  }
+
+  /** Var olan nesnenin görünümünü günceller; nesne yoksa bir şey yapmaz. */
+  setStyle(id: string, style: SurfaceStyle) {
+    const obj = this.objects.get(id);
+    if (!(obj instanceof Mesh)) return;
+    applyStyle(obj, style);
     this.requestRender();
   }
 

@@ -15,6 +15,7 @@ export interface SurfaceStyle {
   color: string;
   /** 0–1; 1'den küçükse yarı saydam. */
   opacity: number;
+  visible: boolean;
 }
 
 /** Görüntü kutusunun 6 yüzü: dışarıda kalan parçalar çizilmez. */
@@ -52,7 +53,23 @@ export function createSurface(data: MeshData, style: SurfaceStyle, clip: Plane[]
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
   });
-  return new Mesh(geometry, material);
+  const mesh = new Mesh(geometry, material);
+  mesh.visible = style.visible;
+  return mesh;
+}
+
+/** Ağı yeniden kurmadan rengi, saydamlığı ve görünürlüğü günceller. */
+export function applyStyle(mesh: Mesh, style: SurfaceStyle) {
+  const m = mesh.material as MeshStandardMaterial;
+  const transparent = style.opacity < 1;
+  m.color.set(style.color);
+  m.opacity = style.opacity;
+  if (m.transparent !== transparent) {
+    m.transparent = transparent;
+    m.depthWrite = !transparent;
+    m.needsUpdate = true;
+  }
+  mesh.visible = style.visible;
 }
 
 export function updateClipping(root: Object3D, clip: Plane[]) {
