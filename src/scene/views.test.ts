@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   easeInOutCubic,
+  fitDistance,
   interpolateDirection,
   viewDirection,
   type Dir,
@@ -77,6 +78,36 @@ describe('interpolateDirection', () => {
     ];
     const mid = interpolateDirection(deg(350), deg(10), 0.5);
     expect(round(mid)).toEqual([1, 0, 0]);
+  });
+});
+
+describe('fitDistance', () => {
+  const tan = Math.tan((20 * Math.PI) / 180);
+  /** Köşelerin ekran koordinatları (−1…1 aralığı ekrana sığar). */
+  function project(dir: Dir, corners: Dir[], d: number) {
+    const right = unit(cross([0, 0, 1], dir));
+    const up = cross(dir, right);
+    const dot = (a: Dir, b: Dir) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return corners.map((c) => {
+      const depth = d - dot(c, dir);
+      return [dot(c, right) / (depth * tan), dot(c, up) / (depth * tan)];
+    });
+  }
+  const box = (sx: number, sy: number, sz: number): Dir[] =>
+    [-1, 1].flatMap((a) =>
+      [-1, 1].flatMap((b) => [-1, 1].map((c) => [a * sx, b * sy, c * sz] as Dir)),
+    );
+
+  it.each([
+    ['küp, ana görünüm', viewDirection('home'), box(5, 5, 5)],
+    ['uzun kutu, ana görünüm', viewDirection('home'), box(5, 5, 100)],
+    ['yassı kutu, üstten', viewDirection('top'), box(50, 5, 1)],
+  ] as const)('%s: tüm köşeler ekranda, en az biri kenarda', (_, dir, corners) => {
+    const d = fitDistance(dir, corners, tan, tan, 1);
+    const pts = project(dir, [...corners], d);
+    const extent = Math.max(...pts.flat().map(Math.abs));
+    expect(extent).toBeLessThanOrEqual(1 + 1e-9);
+    expect(extent).toBeGreaterThan(0.999);
   });
 });
 

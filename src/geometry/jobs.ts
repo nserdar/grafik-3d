@@ -1,4 +1,4 @@
-import type { Bounds } from '../core/bounds.ts';
+import { scaleBounds, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
 import type { Axis, Entry, Vec3 } from '../core/classify.ts';
 import { instantiate, toSource, type CompiledSource, type Params } from '../core/compile.ts';
 import { sampleCurve } from './curve.ts';
@@ -32,6 +32,8 @@ export type MeshJob =
       comps: Vec3<CompiledSource>;
       t: readonly [number, number];
       bounds: Bounds;
+      /** Tüp ekranda yuvarlak görünsün diye dünya ölçeği (bkz. displayScale). */
+      scale: Scale;
       params: Params;
     };
 
@@ -52,6 +54,7 @@ export function jobFromEntry(
   bounds: Bounds,
   params: Params,
   t: readonly [number, number] = DEFAULT_T_RANGE,
+  scale: Scale = UNIT_SCALE,
 ): MeshJob | null {
   switch (entry.kind) {
     case 'explicit':
@@ -77,6 +80,7 @@ export function jobFromEntry(
         comps: entry.comps.map((c) => toSource(c, ['t'])) as Vec3<CompiledSource>,
         t,
         bounds,
+        scale,
         params,
       };
     default:
@@ -110,10 +114,40 @@ export function runJob(job: MeshJob): MeshData {
     }
     case 'curve': {
       const [fx, fy, fz] = job.comps.map(instantiate) as Vec3<ReturnType<typeof instantiate>>;
-      const pieces = sampleCurve((t) => [fx(t, p), fy(t, p), fz(t, p)], ...job.t, job.bounds);
-      const { x, y, z } = job.bounds;
+      const [kx, ky, kz] = job.scale;
+      // Eğri dünya (ekran) koordinatında örneklenir ve tüp orada kurulur: eksenler farklı
+      // ölçeklense de tüp kesiti ekranda yuvarlak, örnekleme sıklığı ekrana göre olur.
+      const world = scaleBounds(job.bounds, job.scale);
+      const pieces = sampleCurve(
+        (t) => [fx(t, p) * kx, fy(t, p) * ky, fz(t, p) * kz],
+        ...job.t,
+        world,
+      );
+      const { x, y, z } = world;
       const span = Math.max(x[1] - x[0], y[1] - y[0], z[1] - z[0]);
-      return tubeMesh(pieces, span * TUBE_RADIUS);
+      return toDataSpace(tubeMesh(pieces, span * TUBE_RADIUS), job.scale);
     }
   }
+}
+
+/**
+ * Dünya koordinatında kurulmuş ağı veri koordinatına çevirir; sahnedeki nesne grubu
+ * yeniden ölçekleyince aynı şekle döner. Normaller ters-devrik dönüşümle: n_veri ∝ n_dünya · k.
+ */
+function toDataSpace(mesh: MeshData, scale: Scale): MeshData {
+  if (scale.every((k) => k === 1)) return mesh;
+  const { positions: pos, normals: nrm } = mesh;
+  for (let i = 0; i < pos.length; i += 3) {
+    pos[i] = pos[i]! / scale[0];
+    pos[i + 1] = pos[i + 1]! / scale[1];
+    pos[i + 2] = pos[i + 2]! / scale[2];
+    const nx = nrm[i]! * scale[0];
+    const ny = nrm[i + 1]! * scale[1];
+    const nz = nrm[i + 2]! * scale[2];
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nrm[i] = nx / len;
+    nrm[i + 1] = ny / len;
+    nrm[i + 2] = nz / len;
+  }
+  return mesh;
 }

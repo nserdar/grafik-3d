@@ -1,5 +1,5 @@
 import { convertLatexToAsciiMath } from 'mathlive';
-import type { Bounds } from '../core/bounds.ts';
+import { UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
 import { classify, type Entry } from '../core/classify.ts';
 import { compile, type Params } from '../core/compile.ts';
 import { latexToText } from '../core/latex.ts';
@@ -68,6 +68,7 @@ export function jobFor(
   bounds: Bounds,
   values: Params,
   quality: Quality,
+  scale: Scale = UNIT_SCALE,
 ): MeshJob | null {
   const { entry } = analyze(obj.latex);
   if (!('deps' in entry)) return null;
@@ -77,7 +78,7 @@ export function jobFor(
   let job: MeshJob | null;
   if (entry.kind === 'curve') {
     const t = tRangeOf(obj, values);
-    job = t ? jobFromEntry(entry, bounds, params, t) : null;
+    job = t ? jobFromEntry(entry, bounds, params, t, scale) : null;
   } else {
     job = jobFromEntry(entry, bounds, params);
   }

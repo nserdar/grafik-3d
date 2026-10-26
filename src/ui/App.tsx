@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { SceneView } from '../scene/SceneView.ts';
+import { displayScale } from '../core/bounds.ts';
 import { useObjects } from '../state/objects.ts';
+import { useSettings } from '../state/settings.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
 import { ObjectPanel } from './ObjectPanel.tsx';
@@ -15,14 +17,28 @@ export function App() {
     if (!view) return;
     const store = useObjects;
     const sync = new SceneSync(view, getMeshClient(), store.getState().setFailed);
-    sync.sync(store.getState().objects, store.getState().interacting);
-    const unsubscribe = store.subscribe((s, prev) => {
-      if (s.objects !== prev.objects || s.interacting !== prev.interacting) {
-        sync.sync(s.objects, s.interacting);
+    const resync = () => sync.sync(store.getState().objects, store.getState().interacting);
+
+    // Görüntü kutusu → sahne; ardından tüm nesneler yeni kutuda yeniden üretilir.
+    const applyBounds = () => {
+      const { bounds, equalScale } = useSettings.getState();
+      view.setBounds(bounds, displayScale(bounds, equalScale));
+    };
+    applyBounds();
+    resync();
+
+    const unsubscribeObjects = store.subscribe((s, prev) => {
+      if (s.objects !== prev.objects || s.interacting !== prev.interacting) resync();
+    });
+    const unsubscribeSettings = useSettings.subscribe((s, prev) => {
+      if (s.bounds !== prev.bounds || s.equalScale !== prev.equalScale) {
+        applyBounds();
+        resync();
       }
     });
     return () => {
-      unsubscribe();
+      unsubscribeObjects();
+      unsubscribeSettings();
       sync.dispose();
     };
   }, [view]);

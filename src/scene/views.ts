@@ -44,6 +44,32 @@ export function interpolateDirection(a: Dir, b: Dir, t: number): Dir {
   return [Math.sin(phi) * Math.cos(theta), Math.sin(phi) * Math.sin(theta), Math.cos(phi)];
 }
 
+/**
+ * Kamera `dir` yönünden bakarken `corners` noktalarının (hedefe göre konumları) hepsinin
+ * ekrana sığması için gereken en kısa uzaklık. Perspektifte kesin: bir köşenin ekran
+ * koordinatı |y| / (d − z) ≤ tan(yarım açı) olmalı (z = köşenin kameraya doğru bileşeni).
+ * `margin` eksen ok uçları ve etiketler için pay bırakır.
+ */
+export function fitDistance(
+  dir: Dir,
+  corners: readonly Dir[],
+  tanHalfV: number,
+  tanHalfH: number,
+  margin = 1.08,
+): number {
+  const back = normalize(dir);
+  const right = normalize(cross([0, 0, 1], back));
+  const up = cross(back, right);
+  let d = 0;
+  for (const c of corners) {
+    const x = dot(c, right);
+    const y = dot(c, up);
+    const z = dot(c, back);
+    d = Math.max(d, Math.abs(y) / tanHalfV + z, Math.abs(x) / tanHalfH + z);
+  }
+  return d * margin;
+}
+
 /** Yavaş başlayıp yavaş biten geçiş eğrisi. */
 export function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -58,4 +84,12 @@ function toSpherical(d: Dir): [number, number] {
 function normalize(v: Dir): Dir {
   const len = Math.hypot(v[0], v[1], v[2]);
   return [v[0] / len, v[1] / len, v[2] / len];
+}
+
+function dot(a: Dir, b: Dir): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function cross(a: Dir, b: Dir): Dir {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }

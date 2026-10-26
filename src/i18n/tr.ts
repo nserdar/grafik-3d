@@ -19,6 +19,14 @@ export const tr = {
   notDrawnYet: 'Henüz çizilmiyor',
   invalidRange: 'Geçersiz aralık',
 
+  bounds: {
+    title: 'Görüntü aralığı',
+    min: (axis: string) => `${axis} alt sınırı`,
+    max: (axis: string) => `${axis} üst sınırı`,
+    equalScale: 'Eşit ölçek (1:1)',
+    reset: 'Varsayılana dön',
+  },
+
   views: {
     toolbar: 'Görünümler',
     home: 'Ana görünüm',

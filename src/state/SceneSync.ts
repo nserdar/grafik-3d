@@ -34,19 +34,20 @@ export class SceneSync {
   sync(objects: readonly PlotObject[], interacting: boolean) {
     const { values } = resolveObjects(objects);
     const bounds = this.view.getBounds();
+    const scale = this.view.getScale();
     const seen = new Set<string>();
 
     for (const obj of objects) {
       seen.add(obj.id);
       const prev = this.known.get(obj.id);
-      const job = jobFor(obj, bounds, values, 'full');
+      const job = jobFor(obj, bounds, values, 'full', scale);
       const jobKey = job ? JSON.stringify(job) : null;
       const style: SurfaceStyle = { color: obj.color, opacity: 1, visible: obj.visible };
 
       if (!prev || jobKey !== prev.jobKey) {
         const draft = interacting && job !== null;
         this.known.set(obj.id, { jobKey, draft, style });
-        this.compute(obj.id, draft ? jobFor(obj, bounds, values, 'draft') : job);
+        this.compute(obj.id, draft ? jobFor(obj, bounds, values, 'draft', scale) : job);
       } else if (prev.draft && !interacting) {
         this.known.set(obj.id, { jobKey, draft: false, style });
         this.compute(obj.id, job);

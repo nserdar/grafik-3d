@@ -35,6 +35,33 @@ describe('jobFromEntry / runJob', () => {
     }
   });
 
+  it('ölçekli eksenlerde tüp kesiti ekranda yuvarlak kalır', () => {
+    // x ekseni boyunca düz çizgi; z ekseni 10 kat büyütülerek gösteriliyor.
+    const bounds = { x: [-5, 5], y: [-5, 5], z: [-0.5, 0.5] } as const;
+    const scale = [1, 1, 10] as const;
+    const job = jobFromEntry(classify('(t, 0, 0)'), bounds, {}, [-4, 4], scale)!;
+    const m = runJob(structuredClone(job));
+    const r = 10 * 0.006; // dünya kutusu küp: kenar 10
+    for (let k = 0; k < m.positions.length / 3; k++) {
+      const y = m.positions[3 * k + 1]! * scale[1];
+      const z = m.positions[3 * k + 2]! * scale[2];
+      // Kapak merkezleri eksen üzerinde (0); diğerleri ekranda r uzaklıkta.
+      const d = Math.hypot(y, z);
+      if (d > 1e-6) expect(d).toBeCloseTo(r, 5);
+      // Dünyadaki normal (veri normali / ölçek) halkada radyal: x bileşeni yok
+      const n = [
+        m.normals[3 * k]! / scale[0],
+        m.normals[3 * k + 1]! / scale[1],
+        m.normals[3 * k + 2]! / scale[2],
+      ];
+      const len = Math.hypot(...n);
+      const isCap = Math.abs(n[0]!) / len > 0.5; // kapak normalleri eksen yönünde (±x)
+      if (d > 1e-6 && !isCap) {
+        expect((n[1]! * y + n[2]! * z) / (len * d)).toBeCloseTo(1, 4);
+      }
+    }
+  });
+
   it('henüz çizilmeyen türler için null', () => {
     expect(jobFromEntry(classify('c = 1'), DEFAULT_BOUNDS, {})).toBeNull();
     expect(jobFromEntry(classify('F = (-y, x, 0)'), DEFAULT_BOUNDS, {})).toBeNull();

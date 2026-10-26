@@ -13,7 +13,13 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { DEFAULT_BOUNDS, type Bounds } from '../core/bounds.ts';
+import {
+  DEFAULT_BOUNDS,
+  scaleBounds,
+  UNIT_SCALE,
+  type Bounds,
+  type Scale,
+} from '../core/bounds.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 import { createAxes } from './axes.ts';
 import { disposeObject } from './dispose.ts';
@@ -28,6 +34,7 @@ import {
 import { DARK_THEME, LIGHT_THEME, type SceneTheme } from './theme.ts';
 import {
   easeInOutCubic,
+  fitDistance,
   interpolateDirection,
   viewDirection,
   type Dir,
@@ -49,6 +56,8 @@ export class SceneView {
   readonly controls: OrbitControls;
 
   private bounds: Bounds;
+  /** Eksen başına veri → dünya ölçeği (kutu küp olsun diye). */
+  private scale: Scale = UNIT_SCALE;
   private theme: SceneTheme;
   private axes: Group | null = null;
   /** Kullanıcı nesneleri; anahtar listedeki satırın kimliği. */
@@ -108,16 +117,27 @@ export class SceneView {
     if (!this.frame) this.frame = requestAnimationFrame(this.renderFrame);
   };
 
-  setBounds(bounds: Bounds) {
+  /**
+   * Görüntü kutusunu ve eksen ölçeğini değiştirir. Nesneler veri koordinatında kalır,
+   * nesne grubu ölçeklenir; kesme düzlemleri ve eksenler dünya koordinatındadır.
+   * Kamera, bakış yönünü koruyarak yeni kutuya sığdırılır.
+   */
+  setBounds(bounds: Bounds, scale: Scale = UNIT_SCALE) {
     this.bounds = bounds;
-    this.clip = boxClippingPlanes(bounds);
+    this.scale = scale;
+    this.objectGroup.scale.set(...scale);
+    this.clip = boxClippingPlanes(scaleBounds(bounds, scale));
     updateClipping(this.objectGroup, this.clip);
     this.rebuildAxes();
-    this.requestRender();
+    this.setView('current', false);
   }
 
   getBounds(): Bounds {
     return this.bounds;
+  }
+
+  getScale(): Scale {
+    return this.scale;
   }
 
   /** `id` kimlikli yüzeyi ekler ya da yenisiyle değiştirir. */
@@ -157,24 +177,27 @@ export class SceneView {
    * kullanıcı bu sırada sahneye dokunursa animasyon durur. Hareket azaltma tercihi
    * açıksa ya da sayfa görünmüyorsa doğrudan atlanır.
    */
-  setView(preset: ViewPreset, animate = true) {
+  setView(preset: ViewPreset | 'current', animate = true) {
     this.stopAnimation();
     const { center, radius } = this.boxSphere();
-    // Dikey ve yatay yarım açılardan dar olanına göre sığdır (telefon dikeyde yatay açı dardır).
-    const halfV = (FOV * Math.PI) / 360;
-    const halfH = Math.atan(Math.tan(halfV) * this.camera.aspect);
-    // Kutunun köşeleri hiçbir yönden aynı anda ekran dışına taşmaz; çevrel küreye göre biraz yakın dur.
-    const distance = (radius / Math.sin(Math.min(halfV, halfH))) * 0.78;
     this.controls.minDistance = radius * 0.05;
     this.controls.maxDistance = radius * 20;
     this.camera.near = radius * 0.01;
     this.camera.far = radius * 50;
     this.camera.updateProjectionMatrix();
 
-    const to = viewDirection(preset);
     const offset = this.camera.position.clone().sub(this.controls.target);
     const fromDistance = offset.length();
-    const from: Dir = fromDistance > 0 ? (offset.normalize().toArray() as Dir) : to;
+    const current = offset.clone().normalize().toArray() as Dir;
+    const to =
+      preset === 'current' && fromDistance > 0
+        ? current
+        : viewDirection(preset === 'current' ? 'home' : preset);
+    const from: Dir = fromDistance > 0 ? current : to;
+
+    // Kutunun 8 köşesi de ekrana sığsın (telefon dikeyde yatay açı dar; uzun kutuda dikey).
+    const tanV = Math.tan((FOV * Math.PI) / 360);
+    const distance = fitDistance(to, this.boxCorners(center), tanV, tanV * this.camera.aspect);
     const fromTarget = this.controls.target.clone();
 
     const place = (dir: Dir, dist: number, target: Vector3) => {
@@ -252,7 +275,7 @@ export class SceneView {
       this.scene.remove(this.axes);
       disposeObject(this.axes);
     }
-    this.axes = createAxes(this.bounds, this.theme);
+    this.axes = createAxes(this.bounds, this.theme, this.scale);
     this.scene.add(this.axes);
     this.scene.background = new Color(this.theme.background);
     this.updateLabels();
@@ -270,8 +293,21 @@ export class SceneView {
     this.requestRender();
   };
 
+  /** Dünya kutusunun köşeleri, `center`'a göre. */
+  private boxCorners(center: Vector3): Dir[] {
+    const { x, y, z } = scaleBounds(this.bounds, this.scale);
+    const out: Dir[] = [];
+    for (const cx of x)
+      for (const cy of y)
+        for (const cz of z) {
+          out.push([cx - center.x, cy - center.y, cz - center.z]);
+        }
+    return out;
+  }
+
+  /** Dünya koordinatındaki kutunun çevrel küresi. */
   private boxSphere() {
-    const { x, y, z } = this.bounds;
+    const { x, y, z } = scaleBounds(this.bounds, this.scale);
     const min = new Vector3(x[0], y[0], z[0]);
     const max = new Vector3(x[1], y[1], z[1]);
     return {

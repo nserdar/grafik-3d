@@ -1,0 +1,46 @@
+import { create } from 'zustand';
+import { DEFAULT_BOUNDS, type Bounds } from '../core/bounds.ts';
+import { evaluateText } from '../core/boundsText.ts';
+
+type AxisName = 'x' | 'y' | 'z';
+export type BoundsText = Record<AxisName, readonly [string, string]>;
+
+interface SettingsState {
+  /** Kullanıcının yazdığı haliyle sınırlar ("-2pi" gibi). */
+  boundsText: BoundsText;
+  /** Son geçerli sınırlar; yazı geçersizken sahne bununla çizilmeye devam eder. */
+  bounds: Bounds;
+  /** true: eksenler 1:1; false: kutu küp olacak şekilde eksenler ayrı ölçeklenir. */
+  equalScale: boolean;
+
+  setBoundText: (axis: AxisName, index: 0 | 1, text: string) => void;
+  setEqualScale: (equal: boolean) => void;
+  resetBounds: () => void;
+}
+
+const DEFAULT_TEXT: BoundsText = { x: ['-5', '5'], y: ['-5', '5'], z: ['-5', '5'] };
+
+/** Eksenin yazılı sınırları geçerli mi (ikisi de sayı ve min < max)? */
+export function axisValid(text: readonly [string, string]): boolean {
+  return evaluateText(text[0]) < evaluateText(text[1]);
+}
+
+export const useSettings = create<SettingsState>((set) => ({
+  boundsText: DEFAULT_TEXT,
+  bounds: DEFAULT_BOUNDS,
+  equalScale: false,
+
+  setBoundText: (axis, index, text) =>
+    set((s) => {
+      const pair = [...s.boundsText[axis]] as [string, string];
+      pair[index] = text;
+      const boundsText = { ...s.boundsText, [axis]: pair };
+      if (!axisValid(pair)) return { boundsText };
+      const interval = [evaluateText(pair[0]), evaluateText(pair[1])] as const;
+      return { boundsText, bounds: { ...s.bounds, [axis]: interval } };
+    }),
+
+  setEqualScale: (equalScale) => set({ equalScale }),
+
+  resetBounds: () => set({ boundsText: DEFAULT_TEXT, bounds: DEFAULT_BOUNDS }),
+}));
