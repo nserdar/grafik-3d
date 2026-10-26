@@ -4,6 +4,7 @@ import { useObjects } from '../state/objects.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
 import { ObjectPanel } from './ObjectPanel.tsx';
+import { ViewToolbar } from './ViewToolbar.tsx';
 import { Viewport } from './Viewport.tsx';
 
 export function App() {
@@ -29,7 +30,10 @@ export function App() {
   return (
     <main className="app">
       <ObjectPanel />
-      <Viewport onReady={setView} />
+      <div className="stage">
+        <Viewport onReady={setView} />
+        {view && <ViewToolbar view={view} />}
+      </div>
     </main>
   );
 }

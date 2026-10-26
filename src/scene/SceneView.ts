@@ -14,9 +14,9 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEFAULT_BOUNDS, type Bounds } from '../core/bounds.ts';
+import type { MeshData } from '../geometry/mesh.ts';
 import { createAxes } from './axes.ts';
 import { disposeObject } from './dispose.ts';
-import type { MeshData } from '../geometry/mesh.ts';
 import { updateLabelScale } from './labels.ts';
 import {
   applyStyle,
@@ -26,10 +26,17 @@ import {
   type SurfaceStyle,
 } from './objects.ts';
 import { DARK_THEME, LIGHT_THEME, type SceneTheme } from './theme.ts';
+import {
+  easeInOutCubic,
+  interpolateDirection,
+  viewDirection,
+  type Dir,
+  type ViewPreset,
+} from './views.ts';
 
 const FOV = 40;
-/** Ana görünüm yönü: x izleyiciye doğru sol-aşağı, y sağa, z yukarı. */
-const HOME_DIRECTION = new Vector3(1, 0.62, 0.55).normalize();
+/** Hazır görünüme geçiş süresi. */
+const VIEW_TRANSITION_MS = 450;
 
 /**
  * three.js sahnesinin sahibi. React'ten bağımsızdır: bir kap elemanına bağlanır,
@@ -49,6 +56,7 @@ export class SceneView {
   private readonly objectGroup = new Group();
   private clip: Plane[];
   private frame = 0;
+  private animation = 0;
   private viewportHeight = 1;
   private viewInitialized = false;
   private readonly resizeObserver: ResizeObserver;
@@ -84,6 +92,8 @@ export class SceneView {
     this.controls.dampingFactor = 0.12;
     this.controls.screenSpacePanning = true;
     this.controls.addEventListener('change', this.requestRender);
+    // Kullanıcı sahneyi tutunca görünüm geçişi durur.
+    this.controls.addEventListener('start', this.stopAnimation);
 
     this.rebuildAxes();
 
@@ -137,27 +147,74 @@ export class SceneView {
     this.requestRender();
   }
 
-  /** Kamerayı görüntü kutusunun tamamını gösteren ana görünüme getirir. */
+  /** Kamerayı görüntü kutusunun tamamını gösteren ana görünüme hemen getirir. */
   resetView() {
+    this.setView('home', false);
+  }
+
+  /**
+   * Hazır görünüme geçer. `animate` ise kamera hedef etrafında yörüngede döner;
+   * kullanıcı bu sırada sahneye dokunursa animasyon durur. Hareket azaltma tercihi
+   * açıksa ya da sayfa görünmüyorsa doğrudan atlanır.
+   */
+  setView(preset: ViewPreset, animate = true) {
+    this.stopAnimation();
     const { center, radius } = this.boxSphere();
     // Dikey ve yatay yarım açılardan dar olanına göre sığdır (telefon dikeyde yatay açı dardır).
     const halfV = (FOV * Math.PI) / 360;
     const halfH = Math.atan(Math.tan(halfV) * this.camera.aspect);
     // Kutunun köşeleri hiçbir yönden aynı anda ekran dışına taşmaz; çevrel küreye göre biraz yakın dur.
     const distance = (radius / Math.sin(Math.min(halfV, halfH))) * 0.78;
-    this.camera.position.copy(center).addScaledVector(HOME_DIRECTION, distance);
-    this.controls.target.copy(center);
     this.controls.minDistance = radius * 0.05;
     this.controls.maxDistance = radius * 20;
     this.camera.near = radius * 0.01;
     this.camera.far = radius * 50;
     this.camera.updateProjectionMatrix();
-    this.controls.update();
-    this.requestRender();
+
+    const to = viewDirection(preset);
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    const fromDistance = offset.length();
+    const from: Dir = fromDistance > 0 ? (offset.normalize().toArray() as Dir) : to;
+    const fromTarget = this.controls.target.clone();
+
+    const place = (dir: Dir, dist: number, target: Vector3) => {
+      this.controls.target.copy(target);
+      this.camera.position
+        .set(...dir)
+        .multiplyScalar(dist)
+        .add(target);
+      this.controls.update();
+      this.renderer.render(this.scene, this.camera);
+    };
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!animate || reduced || document.hidden || fromDistance === 0) {
+      place(to, distance, center);
+      return;
+    }
+
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / VIEW_TRANSITION_MS);
+      const e = easeInOutCubic(t);
+      place(
+        interpolateDirection(from, to, e),
+        fromDistance + (distance - fromDistance) * e,
+        fromTarget.clone().lerp(center, e),
+      );
+      this.animation = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    this.animation = requestAnimationFrame(step);
   }
+
+  private stopAnimation = () => {
+    if (this.animation) cancelAnimationFrame(this.animation);
+    this.animation = 0;
+  };
 
   dispose() {
     cancelAnimationFrame(this.frame);
+    this.stopAnimation();
     this.resizeObserver.disconnect();
     this.darkQuery.removeEventListener('change', this.onColorSchemeChange);
     this.controls.dispose();

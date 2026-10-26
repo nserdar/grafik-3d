@@ -19,6 +19,19 @@ export const tr = {
   notDrawnYet: 'Henüz çizilmiyor',
   invalidRange: 'Geçersiz aralık',
 
+  views: {
+    toolbar: 'Görünümler',
+    home: 'Ana görünüm',
+    top: 'Üst',
+    topTitle: 'Üstten (xy düzlemi)',
+    front: 'Ön',
+    frontTitle: 'Önden (yz düzlemi)',
+    side: 'Yan',
+    sideTitle: 'Yandan (xz düzlemi)',
+    iso: 'İzo',
+    isoTitle: 'İzometrik',
+  },
+
   kinds: {
     empty: '',
     error: '',
