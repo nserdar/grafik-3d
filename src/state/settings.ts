@@ -16,6 +16,8 @@ interface SettingsState {
   setBoundText: (axis: AxisName, index: 0 | 1, text: string) => void;
   setEqualScale: (equal: boolean) => void;
   resetBounds: () => void;
+  /** Paylaşılan bağlantıdan yükleme; geçersiz eksenler varsayılanda kalır. */
+  load: (boundsText: BoundsText, equalScale: boolean) => void;
 }
 
 const DEFAULT_TEXT: BoundsText = { x: ['-5', '5'], y: ['-5', '5'], z: ['-5', '5'] };
@@ -43,4 +45,13 @@ export const useSettings = create<SettingsState>((set) => ({
   setEqualScale: (equalScale) => set({ equalScale }),
 
   resetBounds: () => set({ boundsText: DEFAULT_TEXT, bounds: DEFAULT_BOUNDS }),
+
+  load: (boundsText, equalScale) => {
+    const bounds = { ...DEFAULT_BOUNDS };
+    for (const axis of ['x', 'y', 'z'] as const) {
+      const pair = boundsText[axis];
+      if (axisValid(pair)) bounds[axis] = [evaluateText(pair[0]), evaluateText(pair[1])];
+    }
+    set({ boundsText, bounds, equalScale });
+  },
 }));

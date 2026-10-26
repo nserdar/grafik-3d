@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { SceneView } from '../scene/SceneView.ts';
 import { displayScale } from '../core/bounds.ts';
+import type { SceneView } from '../scene/SceneView.ts';
 import { useObjects } from '../state/objects.ts';
+import { startUrlSync, takePendingCamera } from '../state/sceneUrl.ts';
 import { useSettings } from '../state/settings.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
@@ -24,8 +25,15 @@ export function App() {
       const { bounds, equalScale } = useSettings.getState();
       view.setBounds(bounds, displayScale(bounds, equalScale));
     };
+    // Bağlantıdan gelen kamera, kutu kurulduktan sonra (setBounds kamerayı yeniden sığdırır).
+    const applyPendingCamera = () => {
+      const camera = takePendingCamera();
+      if (camera) view.setCamera(camera.position, camera.target);
+    };
     applyBounds();
+    applyPendingCamera();
     resync();
+    const urlSync = startUrlSync(view, applyPendingCamera);
 
     const unsubscribeObjects = store.subscribe((s, prev) => {
       if (s.objects !== prev.objects || s.interacting !== prev.interacting) resync();
@@ -39,6 +47,7 @@ export function App() {
     return () => {
       unsubscribeObjects();
       unsubscribeSettings();
+      urlSync.stop();
       sync.dispose();
     };
   }, [view]);

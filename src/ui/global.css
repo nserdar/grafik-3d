@@ -230,6 +230,70 @@ body {
   font-weight: 600;
 }
 
+.panel-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.share {
+  position: relative;
+}
+
+.share-button {
+  display: grid;
+  place-items: center;
+}
+
+.share-toast {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 3;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.share-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 260px;
+  white-space: normal;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.share-manual input {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font:
+    12px ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+}
+
+.share-manual button {
+  align-self: flex-end;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .add-button {
   width: 32px;
   height: 32px;

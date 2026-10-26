@@ -1,6 +1,7 @@
 import { tr } from '../i18n/tr.ts';
 import { useObjects } from '../state/objects.ts';
 import { ObjectRow } from './ObjectRow.tsx';
+import { ShareButton } from './ShareButton.tsx';
 
 export function ObjectPanel() {
   const objects = useObjects((s) => s.objects);
@@ -10,15 +11,18 @@ export function ObjectPanel() {
     <aside className="panel">
       <header className="panel-header">
         <h1>{tr.appName}</h1>
-        <button
-          type="button"
-          className="add-button"
-          onClick={() => add()}
-          aria-label={tr.addObject}
-          title={tr.addObject}
-        >
-          +
-        </button>
+        <div className="panel-actions">
+          <ShareButton />
+          <button
+            type="button"
+            className="add-button"
+            onClick={() => add()}
+            aria-label={tr.addObject}
+            title={tr.addObject}
+          >
+            +
+          </button>
+        </div>
       </header>
       <ol className="obj-list">
         {objects.map((obj, i) => (

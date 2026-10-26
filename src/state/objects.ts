@@ -28,6 +28,8 @@ interface ObjectsState {
   setFocus: (id: string | null) => void;
   setFailed: (id: string, failed: boolean) => void;
   setInteracting: (interacting: boolean) => void;
+  /** Tüm listeyi değiştirir (paylaşılan bağlantıdan yükleme). */
+  replaceAll: (objects: Omit<PlotObject, 'id'>[]) => void;
 }
 
 let counter = 0;
@@ -87,4 +89,11 @@ export const useObjects = create<ObjectsState>((set) => ({
     }),
 
   setInteracting: (interacting) => set({ interacting }),
+
+  replaceAll: (list) =>
+    set({
+      objects: list.length > 0 ? list.map((o) => ({ ...newObject(), ...o })) : [newObject()],
+      focusId: null,
+      failed: {},
+    }),
 }));

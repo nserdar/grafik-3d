@@ -1,0 +1,117 @@
+import { compressToEncodedURIComponent } from 'lz-string';
+import { describe, expect, it } from 'vitest';
+import {
+  decodeScene,
+  encodeScene,
+  hashForScene,
+  LIMITS,
+  sceneFromHash,
+  type SharedObject,
+  type SharedScene,
+} from './share.ts';
+
+const obj = (latex: string, patch: Partial<SharedObject> = {}): SharedObject => ({
+  latex,
+  color: '#5b6cf0',
+  visible: true,
+  tRange: ['0', '2\\pi'],
+  slider: ['-10', '10'],
+  ...patch,
+});
+
+const scene: SharedScene = {
+  objects: [
+    obj('z=\\sin x\\cos y'),
+    obj('x^2+y^2+z^2=c^2', { color: '#f08c00', visible: false }),
+    obj('c=2.5', { slider: ['0', '5'] }),
+    obj('\\left(\\cos t,\\sin t,\\frac{t}{5}\\right)', { tRange: ['-\\pi', '4\\pi'] }),
+  ],
+  bounds: { x: ['-5', '5'], y: ['-5', '5'], z: ['-100', '100'] },
+  equalScale: true,
+  camera: { position: [12.3456789, 7.1, 6.5], target: [0, 0, 0] },
+};
+
+/** Ham JSON'u bağlantı biçimine çevirir (saldırgan/bozuk girdi denemeleri için). */
+const raw = (value: unknown) => compressToEncodedURIComponent(JSON.stringify(value));
+
+describe('encodeScene / decodeScene', () => {
+  it('gidiş-dönüş sahneyi korur (kamera 3 ondalığa yuvarlanır)', () => {
+    const back = decodeScene(encodeScene(scene))!;
+    expect(back.objects).toEqual(scene.objects);
+    expect(back.bounds).toEqual(scene.bounds);
+    expect(back.equalScale).toBe(true);
+    expect(back.camera).toEqual({ position: [12.346, 7.1, 6.5], target: [0, 0, 0] });
+  });
+
+  it('kamerasız sahne kamerasız döner', () => {
+    const withoutCamera: SharedScene = { ...scene, camera: undefined };
+    expect(decodeScene(encodeScene(withoutCamera))!.camera).toBeUndefined();
+  });
+
+  it('hash yardımcıları: #s=… biçimi', () => {
+    const hash = hashForScene(scene);
+    expect(hash.startsWith('#s=')).toBe(true);
+    expect(sceneFromHash(hash)!.objects).toHaveLength(4);
+    expect(sceneFromHash('')).toBeNull();
+    expect(sceneFromHash('#baska=1')).toBeNull();
+  });
+
+  it('tipik bir sahnenin bağlantısı kısa kalır', () => {
+    expect(hashForScene(scene).length).toBeLessThan(400);
+  });
+});
+
+describe('decodeScene: bozuk ve kötü niyetli girdiler', () => {
+  it.each([
+    ['boş', ''],
+    ['sıkıştırılmamış metin', 'merhaba dünya'],
+    ['JSON değil', compressToEncodedURIComponent('{bozuk')],
+    ['yanlış sürüm', raw({ v: 99, o: [] })],
+    ['nesne listesi yok', raw({ v: 1 })],
+    ['dizi kök', raw([1, 2, 3])],
+  ])('%s → null', (_, input) => {
+    expect(decodeScene(input)).toBeNull();
+  });
+
+  it('hatalı alanlar varsayılana döner', () => {
+    const s = decodeScene(
+      raw({
+        v: 1,
+        o: [
+          { l: 'z=x', c: 'red;background:url(x)', t: ['0'], s: [1, 2] },
+          { l: 42, c: '#ABCDEF', h: 'evet' },
+          'nesne değil',
+        ],
+        b: { x: ['-1', '1'], y: 'bozuk', z: ['0', 7] },
+        e: true,
+        k: [1, 2, 3, 4, 5, 'altı'],
+      }),
+    )!;
+    expect(s.objects).toEqual([obj('z=x'), obj('', { color: '#abcdef' })]);
+    expect(s.bounds).toEqual({ x: ['-1', '1'], y: ['-5', '5'], z: ['-5', '5'] });
+    expect(s.equalScale).toBe(false);
+    expect(s.camera).toBeUndefined();
+  });
+
+  it('uzunluk ve sayı sınırları', () => {
+    const s = decodeScene(
+      raw({
+        v: 1,
+        o: [
+          { l: 'x'.repeat(LIMITS.latex + 1), c: '#000000' },
+          ...Array.from({ length: LIMITS.objects + 50 }, () => ({ l: 'z=1', c: '#000000' })),
+        ],
+        b: { x: ['1'.repeat(LIMITS.range + 1), '5'] },
+      }),
+    )!;
+    expect(s.objects).toHaveLength(LIMITS.objects);
+    expect(s.objects[0]!.latex).toBe('');
+    expect(s.bounds.x).toEqual(['-5', '5']);
+  });
+
+  it('sonlu olmayan kamera değerleri reddedilir', () => {
+    // JSON'da Infinity yok; 1e999 ayrıştırılınca Infinity olur.
+    const json = '{"v":1,"o":[],"k":[1e999,0,0,0,0,0]}';
+    expect(decodeScene(compressToEncodedURIComponent(json))!.camera).toBeUndefined();
+  });
+});

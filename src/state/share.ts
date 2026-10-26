@@ -1,0 +1,145 @@
+import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
+
+/**
+ * Paylaşılan sahne: nesneler, görüntü aralığı ve kamera. URL'de `#s=…` olarak,
+ * lz-string ile sıkıştırılmış JSON şeklinde durur.
+ *
+ * Bağlantılar dışarıdan gelir; çözülürken her alan doğrulanır, sınırlanır ve bozuk
+ * alanlar varsayılana döner. (İfadeler zaten yalnızca izin verilen fonksiyonlarla
+ * JS'e çevrildiğinden bağlantıdan kod çalıştırılamaz; buradaki denetim sağlamlık içindir.)
+ */
+export interface SharedObject {
+  latex: string;
+  color: string;
+  visible: boolean;
+  tRange: [string, string];
+  slider: [string, string];
+}
+
+export type AxisText = readonly [string, string];
+
+export interface SharedScene {
+  objects: SharedObject[];
+  bounds: { x: AxisText; y: AxisText; z: AxisText };
+  equalScale: boolean;
+  /** Kamera konumu ve hedefi (dünya koordinatı); yoksa ana görünüm. */
+  camera?: { position: [number, number, number]; target: [number, number, number] };
+}
+
+const VERSION = 1;
+const HASH_KEY = 's';
+
+export const LIMITS = { objects: 200, latex: 2000, range: 100 } as const;
+
+const DEFAULT_T: AxisText = ['0', '2\\pi'];
+const DEFAULT_SLIDER: AxisText = ['-10', '10'];
+const DEFAULT_AXIS: AxisText = ['-5', '5'];
+const FALLBACK_COLOR = '#5b6cf0';
+
+/** Kısa anahtarlı biçim: varsayılan değerler yazılmaz, böylece bağlantı kısa kalır. */
+interface Compact {
+  v: number;
+  o: { l: string; c: string; h?: 1; t?: AxisText; s?: AxisText }[];
+  b?: { x?: AxisText; y?: AxisText; z?: AxisText };
+  e?: 1;
+  k?: number[];
+}
+
+export function encodeScene(scene: SharedScene): string {
+  const compact: Compact = {
+    v: VERSION,
+    o: scene.objects.map((o) => ({
+      l: o.latex,
+      c: o.color,
+      ...(o.visible ? {} : { h: 1 as const }),
+      ...(sameRange(o.tRange, DEFAULT_T) ? {} : { t: o.tRange }),
+      ...(sameRange(o.slider, DEFAULT_SLIDER) ? {} : { s: o.slider }),
+    })),
+  };
+  const b: Compact['b'] = {};
+  for (const axis of ['x', 'y', 'z'] as const) {
+    if (!sameRange(scene.bounds[axis], DEFAULT_AXIS)) b[axis] = scene.bounds[axis];
+  }
+  if (Object.keys(b).length > 0) compact.b = b;
+  if (scene.equalScale) compact.e = 1;
+  if (scene.camera) {
+    compact.k = [...scene.camera.position, ...scene.camera.target].map(
+      (n) => Math.round(n * 1000) / 1000,
+    );
+  }
+  return compressToEncodedURIComponent(JSON.stringify(compact));
+}
+
+/** Bozuk, eski sürüm ya da tanınmayan veride null. */
+export function decodeScene(encoded: string): SharedScene | null {
+  let raw: unknown;
+  try {
+    const json = decompressFromEncodedURIComponent(encoded);
+    if (!json) return null;
+    raw = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  if (!isRecord(raw) || raw.v !== VERSION || !Array.isArray(raw.o)) return null;
+
+  const objects: SharedObject[] = raw.o
+    .slice(0, LIMITS.objects)
+    .filter(isRecord)
+    .map((o) => ({
+      latex: text(o.l, LIMITS.latex) ?? '',
+      color:
+        typeof o.c === 'string' && /^#[0-9a-f]{6}$/i.test(o.c) ? o.c.toLowerCase() : FALLBACK_COLOR,
+      visible: o.h !== 1,
+      tRange: range(o.t) ?? [...DEFAULT_T],
+      slider: range(o.s) ?? [...DEFAULT_SLIDER],
+    }));
+
+  const b = isRecord(raw.b) ? raw.b : {};
+  const scene: SharedScene = {
+    objects,
+    bounds: {
+      x: range(b.x) ?? DEFAULT_AXIS,
+      y: range(b.y) ?? DEFAULT_AXIS,
+      z: range(b.z) ?? DEFAULT_AXIS,
+    },
+    equalScale: raw.e === 1,
+  };
+  if (Array.isArray(raw.k) && raw.k.length === 6 && raw.k.every(isFiniteNumber)) {
+    const k = raw.k as number[];
+    scene.camera = { position: [k[0]!, k[1]!, k[2]!], target: [k[3]!, k[4]!, k[5]!] };
+  }
+  return scene;
+}
+
+/** Adres çubuğundaki `#s=…` değerini okur. */
+export function sceneFromHash(hash: string): SharedScene | null {
+  const value = new URLSearchParams(hash.replace(/^#/, '')).get(HASH_KEY);
+  return value ? decodeScene(value) : null;
+}
+
+export function hashForScene(scene: SharedScene): string {
+  return `#${HASH_KEY}=${encodeScene(scene)}`;
+}
+
+function sameRange(a: AxisText, b: AxisText) {
+  return a[0] === b[0] && a[1] === b[1];
+}
+
+function range(v: unknown): [string, string] | null {
+  if (!Array.isArray(v) || v.length !== 2) return null;
+  const lo = text(v[0], LIMITS.range);
+  const hi = text(v[1], LIMITS.range);
+  return lo !== null && hi !== null ? [lo, hi] : null;
+}
+
+function text(v: unknown, max: number): string | null {
+  return typeof v === 'string' && v.length <= max ? v : null;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function isFiniteNumber(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}

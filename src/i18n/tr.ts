@@ -19,6 +19,13 @@ export const tr = {
   notDrawnYet: 'Henüz çizilmiyor',
   invalidRange: 'Geçersiz aralık',
 
+  share: {
+    button: 'Bağlantıyı kopyala',
+    copied: 'Bağlantı kopyalandı',
+    manual: 'Bağlantıyı kopyalayın:',
+    close: 'Kapat',
+  },
+
   bounds: {
     title: 'Görüntü aralığı',
     min: (axis: string) => `${axis} alt sınırı`,

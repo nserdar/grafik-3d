@@ -66,6 +66,7 @@ export class SceneView {
   private clip: Plane[];
   private frame = 0;
   private animation = 0;
+  private readonly viewListeners = new Set<() => void>();
   private viewportHeight = 1;
   private viewInitialized = false;
   private readonly resizeObserver: ResizeObserver;
@@ -103,6 +104,7 @@ export class SceneView {
     this.controls.addEventListener('change', this.requestRender);
     // Kullanıcı sahneyi tutunca görünüm geçişi durur.
     this.controls.addEventListener('start', this.stopAnimation);
+    this.controls.addEventListener('end', this.emitViewChange);
 
     this.rebuildAxes();
 
@@ -139,6 +141,36 @@ export class SceneView {
   getScale(): Scale {
     return this.scale;
   }
+
+  /** Kamera konumu ve hedefi (dünya koordinatı). */
+  getCamera(): { position: [number, number, number]; target: [number, number, number] } {
+    return {
+      position: this.camera.position.toArray() as [number, number, number],
+      target: this.controls.target.toArray() as [number, number, number],
+    };
+  }
+
+  /** Kamerayı doğrudan yerleştirir (paylaşılan bağlantıdan). */
+  setCamera(
+    position: readonly [number, number, number],
+    target: readonly [number, number, number],
+  ) {
+    this.stopAnimation();
+    this.controls.target.set(...target);
+    this.camera.position.set(...position);
+    this.controls.update();
+    this.requestRender();
+  }
+
+  /** Kullanıcı kamerayı bıraktığında ya da görünüm geçişi bittiğinde çağrılır. */
+  onViewChange(listener: () => void): () => void {
+    this.viewListeners.add(listener);
+    return () => this.viewListeners.delete(listener);
+  }
+
+  private emitViewChange = () => {
+    for (const l of this.viewListeners) l();
+  };
 
   /** `id` kimlikli yüzeyi ekler ya da yenisiyle değiştirir. */
   setSurface(id: string, data: MeshData, style: SurfaceStyle) {
@@ -213,6 +245,7 @@ export class SceneView {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!animate || reduced || document.hidden || fromDistance === 0) {
       place(to, distance, center);
+      this.emitViewChange();
       return;
     }
 
@@ -226,6 +259,7 @@ export class SceneView {
         fromTarget.clone().lerp(center, e),
       );
       this.animation = t < 1 ? requestAnimationFrame(step) : 0;
+      if (t >= 1) this.emitViewChange();
     };
     this.animation = requestAnimationFrame(step);
   }
