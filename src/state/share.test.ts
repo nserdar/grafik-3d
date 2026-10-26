@@ -15,6 +15,8 @@ const obj = (latex: string, patch: Partial<SharedObject> = {}): SharedObject => 
   color: '#5b6cf0',
   visible: true,
   tRange: ['0', '2\\pi'],
+  uRange: ['0', '2\\pi'],
+  vRange: ['0', '\\pi'],
   slider: ['-10', '10'],
   ...patch,
 });
@@ -25,6 +27,7 @@ const scene: SharedScene = {
     obj('x^2+y^2+z^2=c^2', { color: '#f08c00', visible: false }),
     obj('c=2.5', { slider: ['0', '5'] }),
     obj('\\left(\\cos t,\\sin t,\\frac{t}{5}\\right)', { tRange: ['-\\pi', '4\\pi'] }),
+    obj('\\left(\\cos u,\\sin u,v\\right)', { uRange: ['0', '\\pi'], vRange: ['-1', '1'] }),
   ],
   bounds: { x: ['-5', '5'], y: ['-5', '5'], z: ['-100', '100'] },
   equalScale: true,
@@ -51,7 +54,7 @@ describe('encodeScene / decodeScene', () => {
   it('hash yardımcıları: #s=… biçimi', () => {
     const hash = hashForScene(scene);
     expect(hash.startsWith('#s=')).toBe(true);
-    expect(sceneFromHash(hash)!.objects).toHaveLength(4);
+    expect(sceneFromHash(hash)!.objects).toHaveLength(5);
     expect(sceneFromHash('')).toBeNull();
     expect(sceneFromHash('#baska=1')).toBeNull();
   });

@@ -4,7 +4,7 @@ import type { Params } from '../core/compile.ts';
 import { formatNumber } from '../core/format.ts';
 import type { Issue } from '../core/issues.ts';
 import { issueMessage, useT, type Messages } from '../i18n/index.ts';
-import { analyze, evaluateConstant, resolveObjects, tRangeOf } from '../state/analyze.ts';
+import { analyze, evaluateConstant, rangesValid, resolveObjects } from '../state/analyze.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { MathField } from './MathField.tsx';
 import { Slider } from './Slider.tsx';
@@ -95,21 +95,28 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         )}
 
         {entry.kind === 'curve' && (
-          <div className="t-range">
-            <MathField
-              className="range-field"
-              value={obj.tRange[0]}
-              label={`${t.tRange} (min)`}
-              onChange={(v) => update(obj.id, { tRange: [v, obj.tRange[1]] })}
+          <RangeRow
+            name="t"
+            label={t.range('t')}
+            value={obj.tRange}
+            onChange={(tRange) => update(obj.id, { tRange })}
+          />
+        )}
+        {entry.kind === 'surface' && (
+          <>
+            <RangeRow
+              name="u"
+              label={t.range('u')}
+              value={obj.uRange}
+              onChange={(uRange) => update(obj.id, { uRange })}
             />
-            <span className="t-sep">≤ t ≤</span>
-            <MathField
-              className="range-field"
-              value={obj.tRange[1]}
-              label={`${t.tRange} (max)`}
-              onChange={(v) => update(obj.id, { tRange: [obj.tRange[0], v] })}
+            <RangeRow
+              name="v"
+              label={t.range('v')}
+              value={obj.vRange}
+              onChange={(vRange) => update(obj.id, { vRange })}
             />
-          </div>
+          </>
         )}
 
         {status.text && (
@@ -147,6 +154,37 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   );
 }
 
+/** "a ≤ t ≤ b" biçiminde iki küçük matematik alanı (eğride t, yüzeyde u ve v). */
+function RangeRow({
+  name,
+  label,
+  value,
+  onChange,
+}: {
+  name: string;
+  label: string;
+  value: [string, string];
+  onChange: (value: [string, string]) => void;
+}) {
+  return (
+    <div className="t-range">
+      <MathField
+        className="range-field"
+        value={value[0]}
+        label={`${label} (min)`}
+        onChange={(v) => onChange([v, value[1]])}
+      />
+      <span className="t-sep">≤ {name} ≤</span>
+      <MathField
+        className="range-field"
+        value={value[1]}
+        label={`${label} (max)`}
+        onChange={(v) => onChange([value[0], v])}
+      />
+    </div>
+  );
+}
+
 function statusOf(
   t: Messages,
   obj: PlotObject,
@@ -163,10 +201,8 @@ function statusOf(
     if (entry.deps.length === 0) return { text: '', error: false };
     return { text: `= ${formatNumber(values[entry.name]!, 6)}`, error: false };
   }
-  if (entry.kind === 'curve' && !tRangeOf(obj, values)) {
-    return { text: t.invalidRange, error: true };
-  }
-  const drawn = ['explicit', 'implicit', 'curve'].includes(entry.kind);
+  if (!rangesValid(obj, entry, values)) return { text: t.invalidRange, error: true };
+  const drawn = ['explicit', 'implicit', 'surface', 'curve'].includes(entry.kind);
   const label = t.kinds[entry.kind];
   return { text: drawn ? label : `${label} · ${t.notDrawnYet}`, error: false };
 }

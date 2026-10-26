@@ -9,7 +9,7 @@ export const en: Messages = {
   hideObject: 'Hide',
   changeColor: 'Change color',
   equation: 'Equation',
-  tRange: 't range',
+  range: (name) => `${name} range`,
   addSlider: (name) => `Add slider for ${name}`,
   sliderMin: 'Slider minimum',
   sliderMax: 'Slider maximum',

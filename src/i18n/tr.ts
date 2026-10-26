@@ -10,7 +10,7 @@ export const tr = {
   hideObject: 'Gizle',
   changeColor: 'Rengi değiştir',
   equation: 'Denklem',
-  tRange: 't aralığı',
+  range: (name: string) => `${name} aralığı`,
   addSlider: (name: string) => `${name} için kaydırıcı ekle`,
   sliderMin: 'Kaydırıcı alt sınırı',
   sliderMax: 'Kaydırıcı üst sınırı',

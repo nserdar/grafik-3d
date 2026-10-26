@@ -30,13 +30,17 @@ export function takePendingCamera(): SharedScene['camera'] {
 export function currentScene(view: SceneView | null): SharedScene {
   const { boundsText, equalScale } = useSettings.getState();
   return {
-    objects: useObjects.getState().objects.map(({ latex, color, visible, tRange, slider }) => ({
-      latex,
-      color,
-      visible,
-      tRange,
-      slider,
-    })),
+    objects: useObjects
+      .getState()
+      .objects.map(({ latex, color, visible, tRange, uRange, vRange, slider }) => ({
+        latex,
+        color,
+        visible,
+        tRange,
+        uRange,
+        vRange,
+        slider,
+      })),
     bounds: boundsText,
     equalScale,
     ...(view ? { camera: view.getCamera() } : {}),

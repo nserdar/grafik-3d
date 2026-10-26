@@ -13,6 +13,8 @@ export interface SharedObject {
   color: string;
   visible: boolean;
   tRange: [string, string];
+  uRange: [string, string];
+  vRange: [string, string];
   slider: [string, string];
 }
 
@@ -32,6 +34,8 @@ const HASH_KEY = 's';
 export const LIMITS = { objects: 200, latex: 2000, range: 100 } as const;
 
 const DEFAULT_T: AxisText = ['0', '2\\pi'];
+const DEFAULT_U: AxisText = ['0', '2\\pi'];
+const DEFAULT_V: AxisText = ['0', '\\pi'];
 const DEFAULT_SLIDER: AxisText = ['-10', '10'];
 const DEFAULT_AXIS: AxisText = ['-5', '5'];
 const FALLBACK_COLOR = '#5b6cf0';
@@ -39,7 +43,7 @@ const FALLBACK_COLOR = '#5b6cf0';
 /** Kısa anahtarlı biçim: varsayılan değerler yazılmaz, böylece bağlantı kısa kalır. */
 interface Compact {
   v: number;
-  o: { l: string; c: string; h?: 1; t?: AxisText; s?: AxisText }[];
+  o: { l: string; c: string; h?: 1; t?: AxisText; u?: AxisText; v?: AxisText; s?: AxisText }[];
   b?: { x?: AxisText; y?: AxisText; z?: AxisText };
   e?: 1;
   k?: number[];
@@ -53,6 +57,8 @@ export function encodeScene(scene: SharedScene): string {
       c: o.color,
       ...(o.visible ? {} : { h: 1 as const }),
       ...(sameRange(o.tRange, DEFAULT_T) ? {} : { t: o.tRange }),
+      ...(sameRange(o.uRange, DEFAULT_U) ? {} : { u: o.uRange }),
+      ...(sameRange(o.vRange, DEFAULT_V) ? {} : { v: o.vRange }),
       ...(sameRange(o.slider, DEFAULT_SLIDER) ? {} : { s: o.slider }),
     })),
   };
@@ -91,6 +97,8 @@ export function decodeScene(encoded: string): SharedScene | null {
         typeof o.c === 'string' && /^#[0-9a-f]{6}$/i.test(o.c) ? o.c.toLowerCase() : FALLBACK_COLOR,
       visible: o.h !== 1,
       tRange: range(o.t) ?? [...DEFAULT_T],
+      uRange: range(o.u) ?? [...DEFAULT_U],
+      vRange: range(o.v) ?? [...DEFAULT_V],
       slider: range(o.s) ?? [...DEFAULT_SLIDER],
     }));
 

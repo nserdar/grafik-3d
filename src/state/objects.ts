@@ -9,6 +9,9 @@ export interface PlotObject {
   visible: boolean;
   /** Eğriler için t aralığı; ifade olarak yazılır ("2pi" gibi). */
   tRange: [string, string];
+  /** Parametrik yüzeyler için u ve v aralıkları. */
+  uRange: [string, string];
+  vRange: [string, string];
   /** Kaydırıcının alt ve üst sınırı (LaTeX). */
   slider: [string, string];
 }
@@ -42,6 +45,8 @@ export function newObject(latex = ''): PlotObject {
     color: OBJECT_COLORS[n % OBJECT_COLORS.length]!,
     visible: true,
     tRange: ['0', '2\\pi'],
+    uRange: ['0', '2\\pi'],
+    vRange: ['0', '\\pi'],
     slider: ['-10', '10'],
   };
 }

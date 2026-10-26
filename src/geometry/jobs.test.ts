@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOUNDS } from '../core/bounds.ts';
 import { classify } from '../core/classify.ts';
-import { jobFromEntry, runJob } from './jobs.ts';
+import { draftJob, jobFromEntry, runJob } from './jobs.ts';
 
 describe('jobFromEntry / runJob', () => {
   it('iş structured clone ile kopyalanabilir ve aynı ağı üretir', () => {
@@ -39,7 +39,7 @@ describe('jobFromEntry / runJob', () => {
     // x ekseni boyunca düz çizgi; z ekseni 10 kat büyütülerek gösteriliyor.
     const bounds = { x: [-5, 5], y: [-5, 5], z: [-0.5, 0.5] } as const;
     const scale = [1, 1, 10] as const;
-    const job = jobFromEntry(classify('(t, 0, 0)'), bounds, {}, [-4, 4], scale)!;
+    const job = jobFromEntry(classify('(t, 0, 0)'), bounds, {}, { t: [-4, 4], scale })!;
     const m = runJob(structuredClone(job));
     const r = 10 * 0.006; // dünya kutusu küp: kenar 10
     for (let k = 0; k < m.positions.length / 3; k++) {
@@ -60,6 +60,30 @@ describe('jobFromEntry / runJob', () => {
         expect((n[1]! * y + n[2]! * z) / (len * d)).toBeCloseTo(1, 4);
       }
     }
+  });
+
+  it('parametrik yüzey işi: küre, a parametresiyle ve özel aralıklarla', () => {
+    const entry = classify('(a cos(u) sin(v), a sin(u) sin(v), a cos(v))');
+    expect(entry.kind).toBe('surface');
+    const job = jobFromEntry(
+      entry,
+      DEFAULT_BOUNDS,
+      { a: 3 },
+      { u: [0, Math.PI], v: [0, Math.PI] },
+    )!;
+    expect(job.kind).toBe('surface');
+    const m = runJob(structuredClone(job));
+    expect(m.indices.length).toBeGreaterThan(0);
+    for (let k = 0; k < m.positions.length / 3; k++) {
+      const [x, y, z] = [m.positions[3 * k]!, m.positions[3 * k + 1]!, m.positions[3 * k + 2]!];
+      expect(Math.hypot(x, y, z)).toBeCloseTo(3, 5);
+      expect(y).toBeGreaterThanOrEqual(-1e-6); // u ∈ [0, π]: yalnızca y ≥ 0 yarısı
+    }
+  });
+
+  it('taslak iş yüzeyde çözünürlüğü düşürür', () => {
+    const job = jobFromEntry(classify('(u, v, u v)'), DEFAULT_BOUNDS, {})!;
+    expect(draftJob(job)).toMatchObject({ kind: 'surface', resolution: 40 });
   });
 
   it('henüz çizilmeyen türler için null', () => {

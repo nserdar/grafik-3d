@@ -53,11 +53,20 @@ export function evaluateConstant(latex: string, params: Params = {}): number {
   }
 }
 
-/** t aralığı geçerliyse [t0, t1], değilse null. Sınırlar parametre içerebilir. */
-export function tRangeOf(obj: PlotObject, params: Params): [number, number] | null {
-  const t0 = evaluateConstant(obj.tRange[0], params);
-  const t1 = evaluateConstant(obj.tRange[1], params);
-  return Number.isFinite(t0) && Number.isFinite(t1) && t0 < t1 ? [t0, t1] : null;
+/** Aralık geçerliyse [a, b], değilse null. Sınırlar parametre içerebilir (0 ≤ t ≤ a). */
+export function rangeOf(texts: readonly [string, string], params: Params): [number, number] | null {
+  const a = evaluateConstant(texts[0], params);
+  const b = evaluateConstant(texts[1], params);
+  return Number.isFinite(a) && Number.isFinite(b) && a < b ? [a, b] : null;
+}
+
+/** Satırın kullandığı aralıklar geçerli mi (eğride t, yüzeyde u ve v)? */
+export function rangesValid(obj: PlotObject, entry: Entry, params: Params): boolean {
+  if (entry.kind === 'curve') return rangeOf(obj.tRange, params) !== null;
+  if (entry.kind === 'surface') {
+    return rangeOf(obj.uRange, params) !== null && rangeOf(obj.vRange, params) !== null;
+  }
+  return true;
 }
 
 export type Quality = 'full' | 'draft';
@@ -77,8 +86,12 @@ export function jobFor(
 
   let job: MeshJob | null;
   if (entry.kind === 'curve') {
-    const t = tRangeOf(obj, values);
-    job = t ? jobFromEntry(entry, bounds, params, t, scale) : null;
+    const t = rangeOf(obj.tRange, values);
+    job = t ? jobFromEntry(entry, bounds, params, { t, scale }) : null;
+  } else if (entry.kind === 'surface') {
+    const u = rangeOf(obj.uRange, values);
+    const v = rangeOf(obj.vRange, values);
+    job = u && v ? jobFromEntry(entry, bounds, params, { u, v }) : null;
   } else {
     job = jobFromEntry(entry, bounds, params);
   }

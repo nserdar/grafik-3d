@@ -24,11 +24,21 @@ export type BoundaryFn = (from: number, to: number) => readonly [number, number,
  *   yeniden değerlendirmeye gerek kalmaz ve parametrik yüzeylerde de çalışır.
  *   Sınır noktalarının normali, değdikleri üçgenlerin alan ağırlıklı ortalamasıdır.
  */
+export interface GridOptions {
+  /**
+   * Yüzey u (ya da v) yönünde kendi üzerine kapanıyor: son sütun ilk sütunla çakışıyor
+   * (tor, silindir). Normaller dikiş boyunca sürekli hesaplanır; yoksa dikişte gölge çizgisi oluşur.
+   */
+  wrapU?: boolean;
+  wrapV?: boolean;
+}
+
 export function gridMesh(
   points: Float64Array,
   nu: number,
   nv: number,
   boundary?: BoundaryFn,
+  options: GridOptions = {},
 ): MeshData {
   const count = nu * nv;
   const valid = new Uint8Array(count);
@@ -50,12 +60,13 @@ export function gridMesh(
     for (let i = 0; i < nu; i++) {
       const k = i + j * nu;
       if (!valid[k]) continue;
-      const du = difference(pos, valid, i, j, nu, nv, 1, 0);
-      const dv = difference(pos, valid, i, j, nu, nv, 0, 1);
+      const du = difference(pos, valid, i, j, nu, nv, 1, 0, options);
+      const dv = difference(pos, valid, i, j, nu, nv, 0, 1, options);
       if (!du || !dv) continue;
       setNormalized(nrm, k, cross(du, dv));
     }
   }
+  fixDegenerateLines(pos, valid, nrm, nu, nv);
 
   // Kenar başına bir sınır noktası; komşu hücreler aynı noktayı paylaşır.
   const edgePoints = new Map<number, number>();
@@ -153,6 +164,49 @@ function extraVertexNormals(pos: number[], nrm: number[], indices: number[], fir
   }
 }
 
+/**
+ * Bir satırın (ya da sütunun) tüm noktaları tek noktaya büzülmüşse (kürenin kutbu) orada
+ * ∂P/∂u sıfırdır ve normal hesaplanamaz. Kutbun normali, komşu satırın normallerinin
+ * ortalamasıdır; komşu satır kutbun çevresini dolaştığı için ortalama tam eksen yönünü verir.
+ */
+function fixDegenerateLines(
+  pos: number[],
+  valid: Uint8Array,
+  nrm: number[],
+  nu: number,
+  nv: number,
+) {
+  let scale = 0;
+  for (let k = 0; k < pos.length; k++) scale = Math.max(scale, Math.abs(pos[k]!));
+  const eps = 1e-9 * (1 + scale);
+
+  const fix = (line: number[], neighbor: number[]) => {
+    const pts = line.filter((k) => valid[k]);
+    if (pts.length < 2) return;
+    const k0 = pts[0]!;
+    const collapsed = pts.every(
+      (k) =>
+        Math.abs(pos[3 * k]! - pos[3 * k0]!) <= eps &&
+        Math.abs(pos[3 * k + 1]! - pos[3 * k0 + 1]!) <= eps &&
+        Math.abs(pos[3 * k + 2]! - pos[3 * k0 + 2]!) <= eps,
+    );
+    if (!collapsed) return;
+    const sum: Vec = [0, 0, 0];
+    for (const k of neighbor) {
+      if (!valid[k]) continue;
+      sum[0] += nrm[3 * k]!;
+      sum[1] += nrm[3 * k + 1]!;
+      sum[2] += nrm[3 * k + 2]!;
+    }
+    for (const k of pts) setNormalized(nrm, k, sum);
+  };
+
+  const row = (j: number) => Array.from({ length: nu }, (_, i) => i + j * nu);
+  const col = (i: number) => Array.from({ length: nv }, (_, j) => i + j * nu);
+  for (let j = 0; j < nv; j++) fix(row(j), row(j < nv / 2 ? j + 1 : j - 1));
+  for (let i = 0; i < nu; i++) fix(col(i), col(i < nu / 2 ? i + 1 : i - 1));
+}
+
 /** (di, dj) yönünde merkezi fark; komşu yoksa ya da tanımsızsa tek yönlü fark. */
 function difference(
   p: number[],
@@ -163,9 +217,16 @@ function difference(
   nv: number,
   di: number,
   dj: number,
+  wrap: GridOptions,
 ): Vec | null {
-  const at = (ii: number, jj: number) =>
-    ii >= 0 && ii < nu && jj >= 0 && jj < nv && valid[ii + jj * nu] ? ii + jj * nu : -1;
+  // Kapalı yönde son sütun ilk sütunla aynı noktadır: 0'ın solu nu−2, nu−1'in sağı 1.
+  const wrapIndex = (x: number, n: number, on: boolean | undefined) =>
+    !on ? x : x < 0 ? x + n - 1 : x >= n ? x - n + 1 : x;
+  const at = (ii: number, jj: number) => {
+    ii = wrapIndex(ii, nu, wrap.wrapU);
+    jj = wrapIndex(jj, nv, wrap.wrapV);
+    return ii >= 0 && ii < nu && jj >= 0 && jj < nv && valid[ii + jj * nu] ? ii + jj * nu : -1;
+  };
   const fwd = at(i + di, j + dj);
   const back = at(i - di, j - dj);
   const from = back >= 0 ? back : i + j * nu;

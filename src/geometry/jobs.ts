@@ -4,6 +4,7 @@ import { bind, toSource, type CompiledSource, type Params } from '../core/compil
 import { sampleCurve } from './curve.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
 import { implicitSurface } from './implicit.ts';
+import { parametricSurface } from './parametric.ts';
 import type { MeshData } from './mesh.ts';
 import { tubeMesh } from './tube.ts';
 
@@ -28,6 +29,15 @@ export type MeshJob =
       resolution: number;
     }
   | {
+      kind: 'surface';
+      comps: Vec3<CompiledSource>;
+      u: readonly [number, number];
+      v: readonly [number, number];
+      bounds: Bounds;
+      params: Params;
+      resolution: number;
+    }
+  | {
       kind: 'curve';
       comps: Vec3<CompiledSource>;
       t: readonly [number, number];
@@ -43,8 +53,25 @@ export const IMPLICIT_RESOLUTION = 64;
 /** Kaydırıcı sürüklenirken kullanılan kaba çözünürlükler (bırakınca tam çözünürlük gelir). */
 export const DRAFT_EXPLICIT_RESOLUTION = 48;
 export const DRAFT_IMPLICIT_RESOLUTION = 32;
+/** Parametrik yüzey: u ve v yönünde düğüm sayısı. */
+export const SURFACE_RESOLUTION = 128;
+export const DRAFT_SURFACE_RESOLUTION = 40;
 /** Eğrilerin varsayılan parametre aralığı. */
 export const DEFAULT_T_RANGE = [0, 2 * Math.PI] as const;
+/**
+ * Parametrik yüzeylerin varsayılan aralıkları: standart küre (cos u sin v, sin u sin v, cos v).
+ * v ∈ [0, 2π] küreyi iki kez kaplar; üst üste binen katmanlar benekli görünebilir.
+ */
+export const DEFAULT_U_RANGE = [0, 2 * Math.PI] as const;
+export const DEFAULT_V_RANGE = [0, Math.PI] as const;
+
+/** Girdinin türüne göre ek seçenekler (aralıklar, eksen ölçeği). */
+export interface JobOptions {
+  t?: readonly [number, number];
+  u?: readonly [number, number];
+  v?: readonly [number, number];
+  scale?: Scale;
+}
 /** Tüp yarıçapı, görüntü kutusunun en uzun kenarına oranla. */
 const TUBE_RADIUS = 0.006;
 
@@ -53,9 +80,14 @@ export function jobFromEntry(
   entry: Entry,
   bounds: Bounds,
   params: Params,
-  t: readonly [number, number] = DEFAULT_T_RANGE,
-  scale: Scale = UNIT_SCALE,
+  options: JobOptions = {},
 ): MeshJob | null {
+  const {
+    t = DEFAULT_T_RANGE,
+    u = DEFAULT_U_RANGE,
+    v = DEFAULT_V_RANGE,
+    scale = UNIT_SCALE,
+  } = options;
   switch (entry.kind) {
     case 'explicit':
       return {
@@ -73,6 +105,16 @@ export function jobFromEntry(
         bounds,
         params,
         resolution: IMPLICIT_RESOLUTION,
+      };
+    case 'surface':
+      return {
+        kind: 'surface',
+        comps: entry.comps.map((c) => toSource(c, ['u', 'v'])) as Vec3<CompiledSource>,
+        u,
+        v,
+        bounds,
+        params,
+        resolution: SURFACE_RESOLUTION,
       };
     case 'curve':
       return {
@@ -95,6 +137,8 @@ export function draftJob(job: MeshJob): MeshJob {
       return { ...job, resolution: Math.min(job.resolution, DRAFT_EXPLICIT_RESOLUTION) };
     case 'implicit':
       return { ...job, resolution: Math.min(job.resolution, DRAFT_IMPLICIT_RESOLUTION) };
+    case 'surface':
+      return { ...job, resolution: Math.min(job.resolution, DRAFT_SURFACE_RESOLUTION) };
     case 'curve':
       return job;
   }
@@ -111,6 +155,18 @@ export function runJob(job: MeshJob): MeshData {
     case 'implicit': {
       const f = bind(job.f, p);
       return implicitSurface((x, y, z) => f(x, y, z), job.bounds, job.resolution);
+    }
+    case 'surface': {
+      const [fx, fy, fz] = job.comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;
+      const n = job.resolution;
+      return parametricSurface(
+        (u, v) => [fx(u, v), fy(u, v), fz(u, v)],
+        job.u,
+        job.v,
+        job.bounds,
+        n,
+        n,
+      );
     }
     case 'curve': {
       const [fx, fy, fz] = job.comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;

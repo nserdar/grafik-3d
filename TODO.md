@@ -22,7 +22,7 @@ Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%
 
 ## v0.2 — Çekirdek nesneler ve motor (~5–7 hafta)
 
-- [ ] [1] Parametrik yüzeyler x(u,v), y(u,v), z(u,v) — M (mevcut ızgara ağı ve sınır bulma yeniden kullanılır)
+- [x] [1] Parametrik yüzeyler x(u,v), y(u,v), z(u,v); düzenlenebilir u, v aralıkları (varsayılan [0, 2π] × [0, π]); kapanan yönlerde (tor) dikişsiz normaller, kutuplarda (küre) düzgün normal
 - [ ] [2] Nokta, vektör, doğru parçası birinci sınıf nesne — S–M
 - [ ] [3] Kullanıcı tanımlı fonksiyonlar `f(x,y)=…`; sembol tablosuyla çağrı/çarpım ayrımı, en uzun ad eşleme, tanımsız `f(…)` için "tanımla" önerisi — M
 - [ ] [4] Parçalı ifadeler `{x>0: x^2, -x}` ve kısıtlar `expr {0<x<2}` (dışarısı NaN → üçgenler zaten atlanıyor) — S–M
