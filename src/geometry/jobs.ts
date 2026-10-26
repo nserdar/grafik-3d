@@ -1,6 +1,6 @@
 import { scaleBounds, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
 import type { Axis, Entry, Vec3 } from '../core/classify.ts';
-import { instantiate, toSource, type CompiledSource, type Params } from '../core/compile.ts';
+import { bind, toSource, type CompiledSource, type Params } from '../core/compile.ts';
 import { sampleCurve } from './curve.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
 import { implicitSurface } from './implicit.ts';
@@ -105,24 +105,20 @@ export function runJob(job: MeshJob): MeshData {
   const p = job.params;
   switch (job.kind) {
     case 'explicit': {
-      const f = instantiate(job.f);
-      return explicitSurface((a, b) => f(a, b, p), job.axis, job.bounds, job.resolution);
+      const f = bind(job.f, p);
+      return explicitSurface((a, b) => f(a, b), job.axis, job.bounds, job.resolution);
     }
     case 'implicit': {
-      const f = instantiate(job.f);
-      return implicitSurface((x, y, z) => f(x, y, z, p), job.bounds, job.resolution);
+      const f = bind(job.f, p);
+      return implicitSurface((x, y, z) => f(x, y, z), job.bounds, job.resolution);
     }
     case 'curve': {
-      const [fx, fy, fz] = job.comps.map(instantiate) as Vec3<ReturnType<typeof instantiate>>;
+      const [fx, fy, fz] = job.comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;
       const [kx, ky, kz] = job.scale;
       // Eğri dünya (ekran) koordinatında örneklenir ve tüp orada kurulur: eksenler farklı
       // ölçeklense de tüp kesiti ekranda yuvarlak, örnekleme sıklığı ekrana göre olur.
       const world = scaleBounds(job.bounds, job.scale);
-      const pieces = sampleCurve(
-        (t) => [fx(t, p) * kx, fy(t, p) * ky, fz(t, p) * kz],
-        ...job.t,
-        world,
-      );
+      const pieces = sampleCurve((t) => [fx(t) * kx, fy(t) * ky, fz(t) * kz], ...job.t, world);
       const { x, y, z } = world;
       const span = Math.max(x[1] - x[0], y[1] - y[0], z[1] - z[0]);
       return toDataSpace(tubeMesh(pieces, span * TUBE_RADIUS), job.scale);

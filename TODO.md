@@ -13,7 +13,10 @@ Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%
 
 ## Başlamadan önce doğrulanacaklar
 
-- [ ] Mikro-benchmark: sin/exp ağırlıklı bir ifadeyle 10⁶ değerlendirme (mevcut codegen; ileride dual/interval/GLSL ile karşılaştırma tabanı)
+- [x] Mikro-benchmark: `npm run bench` (`src/core/eval.bench.ts`). 27 Eki 2026, Apple M5 Pro, Node 20, 10⁶ değerlendirme:
+      elle yazılmış JS 7,2 ms · bizim codegen 7,2 ms · parametreli 16,6 ms (`bind` ile 15,8 ms) · math.js `evaluate` ~510 ms.
+      Codegen elle yazılmış JS kadar hızlı, math.js'ten ~70 kat hızlı; WASM/GLSL'e geçiş CPU değerlendirmesi için gerekçesiz.
+      Not: paylaşılan tek ölçüm döngüsü motorun satır içine almasını bozup sonucu sıraya bağlı yapıyordu; her durum artık kendi döngüsünde.
 - [ ] desmos.com/3d'de elle kontrol: vektör alanı, renk fonksiyonu, dışa aktarma (rapordaki "Desmos'ta yok" iddiaları arama özetine dayanıyor)
 - [ ] DG/robotik formüllerini uygularken kaynağa karşı birim testi yaz: Christoffel sembolleri ve jeodezik (do Carmo), çift yansıma (Wang vd. 2008), se(3) exp/log ve Jacobian (Modern Robotics referans kodu)
 
@@ -23,7 +26,7 @@ Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%
 - [ ] [2] Nokta, vektör, doğru parçası birinci sınıf nesne — S–M
 - [ ] [3] Kullanıcı tanımlı fonksiyonlar `f(x,y)=…`; sembol tablosuyla çağrı/çarpım ayrımı, en uzun ad eşleme, tanımsız `f(…)` için "tanımla" önerisi — M
 - [ ] [4] Parçalı ifadeler `{x>0: x^2, -x}` ve kısıtlar `expr {0<x<2}` (dışarısı NaN → üçgenler zaten atlanıyor) — S–M
-- [ ] [5] Tek paydalı rasyonel üslerde gerçel kök (`x^(1/3)`, `\sqrt[3]{x}`) — S (~1 gün)
+- [x] [5] Tek paydalı rasyonel üslerde gerçel kök (`x^(1/3)`, `\sqrt[3]{x}`); küçük tam sayı üsler çarpıma çevrildi
 - [ ] [6] Dual-number (ileri yönlü otomatik türev) codegen modu, 1. ve 2. derece — M–L (1–2 hafta). Normaller, div/curl, κ/τ, K/H ve robot Jacobian'ı bu tek yatırımdan beslenir
 - [ ] [7] `grad`, `div`, `curl`, `jacobian`, `hessian` yerleşikleri (math.js `derivative` + ince katman), sembolik sonucu göster — M–L ([6] ile birlikte)
 - [ ] [8] Vektör alanı nesnesi: InstancedMesh oklar, doğrusal/normalize/log ölçek, büyüklüğe göre renk, dilim düzlemi, yoğunluk ayarı — M

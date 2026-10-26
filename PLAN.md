@@ -123,6 +123,6 @@ Ayrıntılı ve önceliklendirilmiş yol haritası [`TODO.md`](TODO.md)'de (v0.2
 
 ## Notlar
 
-- Negatif tabanlı kesirli üs NaN verir: `x^(1/3)` x < 0 için tanımsız. Şimdilik `cbrt(x)` ya da `nthRoot(x, 3)` kullanılmalı; ileride sabit tek paydalı üsler özel olarak ele alınabilir.
+- Paydası tek olan sabit kesirli üsler gerçel kök verir: `x^(1/3)`, `x^(2/3)` negatif x'te tanımlı. Ondalık üsler (`x^0.5`) ve çift paydalılar negatif tabanda NaN kalır.
 
 - Sistemdeki npm 10.8, bu bağımlılık ağacında `edgesOut` hatası veriyor. Paket kurarken `npx npm@11 install …` kullan ya da npm'i güncelle.

@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "bench": "vitest bench --run"
   },
   "dependencies": {
     "comlink": "^4.4.2",
