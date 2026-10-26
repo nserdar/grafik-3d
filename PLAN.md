@@ -79,6 +79,24 @@ Her adım kendi başına çalışır ve kontrol edilebilir durumda bitirilir.
 | 13  | Mobil düzen (aşağıdan açılan liste paneli)                                   | Telefon genişliğinde kullanılabiliyor              |
 | 14  | PWA ve yayına alma                                                           | Ana ekrana eklenebiliyor; yayın adresi belli       |
 
+## Durum
+
+v0.1'in 14 adımı tamamlandı (26 Eki 2026). Her adım kendi commit'inde; testler, lint ve derleme geçiyor.
+Yayına alma GitHub'da depo oluşturulmasını bekliyor (aşağıda).
+
+**Gerçek cihazda denenmesi gerekenler:** telefonda panel sürükleme hissi ve iOS güvenli alanları,
+panoya kopyalama (test ortamında pano izni yoktu), ana ekrana ekleme.
+
+## Yayına alma (GitHub Pages)
+
+1. GitHub'da **herkese açık** bir depo oluştur (ör. `grafik-3d`). Ücretsiz planda Pages yalnızca açık depolarda çalışır.
+2. Depo ayarlarında: **Settings → Pages → Source = GitHub Actions**.
+3. Bu klasörü depoya gönder (`main` dalı). `.github/workflows/deploy.yml` test eder, derler ve yayınlar.
+4. Adres: `https://<kullanıcı>.github.io/<depo>/`. Yayın yolu depo adından otomatik alınır (`BASE_PATH`).
+
+Yerelde üretim derlemesini denemek: `npm run build && npx vite preview` → `http://localhost:4173/grafik-3d/`.
+Simgeler `public/icon.svg`'den üretilir: `npm run icons`.
+
 ## Sonraki sürümler
 
 - **v0.2:** parametrik yüzey, vektör alanı ve büyüklüğe göre renk, RK4 ile akış çizgileri, grad/div/curl (görsel ve sembolik), 5/10 saniyelik video kaydı
@@ -97,7 +115,7 @@ Her adım kendi başına çalışır ve kontrol edilebilir durumda bitirilir.
 
 ## Kararlar
 
-- Yayın yeri: **GitHub Pages** (`vite.config.ts` içinde `base: '/grafik-3d/'`; repo adı değişirse güncellenmeli)
+- Yayın yeri: **GitHub Pages**. Yayın yolu iş akışında depo adından gelir; yerelde varsayılan `/grafik-3d/`.
 - Eğri gösterimi: **tüp**
 
 ## Açık kararlar

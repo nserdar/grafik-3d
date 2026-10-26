@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Grafik 3D simgesi: koyu zemin, eksenler ve dalgalı bir yüzey (z = sin x cos y) -->
+  <defs>
+    <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b97ff"/>
+      <stop offset="1" stop-color="#4c5ce0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#17171c"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- z ekseni (yüzeyin arkasında kalan kısım) -->
+    <path d="M256 268V84" stroke="#6ea8ff" stroke-width="16" fill="none"/>
+    <path d="M232 112 256 78l24 34" stroke="#6ea8ff" stroke-width="16" fill="none"/>
+    <!-- Yüzey: kenarları dalgalı eğik dörtgen -->
+    <path
+      d="M84 250c34-30 62 12 96-12s54-56 92-50 70 34 104 16 52-30 52-30
+         c-6 40-46 64-74 92s-52 64-92 72-58-26-94-28-60 8-78-60z"
+      fill="url(#surface)" stroke="#aab3ff" stroke-width="8"/>
+    <!-- Yüzey üzerindeki ızgara -->
+    <g stroke="#dfe3ff" stroke-width="6" fill="none" opacity="0.55">
+      <path d="M126 286c40-6 70 30 110 8s62-62 104-62 54 14 70 0"/>
+      <path d="M180 238c10 30 4 66 20 96"/>
+      <path d="M272 188c4 34-8 70 0 108"/>
+    </g>
+    <!-- x ve y eksenleri (önde) -->
+    <path d="M256 340 128 412" stroke="#ff6b6b" stroke-width="16" fill="none"/>
+    <path d="M256 340 410 384" stroke="#69db7c" stroke-width="16" fill="none"/>
+  </g>
+</svg>

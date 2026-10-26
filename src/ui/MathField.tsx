@@ -2,7 +2,11 @@ import { MathfieldElement } from 'mathlive';
 import { useEffect, useRef } from 'react';
 
 // Yazı tipleri dev/build öncesinde public/'e kopyalanır (scripts/copy-mathlive-fonts.mjs).
-MathfieldElement.fontsDirectory = `${import.meta.env.BASE_URL}mathlive-fonts`;
+// MathLive göreli yolu kendi betiğine göre çözmeye çalışıp hata veriyor; tam adres verilir.
+MathfieldElement.fontsDirectory = new URL(
+  `${import.meta.env.BASE_URL}mathlive-fonts`,
+  location.href,
+).href;
 MathfieldElement.soundsDirectory = null;
 
 declare module 'react' {
