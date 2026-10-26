@@ -1,0 +1,105 @@
+# Grafik 3D — Plan
+
+Tarayıcıda çalışan 3D matematik ve fizik görselleştirme aracı. Sıfırdan, yalnızca 3D. Mobil uyumlu bir PWA olacak.
+
+## Amaçlar
+
+1. **Yaz, gör, döndür.** Bir denklem yazınca yüzey, eğri ya da vektör alanı anında çizilsin. Parmakla veya fareyle akıcı biçimde döndürülsün.
+2. **Kavramı göster, sadece çizme.** Gradyan, diverjans, curl, Frenet çerçevesi, akı gibi kavramlar hem görsel hem sayısal olarak gösterilsin. GeoGebra 3D'den asıl farkımız bu olacak.
+3. **Tek bağlantıyla paylaş.** Sahnenin tamamı URL'de saklansın; öğrenci, hoca, sınıf bağlantıyla paylaşabilsin. Kısa video kaydı da alınabilsin.
+4. **Doğru olsun.** Sayısal sonuçlar bilinen örneklere karşı testlerle doğrulansın.
+
+**Hedef kullanıcı:** üniversite öğrencileri (Kalkülüs III, Fizik II, Vektör Analizi) ve bu dersleri veren hocalar. Uygulama önce masaüstünde iyi çalışmalı, telefonda da kullanılabilir olmalı.
+
+### Kapsam dışı (v0.1)
+
+- 2D grafik
+- Hesap, giriş ya da sunucu (her şey istemcide çalışır)
+- Tam bir bilgisayar cebir sistemi (sembolik işlemler yalnızca türev düzeyinde)
+- Robotik modülü (en sona kaldı)
+
+### Başarı ölçütleri (v0.1)
+
+- 64³ ızgarada örtük küre, orta seviye bir telefonda 300 ms'nin altında çizilir.
+- Döndürme sırasında masaüstünde 60 fps, telefonda 30 fps'in üstünde kalınır.
+- Kaydırıcı sürüklenirken arayüz takılmaz.
+- Paylaşılan bağlantı sahneyi birebir aynı şekilde açar.
+- `core` ve `geometry` katmanlarının birim testleri geçer.
+
+## Tasarım ilkeleri
+
+- **Her şey bir nesne.** Tek bir giriş listesi olur ve türü uygulama kendisi algılar: açık, örtük, parametrik yüzey/eğri, vektör alanı, parametre, nokta, vektör.
+- **Analiz araçları nesnelere eklenir.** Frenet, teğet düzlem, grad/div/curl gibi araçlar ayrı modlar değil, ilgili nesnenin inceleyicisidir.
+- **Hesap çekirdeği arayüzden bağımsızdır.** `core/`, `geometry/` ve `analysis/` saf TypeScript olarak yazılır ve test edilir.
+- **Ana thread asla kilitlenmez.** Ağ (mesh) üretimi worker'da yapılır; sürükleme sırasında düşük, bırakınca yüksek çözünürlük kullanılır.
+
+## Teknoloji
+
+Vite, TypeScript, React (yalnızca arayüz), three.js (sahne), math.js (ayrıştırma ve türev), MathLive (giriş alanı ve sanal klavye), Web Worker ile Comlink, Zustand, lz-string (URL), vite-plugin-pwa ve Vitest.
+
+## Sözdizimi kuralları (v0.1)
+
+| Yazılan                                                | Tür                    |
+| ------------------------------------------------------ | ---------------------- |
+| `z = f(x,y)` (aynı şekilde `y = f(x,z)`, `x = f(y,z)`) | açık yüzey             |
+| x, y, z içeren diğer her `A = B`                       | örtük yüzey: A − B = 0 |
+| `(…, …, …)` içinde u ve v varsa                        | parametrik yüzey       |
+| `(…, …, …)` içinde t varsa                             | parametrik eğri        |
+| `F = (P, Q, R)` içinde x, y, z varsa                   | vektör alanı           |
+| `ad = sayı`                                            | parametre (kaydırıcı)  |
+| `p = (1,2,3)` / `u = <1,2,3>`                          | nokta / vektör         |
+
+- **Değişken adları tek harftir** (Yunan harfleri ve alt indisler dahil). Bu yüzden `xy` ifadesi `x*y` olarak okunur.
+- **`x = 2` bir düzlemdir**, parametre değildir. Sol tarafı x, y ya da z olan eşitlikler hiçbir zaman parametre sayılmaz.
+- **Ayrılmış adlar:** `x y z u v t e π i`.
+
+## Adımlar (v0.1)
+
+Her adım kendi başına çalışır ve kontrol edilebilir durumda bitirilir.
+
+| #   | Adım                                                                         | Bitti sayılması için                               |
+| --- | ---------------------------------------------------------------------------- | -------------------------------------------------- |
+| 0   | İskelet: Vite + React + TS, Vitest, ESLint/Prettier, git                     | `npm run dev` ve `npm test` çalışıyor              |
+| 1   | Sahne: three.js, OrbitControls, eksenler ve etiketleri, ızgara düzlemi, ışık | Boş sahne dönüyor, pencere boyutuna uyuyor         |
+| 2   | `core`: ayrıştırma, tür algılama, JS fonksiyonuna derleme                    | Sözdizimi tablosundaki örneklerin testleri geçiyor |
+| 3   | Açık yüzey üreticisi (henüz ana thread'de)                                   | `z = sin(x)cos(y)` ekranda çiziliyor               |
+| 4   | Hesaplamayı worker'a taşıma (Comlink, aktarılabilir diziler)                 | Yazarken arayüz takılmıyor                         |
+| 5   | Örtük yüzey: marching cubes ve ∇f'den normaller                              | Küre ve tor doğru çiziliyor; hacim testi tutuyor   |
+| 6   | Parametrik eğri (tüp ya da kalın çizgi)                                      | Sarmal eğri çiziliyor                              |
+| 7   | Nesne listesi: MathLive girişi, renk, gizle/göster, hata mesajı              | Liste üzerinden nesne eklenip siliniyor            |
+| 8   | Parametreler: kaydırıcı ve kademeli çözünürlük                               | `x²+y²+z² = c` için c kaydırılırken akıcı          |
+| 9   | Hazır görünümler (üst, ön, yan, izometrik) ve ana görünüme dönüş             | Butonlar çalışıyor, geçiş animasyonlu              |
+| 10  | Görüntü aralığı (x, y, z sınırları) ayarı                                    | Sınırlar değişince sahne güncelleniyor             |
+| 11  | URL ile paylaşım                                                             | Bağlantı açılınca aynı sahne geliyor               |
+| 12  | TR/EN                                                                        | Tüm arayüz metinleri sözlükten geliyor             |
+| 13  | Mobil düzen (aşağıdan açılan liste paneli)                                   | Telefon genişliğinde kullanılabiliyor              |
+| 14  | PWA ve yayına alma                                                           | Ana ekrana eklenebiliyor; yayın adresi belli       |
+
+## Sonraki sürümler
+
+- **v0.2:** parametrik yüzey, vektör alanı ve büyüklüğe göre renk, RK4 ile akış çizgileri, grad/div/curl (görsel ve sembolik), 5/10 saniyelik video kaydı
+- **v0.3:** Frenet çerçevesi, κ ve τ, oskülatör çember, noktanın eğri boyunca animasyonu, teğet düzlem, iş ve akı integralleri, Stokes/diverjans öğretici modu, fizik şablonları (Coulomb, Biot–Savart, dipol)
+- **v0.4+:** eğrilik renklendirmesi, düzlem kesitleri, jeodezikler (parametrik yüzeylerde), robotik modülü
+
+## Riskler
+
+| Risk                                                                      | Önlem                                                                                 |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| MathLive'ın ürettiği LaTeX'in math.js'e çevrilmesi                        | Erken bir dönüştürücü yazılır ve 2. adımda testlerle kapsanır                         |
+| Tekillikler (1/r², log 0) yüzünden bozulan ağ ya da okların aşırı uzaması | NaN/∞ olan hücreler atlanır; ok uzunluğu sınırlanır ya da logaritmik ölçek kullanılır |
+| Telefonda performans                                                      | Kademeli çözünürlük, worker, derlenmiş JS fonksiyonu                                  |
+| Örtük yüzeylerde ince detayların kaçması                                  | Kullanıcının ayarlayabileceği çözünürlük; yakınlaşınca yeniden hesaplama              |
+| iOS Safari farkları (MediaRecorder formatı, PWA depolama)                 | v0.2'den önce gerçek cihazda test                                                     |
+
+## Kararlar
+
+- Yayın yeri: **GitHub Pages** (`vite.config.ts` içinde `base: '/grafik-3d/'`; repo adı değişirse güncellenmeli)
+- Eğri gösterimi: **tüp**
+
+## Açık kararlar
+
+- Uygulamanın adı
+
+## Notlar
+
+- Sistemdeki npm 10.8, bu bağımlılık ağacında `edgesOut` hatası veriyor. Paket kurarken `npx npm@11 install …` kullan ya da npm'i güncelle.
