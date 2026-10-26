@@ -34,7 +34,39 @@ body {
 }
 
 .app {
+  position: relative;
   height: 100%;
+}
+
+/* Geçici: 7. adımda nesne listesiyle değişecek. */
+.dev-input {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dev-input input {
+  font:
+    16px ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  color: var(--fg);
+}
+
+.dev-input output {
+  font-size: 12px;
+  opacity: 0.7;
+  padding-left: 4px;
 }
 
 .viewport {

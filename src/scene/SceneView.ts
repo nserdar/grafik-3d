@@ -3,7 +3,9 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  type Object3D,
   PerspectiveCamera,
+  type Plane,
   Scene,
   Sprite,
   Vector3,
@@ -14,6 +16,8 @@ import { DEFAULT_BOUNDS, type Bounds } from '../core/bounds.ts';
 import { createAxes } from './axes.ts';
 import { disposeObject } from './dispose.ts';
 import { updateLabelScale } from './labels.ts';
+import type { MeshData } from '../geometry/mesh.ts';
+import { boxClippingPlanes, createSurface, updateClipping, type SurfaceStyle } from './objects.ts';
 import { DARK_THEME, LIGHT_THEME, type SceneTheme } from './theme.ts';
 
 const FOV = 40;
@@ -33,6 +37,10 @@ export class SceneView {
   private bounds: Bounds;
   private theme: SceneTheme;
   private axes: Group | null = null;
+  /** Kullanıcı nesneleri; anahtar listedeki satırın kimliği. */
+  private readonly objects = new Map<string, Object3D>();
+  private readonly objectGroup = new Group();
+  private clip: Plane[];
   private frame = 0;
   private viewportHeight = 1;
   private viewInitialized = false;
@@ -44,10 +52,14 @@ export class SceneView {
     bounds: Bounds = DEFAULT_BOUNDS,
   ) {
     this.bounds = bounds;
+    this.clip = boxClippingPlanes(bounds);
     this.theme = this.darkQuery.matches ? DARK_THEME : LIGHT_THEME;
 
     this.renderer = new WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.localClippingEnabled = true;
+    this.objectGroup.name = 'objects';
+    this.scene.add(this.objectGroup);
     container.appendChild(this.renderer.domElement);
 
     // Matematikteki gibi z yukarı.
@@ -81,7 +93,32 @@ export class SceneView {
 
   setBounds(bounds: Bounds) {
     this.bounds = bounds;
+    this.clip = boxClippingPlanes(bounds);
+    updateClipping(this.objectGroup, this.clip);
     this.rebuildAxes();
+    this.requestRender();
+  }
+
+  getBounds(): Bounds {
+    return this.bounds;
+  }
+
+  /** `id` kimlikli yüzeyi ekler ya da yenisiyle değiştirir. */
+  setSurface(id: string, data: MeshData, style: SurfaceStyle) {
+    this.removeObject(id);
+    const mesh = createSurface(data, style, this.clip);
+    mesh.name = id;
+    this.objects.set(id, mesh);
+    this.objectGroup.add(mesh);
+    this.requestRender();
+  }
+
+  removeObject(id: string) {
+    const old = this.objects.get(id);
+    if (!old) return;
+    this.objectGroup.remove(old);
+    disposeObject(old);
+    this.objects.delete(id);
     this.requestRender();
   }
 

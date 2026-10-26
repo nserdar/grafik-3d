@@ -1,0 +1,179 @@
+/** Sahneden bağımsız üçgen ağı; worker'dan kopyalanmadan aktarılabilir diziler. */
+export interface MeshData {
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+}
+
+/**
+ * Tanımlı `from` düğümü ile tanımsız `to` düğümü arasındaki kenarda tanım kümesinin
+ * sınırına en yakın tanımlı noktayı döndürür (ör. ikiye bölmeyle).
+ */
+export type BoundaryFn = (from: number, to: number) => readonly [number, number, number] | null;
+
+/**
+ * nu × nv'lik düzenli ızgaradan üçgen ağı kurar. `points` her düğüm için (x, y, z)
+ * içerir, satır düzeni i + j·nu'dur; tanımsız düğümler NaN'dır.
+ *
+ * - Dört köşesi tanımlı hücre 2 üçgen verir.
+ * - Kısmen tanımlı hücrede `boundary` verilmişse tanımlılık üzerinde "marching squares"
+ *   yapılır: tanımlı köşeler ve kenarlardaki sınır noktalarından oluşan çokgen üçgenlenir.
+ *   Böylece sqrt(16 - x² - y²) gibi yüzeylerin kenarı testere dişi değil düzgün olur.
+ *   `boundary` yoksa yalnızca üç köşesi tanımlı hücreler tek üçgen verir.
+ * - Izgara düğümlerinin normalleri merkezi farkla bulunur: ∂P/∂i × ∂P/∂j. Fonksiyonu
+ *   yeniden değerlendirmeye gerek kalmaz ve parametrik yüzeylerde de çalışır.
+ *   Sınır noktalarının normali, değdikleri üçgenlerin alan ağırlıklı ortalamasıdır.
+ */
+export function gridMesh(
+  points: Float64Array,
+  nu: number,
+  nv: number,
+  boundary?: BoundaryFn,
+): MeshData {
+  const count = nu * nv;
+  const valid = new Uint8Array(count);
+  const pos: number[] = new Array<number>(count * 3).fill(0);
+  for (let k = 0; k < count; k++) {
+    const x = points[3 * k]!;
+    const y = points[3 * k + 1]!;
+    const z = points[3 * k + 2]!;
+    if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)) {
+      valid[k] = 1;
+      pos[3 * k] = x;
+      pos[3 * k + 1] = y;
+      pos[3 * k + 2] = z;
+    }
+  }
+
+  const nrm: number[] = new Array<number>(count * 3).fill(0);
+  for (let j = 0; j < nv; j++) {
+    for (let i = 0; i < nu; i++) {
+      const k = i + j * nu;
+      if (!valid[k]) continue;
+      const du = difference(pos, valid, i, j, nu, nv, 1, 0);
+      const dv = difference(pos, valid, i, j, nu, nv, 0, 1);
+      if (!du || !dv) continue;
+      setNormalized(nrm, k, cross(du, dv));
+    }
+  }
+
+  // Kenar başına bir sınır noktası; komşu hücreler aynı noktayı paylaşır.
+  const edgePoints = new Map<number, number>();
+  const edgePoint = (from: number, to: number): number => {
+    const key = from * count + to;
+    let idx = edgePoints.get(key);
+    if (idx === undefined) {
+      const p = boundary!(from, to);
+      idx = -1;
+      if (p && p.every(Number.isFinite)) {
+        idx = pos.length / 3;
+        pos.push(p[0], p[1], p[2]);
+        nrm.push(0, 0, 0);
+      }
+      edgePoints.set(key, idx);
+    }
+    return idx;
+  };
+
+  const indices: number[] = [];
+  const poly: number[] = [];
+  for (let j = 0; j < nv - 1; j++) {
+    for (let i = 0; i < nu - 1; i++) {
+      const a = i + j * nu; // (i, j)
+      const b = a + 1; // (i+1, j)
+      const c = a + nu; // (i, j+1)
+      const d = c + 1; // (i+1, j+1)
+      const n = valid[a]! + valid[b]! + valid[c]! + valid[d]!;
+      if (n === 4) {
+        indices.push(a, b, d, a, d, c);
+        continue;
+      }
+      if (n === 0) continue;
+
+      // Köşeleri (a, b, d, c) sırasıyla dolaş: sarım yönü ∂P/∂i × ∂P/∂j ile uyumlu.
+      poly.length = 0;
+      const ring = [a, b, d, c];
+      for (let r = 0; r < 4; r++) {
+        const p = ring[r]!;
+        const q = ring[(r + 1) % 4]!;
+        if (valid[p]) poly.push(p);
+        if (boundary && valid[p] !== valid[q]) {
+          const e = valid[p] ? edgePoint(p, q) : edgePoint(q, p);
+          if (e >= 0) poly.push(e);
+        }
+      }
+      for (let t = 1; t + 1 < poly.length; t++) indices.push(poly[0]!, poly[t]!, poly[t + 1]!);
+    }
+  }
+
+  if (pos.length > count * 3) extraVertexNormals(pos, nrm, indices, count);
+
+  return {
+    positions: Float32Array.from(pos),
+    normals: Float32Array.from(nrm),
+    indices: Uint32Array.from(indices),
+  };
+}
+
+type Vec = [number, number, number];
+
+function cross(u: Vec, v: Vec): Vec {
+  return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+}
+
+function setNormalized(out: number[], k: number, v: Vec) {
+  const len = Math.hypot(v[0], v[1], v[2]);
+  if (len === 0) return;
+  out[3 * k] = v[0] / len;
+  out[3 * k + 1] = v[1] / len;
+  out[3 * k + 2] = v[2] / len;
+}
+
+/** Izgara dışında eklenen (sınır) düğümlerin normali: komşu üçgenlerin alan ağırlıklı toplamı. */
+function extraVertexNormals(pos: number[], nrm: number[], indices: number[], firstExtra: number) {
+  const vec = (k: number): Vec => [pos[3 * k]!, pos[3 * k + 1]!, pos[3 * k + 2]!];
+  const sum = new Float64Array(pos.length);
+  for (let t = 0; t < indices.length; t += 3) {
+    const tri = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
+    if (tri.every((k) => k < firstExtra)) continue;
+    const [p0, p1, p2] = tri.map(vec) as [Vec, Vec, Vec];
+    const n = cross(
+      [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]],
+      [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]],
+    );
+    for (const k of tri) {
+      if (k < firstExtra) continue;
+      sum[3 * k] = sum[3 * k]! + n[0];
+      sum[3 * k + 1] = sum[3 * k + 1]! + n[1];
+      sum[3 * k + 2] = sum[3 * k + 2]! + n[2];
+    }
+  }
+  for (let k = firstExtra; k < pos.length / 3; k++) {
+    setNormalized(nrm, k, [sum[3 * k]!, sum[3 * k + 1]!, sum[3 * k + 2]!]);
+  }
+}
+
+/** (di, dj) yönünde merkezi fark; komşu yoksa ya da tanımsızsa tek yönlü fark. */
+function difference(
+  p: number[],
+  valid: Uint8Array,
+  i: number,
+  j: number,
+  nu: number,
+  nv: number,
+  di: number,
+  dj: number,
+): Vec | null {
+  const at = (ii: number, jj: number) =>
+    ii >= 0 && ii < nu && jj >= 0 && jj < nv && valid[ii + jj * nu] ? ii + jj * nu : -1;
+  const fwd = at(i + di, j + dj);
+  const back = at(i - di, j - dj);
+  const from = back >= 0 ? back : i + j * nu;
+  const to = fwd >= 0 ? fwd : i + j * nu;
+  if (from === to) return null;
+  return [
+    p[3 * to]! - p[3 * from]!,
+    p[3 * to + 1]! - p[3 * from + 1]!,
+    p[3 * to + 2]! - p[3 * from + 2]!,
+  ];
+}
