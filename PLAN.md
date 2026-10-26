@@ -99,9 +99,8 @@ Simgeler `public/icon.svg`'den üretilir: `npm run icons`.
 
 ## Sonraki sürümler
 
-- **v0.2:** parametrik yüzey, vektör alanı ve büyüklüğe göre renk, RK4 ile akış çizgileri, grad/div/curl (görsel ve sembolik), 5/10 saniyelik video kaydı
-- **v0.3:** Frenet çerçevesi, κ ve τ, oskülatör çember, noktanın eğri boyunca animasyonu, teğet düzlem, iş ve akı integralleri, Stokes/diverjans öğretici modu, fizik şablonları (Coulomb, Biot–Savart, dipol)
-- **v0.4+:** eğrilik renklendirmesi, düzlem kesitleri, jeodezikler (parametrik yüzeylerde), robotik modülü
+Ayrıntılı ve önceliklendirilmiş yol haritası [`TODO.md`](TODO.md)'de (v0.2–v0.6 ve İleride, 54 madde). Gerekçeler ve kaynaklar:
+[`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%20geli%C5%9Ftirme%20ara%C5%9Ft%C4%B1rmas%C4%B1.md); ham araştırma notları `research_notes/` altında.
 
 ## Riskler
 

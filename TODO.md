@@ -1,0 +1,104 @@
+# Grafik 3D — Yapılacaklar
+
+Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%20geli%C5%9Ftirme%20ara%C5%9Ft%C4%B1rmas%C4%B1.md) (27 Eki 2026). Köşeli parantezdeki numaralar rapordaki madde numaralarıdır; gerekçe ve kaynaklar orada.
+
+**Emek:** S ≤ 2 gün · M 3–7 gün · L ≥ 2 hafta (araştırma notlarındaki kişi-gün tahminleri; ölçülmüş değil).
+
+**Sıralama mantığı:** önce her alanın üzerine kurulacağı ortak çekirdek (v0.2), sonra öğrenme kanıtı en güçlü olan vektör analizi (v0.3), sonra sunum/paylaşım (v0.4), diferansiyel geometri (v0.5) ve robotik (v0.6).
+
+## Bekleyen (v0.1'den)
+
+- [ ] GitHub'da açık depo oluştur, gönder, Pages kaynağını "GitHub Actions" yap (bkz. PLAN.md → Yayına alma)
+- [ ] Gerçek telefonda dene: panel sürükleme, iOS güvenli alanlar, panoya kopyalama, ana ekrana ekleme
+
+## Başlamadan önce doğrulanacaklar
+
+- [ ] Mikro-benchmark: sin/exp ağırlıklı bir ifadeyle 10⁶ değerlendirme (mevcut codegen; ileride dual/interval/GLSL ile karşılaştırma tabanı)
+- [ ] desmos.com/3d'de elle kontrol: vektör alanı, renk fonksiyonu, dışa aktarma (rapordaki "Desmos'ta yok" iddiaları arama özetine dayanıyor)
+- [ ] DG/robotik formüllerini uygularken kaynağa karşı birim testi yaz: Christoffel sembolleri ve jeodezik (do Carmo), çift yansıma (Wang vd. 2008), se(3) exp/log ve Jacobian (Modern Robotics referans kodu)
+
+## v0.2 — Çekirdek nesneler ve motor (~5–7 hafta)
+
+- [ ] [1] Parametrik yüzeyler x(u,v), y(u,v), z(u,v) — M (mevcut ızgara ağı ve sınır bulma yeniden kullanılır)
+- [ ] [2] Nokta, vektör, doğru parçası birinci sınıf nesne — S–M
+- [ ] [3] Kullanıcı tanımlı fonksiyonlar `f(x,y)=…`; sembol tablosuyla çağrı/çarpım ayrımı, en uzun ad eşleme, tanımsız `f(…)` için "tanımla" önerisi — M
+- [ ] [4] Parçalı ifadeler `{x>0: x^2, -x}` ve kısıtlar `expr {0<x<2}` (dışarısı NaN → üçgenler zaten atlanıyor) — S–M
+- [ ] [5] Tek paydalı rasyonel üslerde gerçel kök (`x^(1/3)`, `\sqrt[3]{x}`) — S (~1 gün)
+- [ ] [6] Dual-number (ileri yönlü otomatik türev) codegen modu, 1. ve 2. derece — M–L (1–2 hafta). Normaller, div/curl, κ/τ, K/H ve robot Jacobian'ı bu tek yatırımdan beslenir
+- [ ] [7] `grad`, `div`, `curl`, `jacobian`, `hessian` yerleşikleri (math.js `derivative` + ince katman), sembolik sonucu göster — M–L ([6] ile birlikte)
+- [ ] [8] Vektör alanı nesnesi: InstancedMesh oklar, doğrusal/normalize/log ölçek, büyüklüğe göre renk, dilim düzlemi, yoğunluk ayarı — M
+- [ ] [9] Hata taksonomisi (ayrıştırma, tanımsız ad, argüman sayısı, tip/boyut, döngü); hatalıyken son geçerli grafiği soluk tut — S–M
+- [ ] [10] Okabe–Ito varsayılan paleti, viridis "z'ye göre renk", shader ile kontur ve u/v ızgara çizgileri — S–M
+- [ ] [11] Slider oynatma (döngü / bir kez / ileri-geri, hız ×0,25–×4) ve tek merkezi saat — S (video kaydının önkoşulu)
+- [ ] [12] Örnek galerisi (~12 sahne: eyer, torus, helis, Lorenz, dipol…) — S; undo/redo — S–M
+
+## v0.3 — Calc III ve vektör analizi / EM (~6–8 hafta)
+
+- [ ] [13] Yüzey üzerinde sürüklenen nokta + koordinat HUD'u; teğet düzlem, normal, gradyan, sürüklenebilir yönlü türev — M ⭐ en pedagojik Calc III özelliği
+- [ ] [14] Eğri çözümleme paneli: v, a, T/N/B, κ, τ, salınım çemberi/düzlemi, a_T/a_N, yay uzunluğu; bağlı κ(t)/τ(t) grafiği — M
+- [ ] [15] Frenet ↔ Bishop (dönmeyen çerçeve) geçişi; κ≈0 ve |r′|≈0 için açıklamalı uyarı — S (çift yansıma zaten tüplerde mevcut)
+- [ ] [16] Akım çizgileri (worker'da RK4, isteğe bağlı RK45); tohum tırmığı, düzlem, tıklayarak tohumlama — M
+- [ ] [17] Diverjans probu (küp/küre, F·n rengi, Φ, Φ/V → div F) + bileşen ayrıştırma görünümü — M ⭐ kanıtı en güçlü madde (Klein 2018: %64 → %74 → %88)
+- [ ] [18] Curl probu (çark, ω = ½(curl F)·n) ve küçük halka sirkülasyonu — S–M
+- [ ] [19] Dilimde div F / |curl F| renk haritaları; ayrı curl F ok katmanı — S–M
+- [ ] [20] Çizgi integrali ve akı motoru (Gauss–Legendre/Kronrod); Stokes/diverjans doğrulama paneli, aynı sınırlı farklı yüzeyler, bilinçli karşı örnekler — L
+- [ ] [21] Nokta yük şablonu: sürüklenebilir yükler, akıya orantılı tohumlanan alan çizgileri, eşpotansiyel yüzeyler (mevcut marching cubes), Gauss küresi — M
+- [ ] [22] Biot–Savart (keyfi akım yolu); tel, halka, solenoid, Helmholtz hazır ayarları; Ampère halkası — M
+- [ ] [23] Yüklü parçacık (Boris itici): siklotron, helis, E×B kayması; enerji kayması göstergesi — M
+- [ ] [24] Ek şablonlar: EM düzlem dalga, Rankine girdabı, kaynak/kuyu, rijit dönme, Lorenz/Van der Pol faz uzayı, potansiyel enerji yüzeyi; "tuzak alanlar" — M
+- [ ] [25] z=c kesiti, iki yüzeyin kesişim eğrisi, koordinat düzlemlerine izdüşüm — M
+- [ ] [26] Silindirik/küresel giriş modları (r=f(θ,z), ρ=f(θ,φ)) — S–M
+
+## v0.4 — Sunum, paylaşım, erişilebilirlik (~4–6 hafta)
+
+- [ ] [27] Video kaydı: kare kare deterministik render + WebCodecs + Mediabunny (MP4); MediaRecorder yedek; 16:9 / 1:1 / 9:16, geri sayım, filigran, paylaşım — M (gerçek iPhone'da test şart)
+- [ ] [28] GIF dışa aktarımı (gifenc, worker, ~480 px, 15 fps) — S–M
+- [ ] [29] STL / OBJ / GLB ve yüksek çözünürlüklü PNG; 3D baskı için açık yüzeyi kalınlaştırma — S–M
+- [ ] [30] Morph geçişleri, kamera anahtar kareleri, sunum modu, `?embed=1` gömme — M–L
+- [ ] [31] Klavyeyle tuval gezinme, aria-live metin özetleri, projektör/büyük yazı modu — M
+- [ ] [32] 3D sesli iz (dilim boyunca perde ∝ z, stereo ∝ konum) — M (rakiplerde yok)
+- [ ] [33] Komut paleti (Cmd/Ctrl-K), kısayol listesi, liste ↔ sahne bağlı vurgulama — S
+- [ ] [34] Derinlik ipuçları (temas gölgesi, düşüş çizgileri, sis); çok yüzeyli saydamlık için WBOIT — S–M
+- [ ] [35] "AR'da görüntüle" (GLB/USDZ + model-viewer, statik anlık görüntü) — M
+
+## v0.5 — Diferansiyel geometri (~5–7 hafta)
+
+- [ ] [36] Yüzeyi K, H, κ₁, κ₂'ye göre renklendir (açık, parametrik ve Goldman formülleriyle örtük) — M ([6] üzerine)
+- [ ] [37] Nokta okuma paneli (E, F, G, L, M, N, K, H, κ₁, κ₂), asal yön glifleri, umbilikler, Dupin indikatrisi, Euler normal kesit kadranı — M
+- [ ] [38] Bağlı Gauss haritası küresi — M
+- [ ] [39] Eğri ekstraları: evolüt, tantriks, eğrilik tarağı, salınım küresi, Darboux vektörü — M
+- [ ] [40] Jeodezik atışı (u,v'de RK4/RK45, hız sapması göstergesi), jeodezik çemberler, Clairaut okuması — M–L
+- [ ] [41] Hazır yüzeyler: katenoid, helikoid, Enneper, Scherk, psödoküre…; katenoid ↔ helikoid bükme slider'ı — S–M
+- [ ] [42] Yerleşik sayısal öz-denetimler (minimal yüzeyde H≈0, kürede ∫∫K dA = 4π, torusta 0) — S
+- [ ] [43] Temel (Calc III) ↔ İleri katmanlama — S
+
+## v0.6 — Robotik kinematik (Tier 1 ~3–5 hafta, Tier 2 ~3–4 hafta)
+
+- [ ] [44] Çerçeve üçlüsü + 4×4 girişi; slerp ile çerçeve animasyonu — S
+- [ ] [45] DH tablo editörü, satır başına standart/modifiye (Craig) geçişi, dönüştürücü ve T0n eşitlik denetimi — M
+- [ ] [46] Adım adım DH animasyonu (θ → d → a → α, hayalet çerçeveler; tablo ↔ 3D vurgulama) — M
+- [ ] [47] İleri kinematik: eklem slider'ları (limitler, döner/prizmatik), canlı T0n, uç efektör izi — S–M
+- [ ] [48] Dönme gösterimleri paneli (matris, ZYX/ZYZ Euler, eksen-açı, kuaterniyon; iki yönlü) + gimbal kilidi demosu — M
+- [ ] [49] Hazır robotlar (2R/3R, SCARA, Stanford, Puma 560 std+MDH, UR5, Panda, iiwa); düzlemsel analitik IK ve hayalet çözümler — M
+- [ ] [50] Jacobian sütunları ok olarak; uyarlamalı sönümlü en küçük kareler (DLS) ile sürüklemeli IK — M
+- [ ] [51] Manipülabilite ve kuvvet elipsoitleri (ml-matrix SVD; hangi formül kullanıldığı etikette), koşul sayısı, tekillik oku — M
+- [ ] [52] Monte Carlo çalışma alanı nokta bulutu (manipülabiliteye göre renk) — M
+- [ ] [53] Kübik / kuintik / trapez yörüngeler; q, q̇, q̈ grafikleri — M
+- [ ] [54] URL'de DH tablosu + konvansiyon + q + kamera; "tahmin et, sonra göster" alıştırmaları — S–M (URL paylaşımı mevcut)
+
+## İleride
+
+- [ ] Örtük yüzeyler için aralık aritmetiğiyle octree / seyrek ince ızgara (etkin 256³) — M–L
+- [ ] Açık yüzeyleri GLSL'e derle, slider'lar uniform (sürüklemede sıfır CPU) — M; önce benchmark
+- [ ] Açık/parametrik yüzeylerde quadtree uyarlamalı ağ, süreksizlik kırma — M
+- [ ] Yüzey/dilim LIC, GPU parçacık adveksiyonu — M (her biri)
+- [ ] Helmholtz ayrışımı — M–L
+- [ ] Faraday/Lenz: hareketli mıknatıs, Φ_B(t) ve EMF grafiği — M
+- [ ] İleri DG: eğrilik çizgileri, asimptotik eğriler, iki nokta arası jeodezik, paralel taşıma/holonomi, κ(s)/τ(s)'den eğri kurma — M–L
+- [ ] Ağ üzerinde jeodezik (heat method) — L
+- [ ] Robotik Tier 3: vida ekseni, PoE kurucu, uzay/gövde Jacobian ve adjoint, URDF içe aktarma (urdf-loader), Kartezyen yörünge, yerçekimi torku — L
+- [ ] CortexJS Compute Engine (sürüm sabit, worker'da tembel yükleme, kendi AST arayüzü arkasında); isteğe bağlı Pyodide "Gelişmiş CAS" — M + bakım
+- [ ] SVG vektör dışa aktarımı (gizli çizgi kaldırma) — M
+- [ ] WebGPU compute marching cubes — M–L
+- [ ] Doğal dil → düzenlenebilir ifade (isteğe bağlı, önizlemeli, cevap değil ipucu veren) — M+
+- [ ] Sınıf odaları (gerçek zamanlı işbirliği), tam WebXR, LMS entegrasyonu — L (arka uç gerekir)
