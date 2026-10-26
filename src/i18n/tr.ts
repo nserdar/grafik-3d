@@ -1,7 +1,7 @@
 import type { EntryKind } from '../core/classify.ts';
-import type { Issue, IssueCode } from '../core/issues.ts';
+import type { IssueCode } from '../core/issues.ts';
 
-/** Arayüz metinleri. 12. adımda İngilizcesi eklenecek; tüm metinler buradan gelir. */
+/** Türkçe arayüz metinleri; tüm diller bu yapıya uyar (bkz. Messages). */
 export const tr = {
   appName: 'Grafik 3D',
   addObject: 'Nesne ekle',
@@ -18,6 +18,12 @@ export const tr = {
   computeFailed: 'Çizilemedi',
   notDrawnYet: 'Henüz çizilmiyor',
   invalidRange: 'Geçersiz aralık',
+
+  language: {
+    /** Düğmede gösterilen, geçilecek dilin kısaltması. */
+    other: 'EN',
+    switch: 'Switch to English',
+  },
 
   share: {
     button: 'Bağlantıyı kopyala',
@@ -81,6 +87,4 @@ export const tr = {
   } satisfies Record<IssueCode, (detail?: string) => string>,
 };
 
-export function issueMessage(issue: Issue): string {
-  return tr.issues[issue.code](issue.detail);
-}
+export type Messages = typeof tr;

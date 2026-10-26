@@ -1,5 +1,7 @@
+import { MathfieldElement } from 'mathlive';
 import { useEffect, useState } from 'react';
 import { displayScale } from '../core/bounds.ts';
+import { useLang } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { useObjects } from '../state/objects.ts';
 import { startUrlSync, takePendingCamera } from '../state/sceneUrl.ts';
@@ -12,6 +14,14 @@ import { Viewport } from './Viewport.tsx';
 
 export function App() {
   const [view, setView] = useState<SceneView | null>(null);
+  const lang = useLang((s) => s.lang);
+
+  // Ekran okuyucular ve MathLive doğru dili kullansın.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    // MathLive'ın kendi metinleri (sanal klavye ipuçları vb.)
+    MathfieldElement.locale = lang;
+  }, [lang]);
 
   // Liste → sahne. React'in yeniden çizimine bağlı değil: store'a doğrudan abone olur.
   useEffect(() => {

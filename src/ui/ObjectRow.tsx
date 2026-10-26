@@ -3,7 +3,7 @@ import { classify, type Entry } from '../core/classify.ts';
 import type { Params } from '../core/compile.ts';
 import { formatNumber } from '../core/format.ts';
 import type { Issue } from '../core/issues.ts';
-import { issueMessage, tr } from '../i18n/tr.ts';
+import { issueMessage, useT, type Messages } from '../i18n/index.ts';
 import { analyze, evaluateConstant, resolveObjects, tRangeOf } from '../state/analyze.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { MathField } from './MathField.tsx';
@@ -13,6 +13,7 @@ const GREEK =
   /^(alpha|beta|gamma|delta|epsilon|zeta|theta|iota|kappa|lambda|mu|rho|sigma|tau|upsilon|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Sigma|Phi|Psi|Omega)/;
 
 export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
+  const t = useT();
   const update = useObjects((s) => s.update);
   const add = useObjects((s) => s.add);
   const remove = useObjects((s) => s.remove);
@@ -25,7 +26,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
 
   const { entry } = analyze(obj.latex);
   const issue = entry.kind === 'error' ? entry.issue : issues[obj.id];
-  const status = statusOf(obj, entry, issue, values, failed);
+  const status = statusOf(t, obj, entry, issue, values, failed);
   const slider = sliderOf(obj, entry, values);
   const suggestions = issue?.code === 'undefined-symbol' ? sliderSuggestions(issue) : [];
 
@@ -40,16 +41,16 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
               className="swatch"
               style={{ '--swatch': obj.color } as React.CSSProperties}
               aria-pressed={obj.visible}
-              aria-label={obj.visible ? tr.hideObject : tr.showObject}
-              title={obj.visible ? tr.hideObject : tr.showObject}
+              aria-label={obj.visible ? t.hideObject : t.showObject}
+              title={obj.visible ? t.hideObject : t.showObject}
               onClick={() => update(obj.id, { visible: !obj.visible })}
             />
             <input
               type="color"
               className="color-input"
               value={obj.color}
-              aria-label={tr.changeColor}
-              title={tr.changeColor}
+              aria-label={t.changeColor}
+              title={t.changeColor}
               onChange={(e) => update(obj.id, { color: e.target.value })}
             />
           </>
@@ -60,7 +61,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         <MathField
           className="obj-field"
           value={obj.latex}
-          label={`${tr.equation} ${index + 1}`}
+          label={`${t.equation} ${index + 1}`}
           onChange={(latex) => update(obj.id, { latex })}
           onEnter={() => add(obj.id)}
           onDeleteEmpty={() => remove(obj.id)}
@@ -73,21 +74,21 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             <MathField
               className="range-field"
               value={obj.slider[0]}
-              label={tr.sliderMin}
+              label={t.sliderMin}
               onChange={(v) => update(obj.id, { slider: [v, obj.slider[1]] })}
             />
             <Slider
               value={slider.value}
               min={slider.min}
               max={slider.max}
-              label={tr.sliderValue(slider.name)}
+              label={t.sliderValue(slider.name)}
               onChange={(_, text) => update(obj.id, { latex: `${slider.nameLatex}=${text}` })}
               onDragChange={setInteracting}
             />
             <MathField
               className="range-field"
               value={obj.slider[1]}
-              label={tr.sliderMax}
+              label={t.sliderMax}
               onChange={(v) => update(obj.id, { slider: [obj.slider[0], v] })}
             />
           </div>
@@ -98,14 +99,14 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             <MathField
               className="range-field"
               value={obj.tRange[0]}
-              label={`${tr.tRange} (min)`}
+              label={`${t.tRange} (min)`}
               onChange={(v) => update(obj.id, { tRange: [v, obj.tRange[1]] })}
             />
             <span className="t-sep">≤ t ≤</span>
             <MathField
               className="range-field"
               value={obj.tRange[1]}
-              label={`${tr.tRange} (max)`}
+              label={`${t.tRange} (max)`}
               onChange={(v) => update(obj.id, { tRange: [obj.tRange[0], v] })}
             />
           </div>
@@ -126,7 +127,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
                 className="suggestion"
                 onClick={() => add(obj.id, `${nameToLatex(name)}=1`, false)}
               >
-                + {tr.addSlider(name)}
+                + {t.addSlider(name)}
               </button>
             ))}
           </div>
@@ -136,8 +137,8 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
       <button
         type="button"
         className="obj-delete"
-        aria-label={tr.deleteObject}
-        title={tr.deleteObject}
+        aria-label={t.deleteObject}
+        title={t.deleteObject}
         onClick={() => remove(obj.id)}
       >
         ×
@@ -147,26 +148,27 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
 }
 
 function statusOf(
+  t: Messages,
   obj: PlotObject,
   entry: Entry,
   issue: Issue | undefined,
   values: Params,
   failed: boolean,
 ): { text: string; error: boolean } {
-  if (issue) return { text: issueMessage(issue), error: true };
+  if (issue) return { text: issueMessage(issue, t), error: true };
   if (entry.kind === 'empty') return { text: '', error: false };
-  if (failed) return { text: tr.computeFailed, error: true };
+  if (failed) return { text: t.computeFailed, error: true };
   if (entry.kind === 'parameter') {
     // Kaydırıcısı olan sabit parametrede değer zaten görünüyor; türetilmişte değeri göster.
     if (entry.deps.length === 0) return { text: '', error: false };
     return { text: `= ${formatNumber(values[entry.name]!, 6)}`, error: false };
   }
   if (entry.kind === 'curve' && !tRangeOf(obj, values)) {
-    return { text: tr.invalidRange, error: true };
+    return { text: t.invalidRange, error: true };
   }
   const drawn = ['explicit', 'implicit', 'curve'].includes(entry.kind);
-  const label = tr.kinds[entry.kind];
-  return { text: drawn ? label : `${label} · ${tr.notDrawnYet}`, error: false };
+  const label = t.kinds[entry.kind];
+  return { text: drawn ? label : `${label} · ${t.notDrawnYet}`, error: false };
 }
 
 /** Yalnızca sayı olan parametre (a = 1.5, a = -2) kaydırıcı alır. */

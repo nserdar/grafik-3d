@@ -1,0 +1,86 @@
+import type { Messages } from './tr.ts';
+
+/** English UI strings. */
+export const en: Messages = {
+  appName: 'Grafik 3D',
+  addObject: 'Add object',
+  deleteObject: 'Delete',
+  showObject: 'Show',
+  hideObject: 'Hide',
+  changeColor: 'Change color',
+  equation: 'Equation',
+  tRange: 't range',
+  addSlider: (name) => `Add slider for ${name}`,
+  sliderMin: 'Slider minimum',
+  sliderMax: 'Slider maximum',
+  sliderValue: (name) => `Value of ${name}`,
+  computeFailed: 'Could not be drawn',
+  notDrawnYet: 'Not drawn yet',
+  invalidRange: 'Invalid range',
+
+  language: {
+    other: 'TR',
+    switch: 'Türkçeye geç',
+  },
+
+  share: {
+    button: 'Copy link',
+    copied: 'Link copied',
+    manual: 'Copy the link:',
+    close: 'Close',
+  },
+
+  bounds: {
+    title: 'View range',
+    min: (axis) => `${axis} minimum`,
+    max: (axis) => `${axis} maximum`,
+    equalScale: 'Equal scale (1:1)',
+    reset: 'Reset to default',
+  },
+
+  views: {
+    toolbar: 'Views',
+    home: 'Home view',
+    top: 'Top',
+    topTitle: 'From above (xy plane)',
+    front: 'Front',
+    frontTitle: 'From the front (yz plane)',
+    side: 'Side',
+    sideTitle: 'From the side (xz plane)',
+    iso: 'Iso',
+    isoTitle: 'Isometric',
+  },
+
+  kinds: {
+    empty: '',
+    error: '',
+    explicit: 'Surface',
+    implicit: 'Implicit surface',
+    surface: 'Parametric surface',
+    curve: 'Parametric curve',
+    field: 'Vector field',
+    point: 'Point',
+    vector: 'Vector',
+    parameter: 'Parameter',
+  },
+
+  issues: {
+    syntax: () => 'Incomplete or invalid expression',
+    unsupported: (d) => `Not supported${d ? `: ${d}` : ''}`,
+    'unknown-function': (d) => `Unknown function: ${d}`,
+    arity: (d) => `Wrong number of arguments for ${d}`,
+    'multiple-equals': () => 'More than one "="',
+    'tuple-size': (d) => `Three components needed (got ${d})`,
+    'mixed-variables': (d) => `Mixed variables: ${d?.replaceAll(',', ', ')}`,
+    'unexpected-variable': (d) => `${d} cannot be used here`,
+    'reserved-name': (d) => `"${d}" is a reserved name; choose another`,
+    'needs-equation': () => 'An "=" is needed when x, y and z are all used',
+    'not-an-object': () => 'Nothing to draw: use x, y, z, t or u, v',
+    'named-expression': (d) => `Write z = … instead of ${d} = …`,
+    'invalid-equation': () => 'Neither side of an equation can be a tuple or vector',
+    'undefined-symbol': (d) => `Undefined: ${d?.replaceAll(',', ', ')}`,
+    cycle: (d) => `${d} depends on itself`,
+    'duplicate-name': (d) => `${d} is defined more than once`,
+    'invalid-value': (d) => `${d} is not a number`,
+  },
+};

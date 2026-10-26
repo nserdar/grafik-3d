@@ -235,6 +235,12 @@ body {
   gap: 6px;
 }
 
+.add-button.lang-button {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
 .share {
   position: relative;
 }

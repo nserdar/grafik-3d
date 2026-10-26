@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { tr } from '../i18n/tr.ts';
+import { useT } from '../i18n/index.ts';
 import { axisValid, useSettings } from '../state/settings.ts';
 
 const AXES = ['x', 'y', 'z'] as const;
 
 /** Görüntü kutusu sınırları ve eksen ölçeği. Dışarı tıklayınca ya da Esc ile kapanır. */
 export function BoundsPanel({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const boundsText = useSettings((s) => s.boundsText);
   const equalScale = useSettings((s) => s.equalScale);
   const setBoundText = useSettings((s) => s.setBoundText);
@@ -30,8 +31,8 @@ export function BoundsPanel({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   return (
-    <div className="bounds-panel" ref={ref} role="dialog" aria-label={tr.bounds.title}>
-      <div className="bounds-title">{tr.bounds.title}</div>
+    <div className="bounds-panel" ref={ref} role="dialog" aria-label={t.bounds.title}>
+      <div className="bounds-title">{t.bounds.title}</div>
       {AXES.map((axis) => {
         const valid = axisValid(boundsText[axis]);
         return (
@@ -41,7 +42,7 @@ export function BoundsPanel({ onClose }: { onClose: () => void }) {
               value={boundsText[axis][0]}
               inputMode="decimal"
               spellCheck={false}
-              aria-label={tr.bounds.min(axis)}
+              aria-label={t.bounds.min(axis)}
               onChange={(e) => setBoundText(axis, 0, e.target.value)}
             />
             <span className="bounds-axis">≤ {axis} ≤</span>
@@ -50,7 +51,7 @@ export function BoundsPanel({ onClose }: { onClose: () => void }) {
               value={boundsText[axis][1]}
               inputMode="decimal"
               spellCheck={false}
-              aria-label={tr.bounds.max(axis)}
+              aria-label={t.bounds.max(axis)}
               onChange={(e) => setBoundText(axis, 1, e.target.value)}
             />
           </div>
@@ -62,10 +63,10 @@ export function BoundsPanel({ onClose }: { onClose: () => void }) {
           checked={equalScale}
           onChange={(e) => setEqualScale(e.target.checked)}
         />
-        {tr.bounds.equalScale}
+        {t.bounds.equalScale}
       </label>
       <button type="button" className="bounds-reset" onClick={resetBounds}>
-        {tr.bounds.reset}
+        {t.bounds.reset}
       </button>
     </div>
   );

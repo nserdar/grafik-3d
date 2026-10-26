@@ -1,29 +1,31 @@
 import { useCallback, useState } from 'react';
-import { tr } from '../i18n/tr.ts';
+import { useT } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import type { ViewPreset } from '../scene/views.ts';
 import { BoundsPanel } from './BoundsPanel.tsx';
 
-const PRESETS: { preset: Exclude<ViewPreset, 'home'>; label: string; title: string }[] = [
-  { preset: 'top', label: tr.views.top, title: tr.views.topTitle },
-  { preset: 'front', label: tr.views.front, title: tr.views.frontTitle },
-  { preset: 'side', label: tr.views.side, title: tr.views.sideTitle },
-  { preset: 'iso', label: tr.views.iso, title: tr.views.isoTitle },
-];
+const PRESETS = ['top', 'front', 'side', 'iso'] as const satisfies readonly ViewPreset[];
 
 /** Sahnenin köşesindeki görünüm düğmeleri ve görüntü aralığı ayarı. */
 export function ViewToolbar({ view }: { view: SceneView }) {
+  const t = useT();
+  const labels = {
+    top: [t.views.top, t.views.topTitle],
+    front: [t.views.front, t.views.frontTitle],
+    side: [t.views.side, t.views.sideTitle],
+    iso: [t.views.iso, t.views.isoTitle],
+  } as const;
   const [boundsOpen, setBoundsOpen] = useState(false);
   const closeBounds = useCallback(() => setBoundsOpen(false), []);
 
   return (
-    <div className="view-toolbar" role="toolbar" aria-label={tr.views.toolbar}>
+    <div className="view-toolbar" role="toolbar" aria-label={t.views.toolbar}>
       <button
         type="button"
         className="view-button view-home"
         onClick={() => view.setView('home')}
-        aria-label={tr.views.home}
-        title={tr.views.home}
+        aria-label={t.views.home}
+        title={t.views.home}
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path
@@ -36,15 +38,15 @@ export function ViewToolbar({ view }: { view: SceneView }) {
           />
         </svg>
       </button>
-      {PRESETS.map(({ preset, label, title }) => (
+      {PRESETS.map((preset) => (
         <button
           key={preset}
           type="button"
           className="view-button"
           onClick={() => view.setView(preset)}
-          title={title}
+          title={labels[preset][1]}
         >
-          {label}
+          {labels[preset][0]}
         </button>
       ))}
       <span className="toolbar-sep" aria-hidden="true" />
@@ -52,8 +54,8 @@ export function ViewToolbar({ view }: { view: SceneView }) {
         type="button"
         className="view-button bounds-toggle"
         aria-expanded={boundsOpen}
-        aria-label={tr.bounds.title}
-        title={tr.bounds.title}
+        aria-label={t.bounds.title}
+        title={t.bounds.title}
         onClick={() => setBoundsOpen((o) => !o)}
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">

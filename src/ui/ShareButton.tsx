@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { tr } from '../i18n/tr.ts';
+import { useT } from '../i18n/index.ts';
 import { flushUrl } from '../state/sceneUrl.ts';
 
 type Status = 'idle' | 'copied' | 'manual';
@@ -9,6 +9,7 @@ type Status = 'idle' | 'copied' | 'manual';
  * alanda gösterir; kullanıcı kendisi kopyalar.
  */
 export function ShareButton() {
+  const t = useT();
   const [status, setStatus] = useState<Status>('idle');
   const [url, setUrl] = useState('');
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -41,8 +42,8 @@ export function ShareButton() {
         type="button"
         className="add-button share-button"
         onClick={share}
-        aria-label={tr.share.button}
-        title={tr.share.button}
+        aria-label={t.share.button}
+        title={t.share.button}
       >
         <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
           <path
@@ -56,15 +57,15 @@ export function ShareButton() {
       </button>
       {status === 'copied' && (
         <div className="share-toast" role="status">
-          {tr.share.copied}
+          {t.share.copied}
         </div>
       )}
       {status === 'manual' && (
-        <div className="share-toast share-manual" role="dialog" aria-label={tr.share.manual}>
-          <span>{tr.share.manual}</span>
+        <div className="share-toast share-manual" role="dialog" aria-label={t.share.manual}>
+          <span>{t.share.manual}</span>
           <input ref={fieldRef} readOnly value={url} onFocus={(e) => e.target.select()} />
           <button type="button" onClick={() => setStatus('idle')}>
-            {tr.share.close}
+            {t.share.close}
           </button>
         </div>
       )}
