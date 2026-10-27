@@ -1,6 +1,7 @@
 import { expose, transfer } from 'comlink';
 import { runJob, type MeshJob } from '../geometry/jobs.ts';
 import type { MeshData } from '../geometry/mesh.ts';
+import { runIntegral, type IntegralJob, type IntegralResult } from '../geometry/integralJob.ts';
 
 export interface MeshResult {
   mesh: MeshData;
@@ -15,6 +16,11 @@ const api = {
     const ms = performance.now() - t0;
     // Diziler kopyalanmadan ana thread'e devredilir.
     return transfer({ mesh, ms }, buffersOf(mesh) as Transferable[]);
+  },
+
+  /** Çizgi/yüzey/hacim integralleri (Stokes ve diverjans doğrulaması). */
+  integrate(job: IntegralJob): IntegralResult {
+    return runIntegral(job);
   },
 };
 

@@ -24,7 +24,9 @@ export type IssueCode =
   | 'invalid-condition' // koşul yerinde karşılaştırma yok ya da değer yerinde karşılaştırma var
   | 'misplaced-restriction' // {koşul} kısıtı satırın sonunda değil
   | 'not-a-field' // div/curl argümanı vektör alanı değil; detail = ad
-  | 'vector-in-scalar'; // grad/curl sonucu (vektör) skaler yerde kullanılmış
+  | 'vector-in-scalar' // grad/curl sonucu (vektör) skaler yerde kullanılmış
+  | 'integral-argument' // integral argümanı bir ad değil; detail = argüman
+  | 'integral-target'; // ad var ama türü yanlış (eğri yerine yüzey gibi); detail = "op:ad"
 
 /**
  * Sorunların kullanıcıya gösterilen sınıfı: mesajın başında küçük bir etiket olarak durur,
@@ -59,6 +61,8 @@ export const ISSUE_CATEGORY: Readonly<Record<IssueCode, IssueCategory>> = {
   'invalid-point': 'type',
   'not-a-field': 'type',
   'vector-in-scalar': 'type',
+  'integral-argument': 'type',
+  'integral-target': 'type',
   cycle: 'cycle',
   'invalid-value': 'value',
   unsupported: 'unsupported',

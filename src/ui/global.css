@@ -674,6 +674,46 @@ math-field::part(menu-toggle) {
   border-radius: 2px;
 }
 
+.integral-panel {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.integral-pending {
+  opacity: 0.6;
+}
+
+.integral-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.integral-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.integral-verdict {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.integral-ok {
+  color: #009e73;
+}
+
+.integral-mismatch {
+  color: var(--error);
+}
+
+.integral-note {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .obj-symbolic {
   margin-top: 2px;
   overflow-x: auto;

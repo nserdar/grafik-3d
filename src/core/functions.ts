@@ -168,6 +168,7 @@ function expandEntry(entry: Entry, f: (n: MathNode) => MathNode): Entry {
   switch (entry.kind) {
     case 'empty':
     case 'error':
+    case 'integral':
       return entry;
     case 'explicit':
     case 'implicit':

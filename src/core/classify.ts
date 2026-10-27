@@ -36,7 +36,15 @@ export type Entry =
   | { kind: 'segment'; name?: string; from: PointRef; to: PointRef; deps: string[] }
   | { kind: 'parameter'; name: string; expr: MathNode; deps: string[] }
   /** f(x, y) = expr. args: yerel değişkenler; deps: gövdenin kullandığı parametreler. */
-  | { kind: 'function'; name: string; args: string[]; expr: MathNode; deps: string[] };
+  | { kind: 'function'; name: string; args: string[]; expr: MathNode; deps: string[] }
+  /**
+   * lineint(F, C), flux(F, S), stokes(F, S), gauss(F, S): adlı alan ve adlı eğri/yüzey
+   * üzerinde integral. Adlar sınıflandırmada değil, liste düzeyinde çözülür.
+   */
+  | { kind: 'integral'; name?: string; op: IntegralOp; field: string; target: string };
+
+export type IntegralOp = 'lineint' | 'flux' | 'stokes' | 'gauss';
+export const INTEGRAL_OPS: readonly IntegralOp[] = ['lineint', 'flux', 'stokes', 'gauss'];
 
 export type EntryKind = Entry['kind'];
 
@@ -124,6 +132,8 @@ function classifyBody(s: string): Entry {
 function classifyBare(s: string): Entry {
   const call = classifyCall(s);
   if (call) return call;
+  const integral = classifyIntegral(s);
+  if (integral) return integral;
   const tuple = splitTuple(s);
   if (tuple) return classifyTuple(tuple);
 
@@ -140,6 +150,8 @@ function classifyBare(s: string): Entry {
 function classifyNamed(name: string, rhs: string): Entry {
   const call = classifyCall(rhs);
   if (call) return { ...call, name };
+  const integral = classifyIntegral(rhs);
+  if (integral) return { ...integral, name };
   const tuple = splitTuple(rhs);
   if (tuple) return { ...classifyTuple(tuple), name };
 
@@ -197,6 +209,20 @@ function classifyCall(s: string): CallEntry | null {
   const [from, to] = call.args.map(pointRef) as [PointRef, PointRef];
   const deps = depsOfRefs([from, to]);
   return { kind: call.name as 'segment' | 'vector', from, to, deps };
+}
+
+/** lineint(F, C) gibi integral çağrısı; iki argüman da ad olmalı. */
+function classifyIntegral(s: string): Extract<Entry, { kind: 'integral' }> | null {
+  const call = splitCall(s, [...INTEGRAL_OPS]);
+  if (!call) return null;
+  if (call.args.length !== 2) throw new ParseIssue('arity', call.name);
+  const [field, target] = call.args.map((a) => a.trim());
+  for (const a of [field!, target!]) {
+    if (!NAME_RE.test(a) || !isSingleSymbol(a) || RESERVED.has(a)) {
+      throw new ParseIssue('integral-argument', a);
+    }
+  }
+  return { kind: 'integral', op: call.name as IntegralOp, field: field!, target: target! };
 }
 
 function pointRef(arg: string): PointRef {

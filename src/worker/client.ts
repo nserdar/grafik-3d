@@ -1,4 +1,5 @@
 import { wrap, type Remote } from 'comlink';
+import type { IntegralJob, IntegralResult } from '../geometry/integralJob.ts';
 import type { MeshJob } from '../geometry/jobs.ts';
 import type { MeshResult, MeshWorkerApi } from './mesh.worker.ts';
 import { LatestScheduler } from './scheduler.ts';
@@ -12,6 +13,23 @@ export class MeshClient {
   private readonly scheduler = new LatestScheduler<MeshJob, MeshResult>((job) =>
     this.remote.build(job),
   );
+  private readonly integrals = new LatestScheduler<IntegralJob, IntegralResult>((job) =>
+    this.remote.integrate(job),
+  );
+
+  /** Integral işi: satır başına en son istek çalışır (ağ işlerinden bağımsız kuyruk). */
+  requestIntegral(
+    id: string,
+    job: IntegralJob,
+    onDone: (r: IntegralResult) => void,
+    onError?: (e: unknown) => void,
+  ) {
+    this.integrals.request(id, job, onDone, onError);
+  }
+
+  cancelIntegral(id: string) {
+    this.integrals.cancel(id);
+  }
 
   request(
     id: string,

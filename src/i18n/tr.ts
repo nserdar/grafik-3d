@@ -67,6 +67,16 @@ export const tr = {
     hint: 'Sarı merkezi ve pembe eksen ucunu sürükleyin; halka küçülünce Γ/πr² → (curl F)·n.',
   },
 
+  integral: {
+    agree: (thm: string) => `✓ ${thm} teoremi: iki taraf eşit`,
+    mismatch: (d: string) => `✗ İki taraf farklı (fark ${d})`,
+    notClosed: (s: string) =>
+      `${s} kapalı bir yüzey değil: diverjans teoremi kapalı yüzey ister (karşı örnek).`,
+    singular: (f: string) =>
+      `${f} yüzeyin içinde çok büyüyor ya da tanımsız: teorem alanın bölgenin her yerinde türevli olmasını ister (tekil nokta karşı örneği).`,
+    undefinedValue: 'Integrand bir yerde tanımsız; aralıkları ya da alanı denetleyin.',
+  },
+
   examples: {
     button: 'Örnekler',
     hint: 'Seçilen örnek listenin yerini alır; geri al ile dönebilirsiniz.',
@@ -172,6 +182,7 @@ export const tr = {
     segment: 'Doğru parçası',
     parameter: 'Parametre',
     function: 'Fonksiyon',
+    integral: 'İntegral',
   } satisfies Record<EntryKind, string>,
 
   /** Hata etiketleri (mesajın başında). */
@@ -213,6 +224,20 @@ export const tr = {
     'not-a-field': (d) => `${d ?? 'Argüman'} bir vektör alanı değil: F = (P, Q, R) gibi tanımlayın`,
     'vector-in-scalar': () =>
       'grad ve curl vektör verir; F = grad(f) gibi ayrı bir satırda tanımlayın',
+    'integral-argument': (d) =>
+      `"${d}" bir ad değil: lineint(F, C) gibi adlı alan ve eğri/yüzey yazın`,
+    'integral-target': (d) => {
+      // detail = "tür:ad" (ör. "lineint:C"); iki nokta yoksa tamamı ad
+      const text = d ?? '';
+      const colon = text.indexOf(':');
+      const op = colon < 0 ? '' : text.slice(0, colon);
+      const name = colon < 0 ? text : text.slice(colon + 1);
+      if (op === 'broken') return `${name} satırında bir sorun var; önce onu düzeltin`;
+      if (op === 'field') return `${name} bir vektör alanı değil: F = (P, Q, R) gibi tanımlayın`;
+      return op === 'lineint'
+        ? `${name} bir eğri değil: C(t) = (…) gibi tanımlayın`
+        : `${name} bir parametrik yüzey değil: S(u, v) = (…) gibi tanımlayın`;
+    },
     'invalid-point': (d) => `"${d}" bir nokta değil: (x, y, z) ya da bir nokta adı yazın`,
   } satisfies Record<IssueCode, (detail?: string) => string>,
 };

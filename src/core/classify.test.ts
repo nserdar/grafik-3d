@@ -15,6 +15,8 @@ function summary(e: Entry) {
       return { kind: e.kind, deps: e.deps };
     case 'parameter':
       return { kind: e.kind, name: e.name, deps: e.deps };
+    case 'integral':
+      return { kind: e.kind, name: e.name, deps: [e.field, e.target] };
     default:
       return { kind: e.kind, ...(e.name ? { name: e.name } : {}), deps: e.deps };
   }

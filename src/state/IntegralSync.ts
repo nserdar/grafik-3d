@@ -1,0 +1,127 @@
+import type { Bounds } from '../core/bounds.ts';
+import type { Entry } from '../core/classify.ts';
+import { toSource, type CompiledSource } from '../core/compile.ts';
+import { toDualSource, type DualSource } from '../core/dual.ts';
+import { pickParams } from '../core/params.ts';
+import type { Vec3 as Triple } from '../core/classify.ts';
+import type { IntegralJob } from '../geometry/integralJob.ts';
+import type { MeshClient } from '../worker/client.ts';
+import { rangeOf, resolveObjects, type ObjectsResolution } from './analyze.ts';
+import { useObjects, type PlotObject } from './objects.ts';
+
+const XYZ = ['x', 'y', 'z'] as const;
+
+/** Integral satırının worker işi; başvurular ya da aralıklar geçersizse null. */
+export function integralJob(
+  obj: PlotObject,
+  objects: readonly PlotObject[],
+  resolution: ObjectsResolution,
+  bounds: Bounds,
+): IntegralJob | null {
+  const refs = resolution.integrals[obj.id];
+  if (!refs || resolution.issues[obj.id]) return null;
+  // Alan satırı; sabit alan (adlı nokta) da olabilir.
+  const field = resolution.entries[refs.fieldId] as
+    Extract<Entry, { kind: 'field' | 'point' }> | undefined;
+  const target = resolution.entries[refs.targetId] as
+    Extract<Entry, { kind: 'curve' | 'surface' }> | undefined;
+  const targetObj = objects.find((o) => o.id === refs.targetId);
+  if (!field || !target || !targetObj) return null;
+  const { values } = resolution;
+  const deps = [...field.deps, ...target.deps];
+  if (deps.some((d) => !(d in values))) return null;
+
+  const vars = target.kind === 'curve' ? (['t'] as const) : (['u', 'v'] as const);
+  const job: IntegralJob = {
+    op: refs.op,
+    field: field.comps.map((c) => toSource(c, XYZ)) as Triple<CompiledSource>,
+    target: target.comps.map((c) => toDualSource(c, vars, vars, 1)) as Triple<DualSource>,
+    params: pickParams(values, deps),
+    tolerance: 1e-6 * Math.max(...XYZ.map((a) => bounds[a][1] - bounds[a][0])),
+  };
+  if (refs.op === 'stokes' || refs.op === 'gauss') {
+    job.jacobian = field.comps.map((c) => toDualSource(c, XYZ, XYZ, 1)) as Triple<DualSource>;
+  }
+  if (target.kind === 'curve') {
+    const t = rangeOf(targetObj.tRange, values);
+    if (!t) return null;
+    job.t = t;
+  } else {
+    const u = rangeOf(targetObj.uRange, values);
+    const v = rangeOf(targetObj.vRange, values);
+    if (!u || !v) return null;
+    job.u = u;
+    job.v = v;
+  }
+  return job;
+}
+
+/**
+ * Integral satırlarını worker'da hesaplatır, sonuçları satırın çizim durumuna yazar.
+ * Aynı iş tekrar hesaplanmaz; satır silinince ya da iş geçersizleşince sonuç kalkar.
+ */
+export class IntegralSync {
+  private readonly keys = new Map<string, string>();
+  private readonly unsubscribe: () => void;
+
+  constructor(
+    private readonly client: MeshClient,
+    private readonly getBounds: () => Bounds,
+  ) {
+    this.unsubscribe = useObjects.subscribe((s, prev) => {
+      if (s.objects !== prev.objects) this.sync();
+    });
+    this.sync();
+  }
+
+  dispose() {
+    this.unsubscribe();
+    for (const id of this.keys.keys()) this.client.cancelIntegral(id);
+  }
+
+  sync() {
+    const { objects, setDrawState } = useObjects.getState();
+    const resolution = resolveObjects(objects);
+    const bounds = this.getBounds();
+    const seen = new Set<string>();
+    for (const obj of objects) {
+      if (!(obj.id in resolution.integrals) && !this.keys.has(obj.id)) continue;
+      const job = integralJob(obj, objects, resolution, bounds);
+      if (!job) {
+        if (this.keys.has(obj.id)) {
+          this.client.cancelIntegral(obj.id);
+          this.keys.delete(obj.id);
+          setDrawState(obj.id, null);
+        }
+        continue;
+      }
+      seen.add(obj.id);
+      const key = JSON.stringify(job);
+      if (this.keys.get(obj.id) === key) continue;
+      this.keys.set(obj.id, key);
+      const prevState = useObjects.getState().drawState[obj.id];
+      setDrawState(obj.id, {
+        ...(prevState?.integral ? { integral: prevState.integral } : {}),
+        pending: true,
+      });
+      this.client.requestIntegral(
+        obj.id,
+        job,
+        (integral) => {
+          if (this.keys.get(obj.id) !== key) return;
+          useObjects.getState().setDrawState(obj.id, { integral });
+        },
+        () => {
+          if (this.keys.get(obj.id) === key)
+            useObjects.getState().setDrawState(obj.id, { failed: true });
+        },
+      );
+    }
+    // Silinen satırlar (çizim durumları store'dan zaten kalktı)
+    for (const id of [...this.keys.keys()]) {
+      if (seen.has(id)) continue;
+      this.client.cancelIntegral(id);
+      this.keys.delete(id);
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { DEFAULT_BOUNDS, UNIT_SCALE, type Bounds, type Scale } from '../core/bou
 import { classify, type Entry } from '../core/classify.ts';
 import { compile, type Params } from '../core/compile.ts';
 import { expandFunctions, isSurfaceFunction } from '../core/functions.ts';
+import { resolveIntegralRefs, type IntegralRefs } from '../core/integralRefs.ts';
 import { latexToText } from '../core/latex.ts';
 import { parseExpression } from '../core/normalize.ts';
 import {
@@ -41,6 +42,8 @@ export function analyze(latex: string): Analysis {
 export interface ObjectsResolution extends ParamResolution {
   /** Satır kimliği → fonksiyon çağrıları açılmış girdi. */
   entries: Readonly<Record<string, Entry>>;
+  /** Integral satırı → alan ve eğri/yüzey satırları (çözülebilenler). */
+  integrals: Readonly<Record<string, IntegralRefs>>;
 }
 
 let lastObjects: readonly PlotObject[] | null = null;
@@ -50,6 +53,7 @@ let lastResolution: ObjectsResolution = {
   issues: {},
   defined: new Set(),
   entries: {},
+  integrals: {},
 };
 
 /**
@@ -62,11 +66,14 @@ export function resolveObjects(objects: readonly PlotObject[]): ObjectsResolutio
     const expanded = expandFunctions(raw);
     const rows = objects.map((o) => ({ id: o.id, entry: expanded.entries[o.id]! }));
     const params = resolveParams(rows);
+    // Açılım hatası (döngü, argüman sayısı) parametre sorunlarından önce gelir.
+    const issues = { ...params.issues, ...expanded.issues };
+    const integrals = resolveIntegralRefs(rows, issues);
     lastResolution = {
       ...params,
-      // Açılım hatası (döngü, argüman sayısı) parametre sorunlarından önce gelir.
-      issues: { ...params.issues, ...expanded.issues },
+      issues: { ...issues, ...integrals.issues },
       entries: expanded.entries,
+      integrals: integrals.refs,
     };
     lastObjects = objects;
   }

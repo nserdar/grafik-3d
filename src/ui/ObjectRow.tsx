@@ -33,6 +33,7 @@ import { symbolicLatex, usesVectorCalculus } from '../core/symbolic.ts';
 import type { Point } from '../core/params.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { probeable } from '../state/probe.ts';
+import { IntegralPanel } from './IntegralPanel.tsx';
 import { MathField } from './MathField.tsx';
 import { Slider } from './Slider.tsx';
 
@@ -260,6 +261,14 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
 
         {symbolic && (
           <div className="obj-symbolic" dangerouslySetInnerHTML={{ __html: symbolic }} />
+        )}
+
+        {entry.kind === 'integral' && (
+          <IntegralPanel
+            entry={entry}
+            result={drawState?.integral}
+            pending={Boolean(drawState?.pending)}
+          />
         )}
 
         {status.text && (
@@ -808,7 +817,8 @@ function statusOf(
   if (issue) {
     return { text: issueMessage(issue, t), error: true, category: ISSUE_CATEGORY[issue.code] };
   }
-  if (entry.kind === 'empty') return { text: '', error: false };
+  // Integral satırının sonucu kendi panelinde gösterilir.
+  if (entry.kind === 'empty' || entry.kind === 'integral') return { text: '', error: false };
   if (failed) return { text: t.computeFailed, error: true, category: 'compute' };
   if (entry.kind === 'parameter') {
     // Kaydırıcısı olan sabit parametrede değer zaten görünüyor; türetilmişte değeri göster.
@@ -836,7 +846,7 @@ function statusOf(
 
 /** Parametreler ve çizilmeyen fonksiyonlar sahnede görünmez: renk ve göster/gizle yok. */
 function hasColor(entry: Entry): boolean {
-  if (entry.kind === 'parameter') return false;
+  if (entry.kind === 'parameter' || entry.kind === 'integral') return false;
   if (entry.kind === 'function') return isSurfaceFunction(entry);
   return true;
 }

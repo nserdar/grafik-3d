@@ -175,6 +175,46 @@ export const EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'stokes',
+    title: { tr: 'Stokes: aynı sınır, iki yüzey', en: 'Stokes: one boundary, two surfaces' },
+    scene: scene(
+      rows(
+        'F=\\left(-y,x,z\\right)',
+        [
+          'D\\left(u,v\\right)=\\left(u\\cos v,u\\sin v,0\\right)',
+          { u: ['0', '1'], v: ['0', '2\\pi'] },
+        ],
+        [
+          'H\\left(u,v\\right)=\\left(\\sin u\\cos v,\\sin u\\sin v,\\cos u\\right)',
+          { u: ['0', '\\frac{\\pi}{2}'], v: ['0', '2\\pi'] },
+        ],
+        'stokes\\left(F,D\\right)',
+        'stokes\\left(F,H\\right)',
+      ),
+      { x: ['-2', '2'], y: ['-2', '2'], z: ['-1', '2'] },
+      true,
+    ),
+  },
+  {
+    id: 'gauss-singular',
+    title: { tr: 'Gauss: tekil nokta karşı örneği', en: 'Gauss: singular point counterexample' },
+    scene: scene(
+      rows(
+        [
+          'E=\\left(\\frac{x}{\\left(x^2+y^2+z^2\\right)^{1.5}},\\frac{y}{\\left(x^2+y^2+z^2\\right)^{1.5}},\\frac{z}{\\left(x^2+y^2+z^2\\right)^{1.5}}\\right)',
+          { field: { scale: 'normalize', density: 6 } },
+        ],
+        [
+          'B\\left(u,v\\right)=\\left(\\sin u\\cos v,\\sin u\\sin v,\\cos u\\right)',
+          { u: ['0', '\\pi'], v: ['0', '2\\pi'] },
+        ],
+        'gauss\\left(E,B\\right)',
+      ),
+      { x: ['-2', '2'], y: ['-2', '2'], z: ['-2', '2'] },
+      true,
+    ),
+  },
+  {
     id: 'dipole',
     title: { tr: 'Elektrik dipol alanı', en: 'Electric dipole field' },
     scene: scene(

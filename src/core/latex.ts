@@ -14,7 +14,17 @@ const TEXT_FUNCTIONS = ['sgn', 'tg', 'ctg', 'cotg', 'cosec', 'arcsinh', 'arccosh
  * Uygulamanın çok harfli anahtar kelimeleri. MathLive harf harf yazılanı "s e g m e n t"
  * diye verir; bunlar tek kelimeye birleştirilir.
  */
-export const KEYWORDS = ['segment', 'vector', 'grad', 'div', 'curl'];
+export const KEYWORDS = [
+  'segment',
+  'vector',
+  'grad',
+  'div',
+  'curl',
+  'lineint',
+  'flux',
+  'stokes',
+  'gauss',
+];
 
 /** Üs alabilen fonksiyon adları: sin²x → (sin(x))^2 */
 const POWERABLE = [

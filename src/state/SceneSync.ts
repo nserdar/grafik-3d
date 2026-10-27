@@ -54,6 +54,8 @@ export class SceneSync {
 
     for (const obj of objects) {
       seen.add(obj.id);
+      // Integral satırları çizilmez; çizim durumlarını (sonuç) IntegralSync yönetir.
+      if (resolution.integrals[obj.id] || analyze(obj.latex).entry.kind === 'integral') continue;
       const prev = this.known.get(obj.id) ?? {
         jobKey: null,
         draft: false,

@@ -64,6 +64,16 @@ export const en: Messages = {
     hint: 'Drag the yellow center and pink axis tip; shrink the loop and Γ/πr² → (curl F)·n.',
   },
 
+  integral: {
+    agree: (thm: string) => `✓ ${thm} theorem: both sides agree`,
+    mismatch: (d: string) => `✗ The two sides differ (by ${d})`,
+    notClosed: (s: string) =>
+      `${s} is not a closed surface: the divergence theorem needs a closed surface (counterexample).`,
+    singular: (f: string) =>
+      `${f} blows up or is undefined inside the surface: the theorem needs the field to be differentiable throughout the region (singular point counterexample).`,
+    undefinedValue: 'The integrand is undefined somewhere; check the ranges or the field.',
+  },
+
   examples: {
     button: 'Examples',
     hint: 'The example replaces the list; use undo to go back.',
@@ -165,6 +175,7 @@ export const en: Messages = {
     segment: 'Segment',
     parameter: 'Parameter',
     function: 'Function',
+    integral: 'Integral',
   },
 
   issueCategories: {
@@ -205,6 +216,20 @@ export const en: Messages = {
       `${d ?? 'The argument'} is not a vector field: define it like F = (P, Q, R)`,
     'vector-in-scalar': () =>
       'grad and curl give vectors; define them on their own line, like F = grad(f)',
+    'integral-argument': (d) =>
+      `"${d}" is not a name: write a named field and curve/surface, like lineint(F, C)`,
+    'integral-target': (d) => {
+      // detail = "tür:ad" (ör. "lineint:C"); iki nokta yoksa tamamı ad
+      const text = d ?? '';
+      const colon = text.indexOf(':');
+      const op = colon < 0 ? '' : text.slice(0, colon);
+      const name = colon < 0 ? text : text.slice(colon + 1);
+      if (op === 'broken') return `The ${name} row has a problem; fix it first`;
+      if (op === 'field') return `${name} is not a vector field: define it like F = (P, Q, R)`;
+      return op === 'lineint'
+        ? `${name} is not a curve: define it like C(t) = (…)`
+        : `${name} is not a parametric surface: define it like S(u, v) = (…)`;
+    },
     'invalid-point': (d) => `"${d}" is not a point: write (x, y, z) or a point name`,
   },
 };
