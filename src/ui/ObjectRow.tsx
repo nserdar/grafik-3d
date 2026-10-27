@@ -923,6 +923,8 @@ function statusOf(
       error: false,
     };
   }
+  if (entry.kind === 'particle' && entry.mode === 'flow')
+    return { text: t.flowLabel, error: false };
   const drawn = ['explicit', 'implicit', 'surface', 'curve', 'field', 'particle'].includes(
     entry.kind,
   );

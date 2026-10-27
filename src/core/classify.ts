@@ -69,6 +69,8 @@ export type Entry =
       velocity: PointRef;
       k: MathNode;
       deps: string[];
+      /** flow(F, P): x′ = F(x) yörüngesi (yük, hız ve B yok). */
+      mode?: 'flow';
     };
 
 /** Biot–Savart teli: adlı eğri ve akım ifadesi. */
@@ -172,7 +174,7 @@ function classifyBare(s: string): Entry {
   if (charges) return charges;
   const wires = classifyWires(s);
   if (wires) return wires;
-  const particle = classifyParticle(s);
+  const particle = classifyParticle(s) ?? classifyFlow(s);
   if (particle) return particle;
   const tuple = splitTuple(s);
   if (tuple) return classifyTuple(tuple);
@@ -196,7 +198,7 @@ function classifyNamed(name: string, rhs: string): Entry {
   if (charges) return { ...charges, name };
   const wires = classifyWires(rhs);
   if (wires) return { ...wires, name };
-  const particle = classifyParticle(rhs);
+  const particle = classifyParticle(rhs) ?? classifyFlow(rhs);
   if (particle) return { ...particle, name };
   const tuple = splitTuple(rhs);
   if (tuple) return { ...classifyTuple(tuple), name };
@@ -341,6 +343,28 @@ function classifyParticle(s: string): Extract<Entry, { kind: 'particle' }> | nul
   rejectVariables(variablesIn(k), []);
   const deps = new Set([...depsOfRefs([start, velocity]), ...depsOf([k])]);
   return { kind: 'particle', e, b, start, velocity, k, deps: [...deps].sort() };
+}
+
+/** flow(F, P): F alanının P'den geçen yörüngesi, x′ = F(x); süre satırın t aralığı. */
+function classifyFlow(s: string): Extract<Entry, { kind: 'particle' }> | null {
+  const call = splitCall(s, ['flow']);
+  if (!call) return null;
+  if (call.args.length !== 2) throw new ParseIssue('arity', 'flow');
+  const name = call.args[0]!.trim();
+  if (!NAME_RE.test(name) || !isSingleSymbol(name) || RESERVED.has(name)) {
+    throw new ParseIssue('integral-argument', name);
+  }
+  const start = pointRef(call.args[1]!);
+  return {
+    kind: 'particle',
+    mode: 'flow',
+    e: name,
+    b: null,
+    start,
+    velocity: ORIGIN(),
+    k: new math.ConstantNode(1),
+    deps: depsOfRefs([start]),
+  };
 }
 
 function pointRef(arg: string): PointRef {

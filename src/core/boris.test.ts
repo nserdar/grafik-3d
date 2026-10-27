@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boris, rk4Drift } from './boris.ts';
+import { boris, flowPath, rk4Drift } from './boris.ts';
 import type { FieldEval } from './flux.ts';
 
 const uniform =
@@ -70,5 +70,24 @@ describe('Boris itici', () => {
       1000,
     );
     expect(t.steps).toBeLessThan(1000);
+  });
+});
+
+describe('akış yörüngesi', () => {
+  it('dönme alanında çember: periyot 2π sonra başa döner', () => {
+    const p = flowPath((x, y, _z, out) => out.set([-y, x, 0]), [1, 0, 0], 2 * PI, 2000);
+    const last = [...p.slice(-3)];
+    expect(last[0]).toBeCloseTo(1, 8);
+    expect(last[1]).toBeCloseTo(0, 8);
+  });
+
+  it('Lorenz: sınırlı kalır (çekici)', () => {
+    const lorenz: FieldEval = (x, y, z, out) =>
+      out.set([10 * (y - x), x * (28 - z) - y, x * y - (8 / 3) * z]);
+    const p = flowPath(lorenz, [1, 1, 1], 30, 6000);
+    let max = 0;
+    for (const v of p) max = Math.max(max, Math.abs(v));
+    expect(max).toBeLessThan(60);
+    expect(p.length).toBe(3 * 6001);
   });
 });

@@ -17,6 +17,7 @@ export const tr = {
   sliderValue: (name: string) => `${name} değeri`,
   computeFailed: 'Çizilemedi',
   notDrawnYet: 'Henüz çizilmiyor',
+  flowLabel: 'Akış yörüngesi · x′ = F(x)',
   invalidRange: 'Geçersiz aralık',
   invalidSlice: 'Dilim konumu bir sayı değil',
   length: 'uzunluk',
@@ -77,6 +78,8 @@ export const tr = {
     undefinedValue: 'Integrand bir yerde tanımsız; aralıkları ya da alanı denetleyin.',
     ampere: (i: string) => `Ampère yasası: I_iç = ∮B·dl / 4π = ${i}`,
     openLoop: (c: string) => `${c} kapalı değil: Ampère yasası kapalı halka ister.`,
+    stokesHint: (f: string, s: string) =>
+      `Stokes teoremi ${f}'nin ${s} üzerinde her yerde türevli olmasını ister: alan yüzeyin bir noktasında tanımsız ya da tekil olabilir (örneğin bir eksen boyunca).`,
     gaussLaw: (q: string) => `Gauss yasası: Q_iç = Φ / 4π = ${q}`,
     chargesNote:
       'Nokta yükleri tekil noktalardır: yük dışında ∇·E = 0, bu yüzden hacim integrali yükleri görmez; akı yalnızca içerideki yüklere bağlıdır (k = 1 birimleri).',
@@ -92,6 +95,13 @@ export const tr = {
   examples: {
     button: 'Örnekler',
     hint: 'Seçilen örnek listenin yerini alır; geri al ile dönebilirsiniz.',
+    groups: {
+      surfaces: 'Yüzeyler ve eğriler',
+      calculus: 'Vektör analizi',
+      em: 'Elektromanyetizma',
+      dynamics: 'Dinamik sistemler',
+      traps: 'Tuzak alanlar',
+    },
   },
 
   history: {

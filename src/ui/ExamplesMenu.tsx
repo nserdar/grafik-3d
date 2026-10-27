@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLang, useT } from '../i18n/index.ts';
-import { EXAMPLES } from '../state/examples.ts';
+import { EXAMPLES, type ExampleGroup } from '../state/examples.ts';
+
+const GROUPS: readonly ExampleGroup[] = ['surfaces', 'calculus', 'em', 'dynamics', 'traps'];
 import { applySharedScene } from '../state/sceneUrl.ts';
 
 /** Örnek galerisi: seçilen sahne listenin yerini alır (geri al ile dönülür). */
@@ -74,19 +76,24 @@ export function ExamplesMenu() {
           aria-label={t.examples.button}
         >
           <span className="examples-hint">{t.examples.hint}</span>
-          {EXAMPLES.map((ex, i) => (
-            <button
-              key={ex.id}
-              ref={i === 0 ? firstItem : undefined}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                applySharedScene(ex.scene);
-                setOpen(false);
-              }}
-            >
-              {ex.title[lang]}
-            </button>
+          {GROUPS.map((group) => (
+            <div key={group} role="group" aria-label={t.examples.groups[group]}>
+              <div className="examples-group">{t.examples.groups[group]}</div>
+              {EXAMPLES.filter((ex) => ex.group === group).map((ex) => (
+                <button
+                  key={ex.id}
+                  ref={ex === EXAMPLES[0] ? firstItem : undefined}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    applySharedScene(ex.scene);
+                    setOpen(false);
+                  }}
+                >
+                  {ex.title[lang]}
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       )}

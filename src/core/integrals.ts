@@ -139,12 +139,42 @@ export function boundaryCirculation(
   u: readonly [number, number],
   v: readonly [number, number],
 ): Estimate {
+  // F · dr; büzülmüş kenarda (kutup, diskin merkezi) dr = 0: alan orada tanımsız olsa da katkı 0.
+  const along = (p: Vec3, t: Vec3) => (t[0] === 0 && t[1] === 0 && t[2] === 0 ? 0 : dot(F(p), t));
   const edge = (fn: (s: number) => number, a: number, b: number) => integrate(fn, a, b);
   const parts = [
-    edge((s) => dot(F(S(s, v[0]).p), S(s, v[0]).su), u[0], u[1]),
-    edge((s) => dot(F(S(u[1], s).p), S(u[1], s).sv), v[0], v[1]),
-    edge((s) => -dot(F(S(s, v[1]).p), S(s, v[1]).su), u[0], u[1]),
-    edge((s) => -dot(F(S(u[0], s).p), S(u[0], s).sv), v[0], v[1]),
+    edge(
+      (s) => {
+        const q = S(s, v[0]);
+        return along(q.p, q.su);
+      },
+      u[0],
+      u[1],
+    ),
+    edge(
+      (s) => {
+        const q = S(u[1], s);
+        return along(q.p, q.sv);
+      },
+      v[0],
+      v[1],
+    ),
+    edge(
+      (s) => {
+        const q = S(s, v[1]);
+        return -along(q.p, q.su);
+      },
+      u[0],
+      u[1],
+    ),
+    edge(
+      (s) => {
+        const q = S(u[0], s);
+        return -along(q.p, q.sv);
+      },
+      v[0],
+      v[1],
+    ),
   ];
   return {
     value: parts.reduce((s, p) => s + p.value, 0),

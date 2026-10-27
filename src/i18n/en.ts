@@ -15,6 +15,7 @@ export const en: Messages = {
   sliderMax: 'Slider maximum',
   sliderValue: (name) => `Value of ${name}`,
   computeFailed: 'Could not be drawn',
+  flowLabel: 'Flow trajectory · x′ = F(x)',
   notDrawnYet: 'Not drawn yet',
   invalidRange: 'Invalid range',
   invalidSlice: 'Slice position is not a number',
@@ -74,6 +75,8 @@ export const en: Messages = {
     undefinedValue: 'The integrand is undefined somewhere; check the ranges or the field.',
     ampere: (i: string) => `Ampère's law: I_enc = ∮B·dl / 4π = ${i}`,
     openLoop: (c: string) => `${c} is not closed: Ampère's law needs a closed loop.`,
+    stokesHint: (f: string, s: string) =>
+      `Stokes' theorem needs ${f} to be differentiable everywhere on ${s}: the field may be undefined or singular somewhere on the surface (for example along an axis).`,
     gaussLaw: (q: string) => `Gauss's law: Q_enc = Φ / 4π = ${q}`,
     chargesNote:
       'Point charges are singular points: ∇·E = 0 away from them, so the volume integral misses them; the flux depends only on the enclosed charges (units with k = 1).',
@@ -90,6 +93,13 @@ export const en: Messages = {
   examples: {
     button: 'Examples',
     hint: 'The example replaces the list; use undo to go back.',
+    groups: {
+      surfaces: 'Surfaces and curves',
+      calculus: 'Vector calculus',
+      em: 'Electromagnetism',
+      dynamics: 'Dynamical systems',
+      traps: 'Trap fields',
+    },
   },
 
   history: {

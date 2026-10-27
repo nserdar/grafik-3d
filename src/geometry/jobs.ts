@@ -9,7 +9,7 @@ import { coulombPotential } from '../core/charges.ts';
 import { sliceMap } from './sliceMap.ts';
 import { streamlineMesh } from './streamlines.ts';
 import { arrowMesh, mergeMeshes, pointMesh, segmentMesh } from './markers.ts';
-import { boris, rk4Drift } from '../core/boris.ts';
+import { boris, flowPath, rk4Drift } from '../core/boris.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
 import { implicitSurface } from './implicit.ts';
 import { parametricSurface } from './parametric.ts';
@@ -74,6 +74,8 @@ export type MeshJob =
   | {
       /** Yüklü parçacık: Boris itici ile yörünge (dünya koordinatında tüp). */
       kind: 'particle';
+      /** flow: x′ = E(x) yörüngesi (RK4); yoksa Lorentz kuvveti (Boris). */
+      mode?: 'flow';
       e: FieldSpec | null;
       b: FieldSpec | null;
       x0: Point3;
@@ -120,7 +122,7 @@ export type FieldSpec = { comps: Vec3<CompiledSource> } | { wires: Wire[] };
 export const PARTICLE_STEPS = 4000;
 export const DRAFT_PARTICLE_STEPS = 1000;
 /** Tüpte en çok bu kadar nokta (yörünge seyreltilir). */
-const PARTICLE_TUBE_POINTS = 1500;
+const PARTICLE_TUBE_POINTS = 3000;
 
 /** Girdinin türüne göre ek seçenekler (aralıklar, eksen ölçeği). */
 export interface JobOptions {
@@ -410,8 +412,18 @@ export function runJob(job: MeshJob): MeshData {
     case 'particle': {
       const E = job.e && fieldOf(job.e, p);
       const B = job.b && fieldOf(job.b, p);
-      const traj = boris(E, B, job.x0, job.v0, job.k, job.T, job.steps);
-      const rk4 = rk4Drift(E, B, job.x0, job.v0, job.k, job.T, job.steps);
+      const flow = job.mode === 'flow' && E;
+      const traj = flow
+        ? {
+            points: flowPath(E, job.x0, job.T, job.steps),
+            steps: job.steps,
+            ke0: 0,
+            ke1: 0,
+            work: 0,
+            drift: 0,
+          }
+        : boris(E, B, job.x0, job.v0, job.k, job.T, job.steps);
+      const rk4 = flow ? 0 : rk4Drift(E, B, job.x0, job.v0, job.k, job.T, job.steps);
       const [kx, ky, kz] = job.scale;
       const world = scaleBounds(job.bounds, job.scale);
       const span = Math.max(
@@ -435,6 +447,7 @@ export function runJob(job: MeshJob): MeshData {
       const parts = [pointMesh(endPoint, span * POINT_RADIUS * 1.2)];
       if (pts.length >= 2) parts.unshift(tubeMesh([pts], span * TUBE_RADIUS * 0.8));
       const mesh: MeshData = toDataSpace(mergeMeshes(parts), job.scale);
+      if (flow) return mesh;
       mesh.particle = {
         ke0: traj.ke0,
         ke1: traj.ke1,

@@ -114,6 +114,40 @@ export function boris(
 }
 
 /**
+ * Otonom sistemin yörüngesi: x′ = F(x), RK4 sabit adım (faz uzayı: Lorenz, Van der Pol).
+ * Tanımsız değere varınca durur.
+ */
+export function flowPath(
+  F: FieldEval,
+  x0: readonly [number, number, number],
+  T: number,
+  steps: number,
+): Float64Array {
+  const dt = T / steps;
+  const out = new Float64Array(3 * (steps + 1));
+  const d = new Float64Array(3);
+  const f = (p: number[]) => {
+    d.fill(NaN);
+    F(p[0]!, p[1]!, p[2]!, d);
+    return [d[0]!, d[1]!, d[2]!];
+  };
+  let p = [...x0];
+  out.set(p, 0);
+  let n = 0;
+  for (; n < steps; n++) {
+    const a = f(p);
+    const b = f(p.map((v, i) => v + (dt / 2) * a[i]!));
+    const c = f(p.map((v, i) => v + (dt / 2) * b[i]!));
+    const e = f(p.map((v, i) => v + dt * c[i]!));
+    const q = p.map((v, i) => v + (dt / 6) * (a[i]! + 2 * b[i]! + 2 * c[i]! + e[i]!));
+    if (!q.every(Number.isFinite)) break;
+    p = q;
+    out.set(p, 3 * (n + 1));
+  }
+  return out.slice(0, 3 * (n + 1));
+}
+
+/**
  * Karşılaştırma: aynı adımla klasik RK4. Saf manyetik alanda bile kinetik enerji zamanla
  * kayar; Boris'te kaymaz. Dönen değer Boris'teki ile aynı tanımlı enerji dengesi hatası.
  */

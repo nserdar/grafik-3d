@@ -125,6 +125,9 @@ export function IntegralPanel({
               )}
         </div>
       )}
+      {ok === false && entry.op === 'stokes' && (
+        <div className="integral-note">{t.integral.stokesHint(F, S)}</div>
+      )}
       {notes.map((n) => (
         <div className="integral-note" key={n}>
           {n}

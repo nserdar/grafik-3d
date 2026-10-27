@@ -1,7 +1,12 @@
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
 import { DEFAULT_PROBE } from '../core/probe.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
-import { DEFAULT_FIELD, DEFAULT_STREAM, type FieldSettings } from '../geometry/field.ts';
+import {
+  DEFAULT_CURL,
+  DEFAULT_FIELD,
+  DEFAULT_STREAM,
+  type FieldSettings,
+} from '../geometry/field.ts';
 import { OBJECT_COLORS } from '../scene/objects.ts';
 import type { SharedObject, SharedScene } from './share.ts';
 
@@ -9,8 +14,11 @@ import type { SharedObject, SharedScene } from './share.ts';
  * Örnek galerisi: tek tıkla yüklenen hazır sahneler. Paylaşım biçimindedir (SharedScene),
  * yükleme bağlantıdan açmakla aynı yoldan geçer; geri al ile önceki sahneye dönülebilir.
  */
+export type ExampleGroup = 'surfaces' | 'calculus' | 'em' | 'dynamics' | 'traps';
+
 export interface Example {
   id: string;
+  group: ExampleGroup;
   title: { tr: string; en: string };
   scene: SharedScene;
 }
@@ -62,6 +70,7 @@ const HEIGHT: Partial<ShadingSettings> = { colorMode: 'height', contours: true }
 export const EXAMPLES: readonly Example[] = [
   {
     id: 'saddle',
+    group: 'surfaces',
     title: { tr: 'Eyer yüzeyi', en: 'Saddle' },
     scene: scene(rows(['z=\\frac{x^2-y^2}{2}', { shading: HEIGHT }]), {
       x: ['-3', '3'],
@@ -70,6 +79,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'ripple',
+    group: 'surfaces',
     title: { tr: 'Dalgalanma', en: 'Ripple' },
     scene: scene(
       rows([
@@ -81,6 +91,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'wave',
+    group: 'surfaces',
     title: { tr: 'Hareketli dalga (▶ ile oynat)', en: 'Moving wave (press ▶)' },
     scene: scene(
       rows(
@@ -91,6 +102,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'torus',
+    group: 'surfaces',
     title: { tr: 'Simit (torus)', en: 'Torus' },
     scene: scene(
       rows([
@@ -103,6 +115,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'mobius',
+    group: 'surfaces',
     title: { tr: 'Möbius şeridi', en: 'Möbius strip' },
     scene: scene(
       rows([
@@ -115,11 +128,13 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'sphere-plane',
+    group: 'surfaces',
     title: { tr: 'Küre ve düzlem', en: 'Sphere and plane' },
     scene: scene(rows('x^2+y^2+z^2=9', 'z=\\frac{x}{2}+1'), {}, true),
   },
   {
     id: 'hyperboloid',
+    group: 'surfaces',
     title: { tr: 'Tek kanatlı hiperboloit', en: 'Hyperboloid of one sheet' },
     scene: scene(rows(['x^2+y^2-z^2=1', { shading: { colorMode: 'height' } }]), {
       x: ['-3', '3'],
@@ -129,6 +144,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'helix',
+    group: 'surfaces',
     title: { tr: 'Helis', en: 'Helix' },
     scene: scene(
       rows([
@@ -141,6 +157,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'trefoil',
+    group: 'surfaces',
     title: { tr: 'Yonca düğümü', en: 'Trefoil knot' },
     scene: scene(
       rows(
@@ -152,6 +169,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'vectors',
+    group: 'surfaces',
     title: { tr: 'Noktalar ve vektörler', en: 'Points and vectors' },
     scene: scene(
       rows(
@@ -167,6 +185,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'gradient',
+    group: 'calculus',
     title: { tr: 'Gradyan alanı', en: 'Gradient field' },
     scene: scene(
       rows(
@@ -177,6 +196,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'charges',
+    group: 'em',
     title: { tr: 'Nokta yükleri (şablon)', en: 'Point charges (template)' },
     scene: scene(
       rows(
@@ -215,6 +235,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'wire',
+    group: 'em',
     title: { tr: 'Düz tel ve Ampère halkası', en: 'Straight wire and Ampère loop' },
     scene: scene(
       rows(
@@ -248,6 +269,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'loop',
+    group: 'em',
     title: { tr: 'Akım halkası', en: 'Current loop' },
     scene: scene(
       rows(
@@ -280,6 +302,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'solenoid',
+    group: 'em',
     title: { tr: 'Solenoid', en: 'Solenoid' },
     scene: scene(
       rows(
@@ -316,6 +339,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'helmholtz',
+    group: 'em',
     title: { tr: 'Helmholtz bobini', en: 'Helmholtz coil' },
     scene: scene(
       rows(
@@ -350,6 +374,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'cyclotron',
+    group: 'em',
     title: { tr: 'Siklotron hareketi (▶ T)', en: 'Cyclotron motion (▶ T)' },
     scene: scene(
       rows(
@@ -379,6 +404,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'helix-particle',
+    group: 'em',
     title: { tr: 'Manyetik alanda helis', en: 'Helix in a magnetic field' },
     scene: scene(
       rows(
@@ -406,6 +432,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'exb',
+    group: 'em',
     title: { tr: 'E × B kayması', en: 'E × B drift' },
     scene: scene(
       rows(
@@ -446,6 +473,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'stokes',
+    group: 'calculus',
     title: { tr: 'Stokes: aynı sınır, iki yüzey', en: 'Stokes: one boundary, two surfaces' },
     scene: scene(
       rows(
@@ -467,6 +495,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'gauss-singular',
+    group: 'traps',
     title: { tr: 'Gauss: tekil nokta karşı örneği', en: 'Gauss: singular point counterexample' },
     scene: scene(
       rows(
@@ -486,6 +515,7 @@ export const EXAMPLES: readonly Example[] = [
   },
   {
     id: 'dipole',
+    group: 'em',
     title: { tr: 'Elektrik dipol alanı', en: 'Electric dipole field' },
     scene: scene(
       rows(
@@ -508,6 +538,272 @@ export const EXAMPLES: readonly Example[] = [
         ],
       ),
       { x: ['-3', '3'], y: ['-3', '3'], z: ['-3', '3'] },
+    ),
+  },
+  {
+    id: 'rigid',
+    group: 'calculus',
+    title: {
+      tr: 'Rijit dönme (çark her yerde döner)',
+      en: 'Rigid rotation (wheel spins everywhere)',
+    },
+    scene: scene(
+      rows(
+        ['\\omega=1', { slider: ['-3', '3'] }],
+        [
+          'F=\\left(-\\omega y,\\omega x,0\\right)',
+          {
+            field: {
+              density: 10,
+              slice: 'z',
+              sliceAt: '0',
+              curl: { ...DEFAULT_CURL, enabled: true, center: [2, 1, 0], radius: 0.6 },
+            },
+          },
+        ],
+      ),
+      { x: ['-3', '3'], y: ['-3', '3'], z: ['-3', '3'] },
+      true,
+    ),
+  },
+  {
+    id: 'rankine',
+    group: 'calculus',
+    title: { tr: 'Rankine girdabı', en: 'Rankine vortex' },
+    scene: scene(
+      rows(
+        ['R=1', { slider: ['0.3', '2'] }],
+        [
+          'F=\\left(\\left\\{x^2+y^2<R^2:-y,-\\frac{R^2y}{x^2+y^2}\\right\\},\\left\\{x^2+y^2<R^2:x,\\frac{R^2x}{x^2+y^2}\\right\\},0\\right)',
+          {
+            field: {
+              density: 12,
+              slice: 'z',
+              sliceAt: '0',
+              map: { quantity: 'curl', axis: 'z', at: '-0.01' },
+              curl: { ...DEFAULT_CURL, enabled: true, center: [2, 0, 0], radius: 0.4 },
+            },
+          },
+        ],
+        ['L\\left(t\\right)=\\left(2\\cos t,2\\sin t,0\\right)', { color: '#cc79a7' }],
+        'lineint\\left(F,L\\right)',
+      ),
+      { x: ['-3', '3'], y: ['-3', '3'], z: ['-3', '3'] },
+      true,
+    ),
+  },
+  {
+    id: 'potential',
+    group: 'calculus',
+    title: { tr: 'Potansiyel enerji yüzeyi ve kuvvet', en: 'Potential energy surface and force' },
+    scene: scene(
+      rows(
+        [
+          'U\\left(x,y\\right)=x^4-2x^2+y^2',
+          { shading: { colorMode: 'height', contours: true, opacity: 0.85 } },
+        ],
+        [
+          'F=\\left(-4x^3+4x,-2y,0\\right)',
+          {
+            color: '#d55e00',
+            field: {
+              density: 12,
+              slice: 'z',
+              sliceAt: '-1.5',
+              scale: 'log',
+              colorByMagnitude: false,
+            },
+          },
+        ],
+      ),
+      { x: ['-2', '2'], y: ['-2', '2'], z: ['-1.5', '3'] },
+    ),
+  },
+  {
+    id: 'source-sink',
+    group: 'em',
+    title: { tr: 'Kaynak ve kuyu (diverjans probu)', en: 'Source and sink (divergence probe)' },
+    scene: scene(
+      rows([
+        'F=charges\\left(\\left(-1.5,0,0\\right),1,\\left(1.5,0,0\\right),-1\\right)',
+        {
+          field: {
+            arrows: false,
+            colorByMagnitude: false,
+            stream: { ...DEFAULT_STREAM, enabled: true, seeding: 'charges', count: 14 },
+            flux: {
+              enabled: true,
+              shape: 'sphere',
+              center: [-1.5, 0, 0],
+              size: 0.6,
+              view: 'total',
+            },
+          },
+        },
+      ]),
+      { x: ['-4', '4'], y: ['-4', '4'], z: ['-4', '4'] },
+      true,
+    ),
+  },
+  {
+    id: 'em-wave',
+    group: 'em',
+    title: { tr: 'EM düzlem dalga (▶ τ)', en: 'EM plane wave (▶ τ)' },
+    scene: scene(
+      rows(
+        ['\\tau=0', { slider: ['0', '6.28'], animation: { mode: 'loop', speed: 0.5 } }],
+        [
+          'E=\\left(\\cos\\left(z-\\tau\\right),0,0\\right)',
+          {
+            color: '#d55e00',
+            field: { density: 16, slice: 'y', sliceAt: '0', colorByMagnitude: false },
+          },
+        ],
+        [
+          'B=\\left(0,\\cos\\left(z-\\tau\\right),0\\right)',
+          {
+            color: '#0072b2',
+            field: { density: 16, slice: 'x', sliceAt: '0', colorByMagnitude: false },
+          },
+        ],
+      ),
+      { x: ['-2', '2'], y: ['-2', '2'], z: ['-6.28', '6.28'] },
+    ),
+  },
+  {
+    id: 'lorenz',
+    group: 'dynamics',
+    title: { tr: 'Lorenz çekeri', en: 'Lorenz attractor' },
+    scene: scene(
+      rows(
+        ['\\sigma=10', { slider: ['0', '20'] }],
+        ['\\rho=28', { slider: ['0', '50'] }],
+        ['\\beta=2.667', { slider: ['0', '5'] }],
+        [
+          'L=\\left(\\sigma\\left(y-x\\right),x\\left(\\rho-z\\right)-y,xy-\\beta z\\right)',
+          { field: { arrows: false } },
+        ],
+        [
+          'flow\\left(L,\\left(1,1,1\\right)\\right)',
+          { t: ['0', '40'], color: '#d55e00', shading: { colorMode: 'height' } },
+        ],
+      ),
+      { x: ['-25', '25'], y: ['-30', '30'], z: ['0', '55'] },
+    ),
+  },
+  {
+    id: 'vanderpol',
+    group: 'dynamics',
+    title: {
+      tr: 'Van der Pol salınıcısı (limit çevrimi)',
+      en: 'Van der Pol oscillator (limit cycle)',
+    },
+    scene: scene(
+      rows(
+        ['\\mu=1', { slider: ['0', '4'] }],
+        [
+          'V=\\left(y,\\mu\\left(1-x^2\\right)y-x,0\\right)',
+          {
+            field: {
+              density: 14,
+              slice: 'z',
+              sliceAt: '0',
+              scale: 'normalize',
+              colorByMagnitude: false,
+            },
+          },
+        ],
+        ['flow\\left(V,\\left(0.1,0,0\\right)\\right)', { t: ['0', '40'], color: '#d55e00' }],
+        ['flow\\left(V,\\left(3.5,3.5,0\\right)\\right)', { t: ['0', '40'], color: '#009e73' }],
+      ),
+      { x: ['-4.5', '4.5'], y: ['-4.5', '4.5'], z: ['-1', '1'] },
+    ),
+  },
+  {
+    id: 'trap-vortex',
+    group: 'traps',
+    title: {
+      tr: 'Tuzak: çizgi girdabı (curl = 0 ama ∮ ≠ 0)',
+      en: 'Trap: line vortex (curl = 0 but ∮ ≠ 0)',
+    },
+    scene: scene(
+      rows(
+        [
+          'F=\\left(-\\frac{y}{x^2+y^2},\\frac{x}{x^2+y^2},0\\right)',
+          {
+            field: {
+              density: 12,
+              slice: 'z',
+              sliceAt: '0',
+              scale: 'log',
+              map: { quantity: 'curl', axis: 'z', at: '-0.01' },
+            },
+          },
+        ],
+        [
+          'D\\left(u,v\\right)=\\left(u\\cos v,u\\sin v,0\\right)',
+          { u: ['0', '2'], v: ['0', '2\\pi'], shading: { opacity: 0.35 } },
+        ],
+        'stokes\\left(F,D\\right)',
+      ),
+      { x: ['-3', '3'], y: ['-3', '3'], z: ['-3', '3'] },
+      true,
+    ),
+  },
+  {
+    id: 'trap-shear',
+    group: 'traps',
+    title: {
+      tr: 'Tuzak: kayma akışı (düz çizgiler ama curl ≠ 0)',
+      en: 'Trap: shear flow (straight lines but curl ≠ 0)',
+    },
+    scene: scene(
+      rows([
+        'F=\\left(y,0,0\\right)',
+        {
+          field: {
+            density: 10,
+            slice: 'z',
+            sliceAt: '0',
+            stream: {
+              ...DEFAULT_STREAM,
+              enabled: true,
+              seeding: 'rake',
+              count: 7,
+              rake: [
+                [-2.5, -2.5],
+                [-2.5, 2.5],
+              ],
+            },
+            curl: { ...DEFAULT_CURL, enabled: true, center: [0, 1, 0], radius: 0.6 },
+          },
+        },
+      ]),
+      { x: ['-3', '3'], y: ['-3', '3'], z: ['-3', '3'] },
+      true,
+    ),
+  },
+  {
+    id: 'trap-saddle',
+    group: 'traps',
+    title: {
+      tr: 'Tuzak: eyer akışı (dışa akıyor gibi ama div = 0)',
+      en: 'Trap: saddle flow (looks like outflow but div = 0)',
+    },
+    scene: scene(
+      rows([
+        'F=\\left(x,-y,0\\right)',
+        {
+          field: {
+            density: 10,
+            slice: 'z',
+            sliceAt: '0',
+            flux: { enabled: true, shape: 'cube', center: [1.5, 0, 0], size: 0.6, view: 'total' },
+          },
+        },
+      ]),
+      { x: ['-3', '3'], y: ['-3', '3'], z: ['-3', '3'] },
+      true,
     ),
   },
 ];

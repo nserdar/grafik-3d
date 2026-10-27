@@ -384,6 +384,7 @@ function particleJob(
   if (deps.some((d) => !(d in values) && !(d in points))) return null;
   return {
     kind: 'particle',
+    ...(entry.mode ? { mode: entry.mode } : {}),
     e: e?.spec ?? null,
     b: b?.spec ?? null,
     x0,
