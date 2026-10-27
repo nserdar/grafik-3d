@@ -1,0 +1,201 @@
+import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
+import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
+import { DEFAULT_FIELD, type FieldSettings } from '../geometry/field.ts';
+import { OBJECT_COLORS } from '../scene/objects.ts';
+import type { SharedObject, SharedScene } from './share.ts';
+
+/**
+ * Örnek galerisi: tek tıkla yüklenen hazır sahneler. Paylaşım biçimindedir (SharedScene),
+ * yükleme bağlantıdan açmakla aynı yoldan geçer; geri al ile önceki sahneye dönülebilir.
+ */
+export interface Example {
+  id: string;
+  title: { tr: string; en: string };
+  scene: SharedScene;
+}
+
+interface ObjectPatch {
+  t?: [string, string];
+  u?: [string, string];
+  v?: [string, string];
+  slider?: [string, string];
+  field?: Partial<FieldSettings>;
+  shading?: Partial<ShadingSettings>;
+  animation?: Partial<AnimationSettings>;
+}
+
+/** Satır: renkler sırayla Okabe–Ito paletinden. */
+function rows(...items: (string | [string, ObjectPatch])[]): SharedObject[] {
+  return items.map((item, i) => {
+    const [latex, p] = typeof item === 'string' ? [item, {}] : item;
+    return {
+      latex,
+      color: OBJECT_COLORS[i % OBJECT_COLORS.length]!,
+      visible: true,
+      tRange: p.t ?? ['0', '2\\pi'],
+      uRange: p.u ?? ['0', '2\\pi'],
+      vRange: p.v ?? ['0', '\\pi'],
+      slider: p.slider ?? ['-10', '10'],
+      field: { ...DEFAULT_FIELD, ...p.field },
+      shading: { ...DEFAULT_SHADING, ...p.shading },
+      animation: { ...DEFAULT_ANIMATION, ...p.animation },
+    };
+  });
+}
+
+type Axis = readonly [string, string];
+
+function scene(
+  objects: SharedObject[],
+  bounds: { x?: Axis; y?: Axis; z?: Axis } = {},
+  equalScale = false,
+): SharedScene {
+  const d: Axis = ['-5', '5'];
+  return { objects, bounds: { x: bounds.x ?? d, y: bounds.y ?? d, z: bounds.z ?? d }, equalScale };
+}
+
+const HEIGHT: Partial<ShadingSettings> = { colorMode: 'height', contours: true };
+
+export const EXAMPLES: readonly Example[] = [
+  {
+    id: 'saddle',
+    title: { tr: 'Eyer yüzeyi', en: 'Saddle' },
+    scene: scene(rows(['z=\\frac{x^2-y^2}{2}', { shading: HEIGHT }]), {
+      x: ['-3', '3'],
+      y: ['-3', '3'],
+    }),
+  },
+  {
+    id: 'ripple',
+    title: { tr: 'Dalgalanma', en: 'Ripple' },
+    scene: scene(
+      rows([
+        'z=2\\cos\\left(\\sqrt{x^2+y^2}\\right)e^{-\\frac{x^2+y^2}{30}}',
+        { shading: { colorMode: 'height' } },
+      ]),
+      { x: ['-8', '8'], y: ['-8', '8'], z: ['-3', '3'] },
+    ),
+  },
+  {
+    id: 'wave',
+    title: { tr: 'Hareketli dalga (▶ ile oynat)', en: 'Moving wave (press ▶)' },
+    scene: scene(
+      rows(
+        ['z=\\sin\\left(x-a\\right)\\cos\\left(\\frac{y}{2}\\right)', { shading: HEIGHT }],
+        ['a=0', { slider: ['0', '2\\pi'], animation: { mode: 'loop', speed: 0.5 } }],
+      ),
+    ),
+  },
+  {
+    id: 'torus',
+    title: { tr: 'Simit (torus)', en: 'Torus' },
+    scene: scene(
+      rows([
+        '\\left(\\left(3+\\cos v\\right)\\cos u,\\left(3+\\cos v\\right)\\sin u,\\sin v\\right)',
+        { v: ['0', '2\\pi'] },
+      ]),
+      {},
+      true,
+    ),
+  },
+  {
+    id: 'mobius',
+    title: { tr: 'Möbius şeridi', en: 'Möbius strip' },
+    scene: scene(
+      rows([
+        '\\left(\\left(3+v\\cos\\frac{u}{2}\\right)\\cos u,\\left(3+v\\cos\\frac{u}{2}\\right)\\sin u,v\\sin\\frac{u}{2}\\right)',
+        { v: ['-1', '1'] },
+      ]),
+      {},
+      true,
+    ),
+  },
+  {
+    id: 'sphere-plane',
+    title: { tr: 'Küre ve düzlem', en: 'Sphere and plane' },
+    scene: scene(rows('x^2+y^2+z^2=9', 'z=\\frac{x}{2}+1'), {}, true),
+  },
+  {
+    id: 'hyperboloid',
+    title: { tr: 'Tek kanatlı hiperboloit', en: 'Hyperboloid of one sheet' },
+    scene: scene(rows(['x^2+y^2-z^2=1', { shading: { colorMode: 'height' } }]), {
+      x: ['-3', '3'],
+      y: ['-3', '3'],
+      z: ['-3', '3'],
+    }),
+  },
+  {
+    id: 'helix',
+    title: { tr: 'Helis', en: 'Helix' },
+    scene: scene(
+      rows([
+        '\\left(2\\cos t,2\\sin t,\\frac{t}{4}\\right)',
+        { t: ['-4\\pi', '4\\pi'], shading: { colorMode: 'height' } },
+      ]),
+      {},
+      true,
+    ),
+  },
+  {
+    id: 'trefoil',
+    title: { tr: 'Yonca düğümü', en: 'Trefoil knot' },
+    scene: scene(
+      rows(
+        '\\left(\\sin t+2\\sin\\left(2t\\right),\\cos t-2\\cos\\left(2t\\right),-\\sin\\left(3t\\right)\\right)',
+      ),
+      { x: ['-4', '4'], y: ['-4', '4'], z: ['-4', '4'] },
+      true,
+    ),
+  },
+  {
+    id: 'vectors',
+    title: { tr: 'Noktalar ve vektörler', en: 'Points and vectors' },
+    scene: scene(
+      rows(
+        'p=\\left(1,2,3\\right)',
+        'q=\\left(-2,1,1\\right)',
+        'vector\\left(p,q\\right)',
+        '\\left\\langle3,0,4\\right\\rangle',
+        'segment\\left(p,\\left(0,0,0\\right)\\right)',
+      ),
+      {},
+      true,
+    ),
+  },
+  {
+    id: 'gradient',
+    title: { tr: 'Gradyan alanı', en: 'Gradient field' },
+    scene: scene(
+      rows(
+        ['f\\left(x,y\\right)=3e^{-\\frac{x^2+y^2}{6}}', { shading: { colorMode: 'height' } }],
+        ['\\nabla f', { field: { slice: 'z', sliceAt: '0', density: 12 } }],
+      ),
+    ),
+  },
+  {
+    id: 'dipole',
+    title: { tr: 'Elektrik dipol alanı', en: 'Electric dipole field' },
+    scene: scene(
+      rows(
+        'A=\\left(0,0,1\\right)',
+        'B=\\left(0,0,-1\\right)',
+        'P\\left(x,y,z\\right)=\\left(x^2+y^2+\\left(z-1\\right)^2\\right)^{-1.5}',
+        'M\\left(x,y,z\\right)=\\left(x^2+y^2+\\left(z+1\\right)^2\\right)^{-1.5}',
+        [
+          'E=\\left(x\\left(P\\left(x,y,z\\right)-M\\left(x,y,z\\right)\\right),y\\left(P\\left(x,y,z\\right)-M\\left(x,y,z\\right)\\right),\\left(z-1\\right)P\\left(x,y,z\\right)-\\left(z+1\\right)M\\left(x,y,z\\right)\\right)',
+          {
+            // |F| yüklerin yanında çok büyür: eşit boylu oklar ve düz renk yönü okunur kılar.
+            field: {
+              scale: 'normalize',
+              slice: 'y',
+              sliceAt: '0',
+              density: 14,
+              colorByMagnitude: false,
+            },
+          },
+        ],
+      ),
+      { x: ['-3', '3'], y: ['-3', '3'], z: ['-3', '3'] },
+    ),
+  },
+];

@@ -7,6 +7,7 @@ import { useObjects } from '../state/objects.ts';
 import { startUrlSync, takePendingCamera } from '../state/sceneUrl.ts';
 import { useSettings } from '../state/settings.ts';
 import { startClock } from '../state/clock.ts';
+import { onHistoryKey, startHistory } from '../state/history.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
 import { ObjectPanel } from './ObjectPanel.tsx';
@@ -27,6 +28,16 @@ export function App() {
   }, [lang]);
 
   // Liste → sahne. React'in yeniden çizimine bağlı değil: store'a doğrudan abone olur.
+  // Geri al / yinele: açılıştaki sahne (bağlantıdan yüklenmiş olabilir) ilk adımdır.
+  useEffect(() => {
+    const stop = startHistory();
+    window.addEventListener('keydown', onHistoryKey);
+    return () => {
+      window.removeEventListener('keydown', onHistoryKey);
+      stop();
+    };
+  }, []);
+
   useEffect(() => {
     if (!view) return;
     const store = useObjects;

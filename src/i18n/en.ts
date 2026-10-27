@@ -20,6 +20,16 @@ export const en: Messages = {
   invalidSlice: 'Slice position is not a number',
   length: 'length',
 
+  examples: {
+    button: 'Examples',
+    hint: 'The example replaces the list; use undo to go back.',
+  },
+
+  history: {
+    undo: 'Undo',
+    redo: 'Redo',
+  },
+
   animation: {
     play: (name: string) => `Play ${name}`,
     pause: (name: string) => `Pause ${name}`,

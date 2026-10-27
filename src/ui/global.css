@@ -282,6 +282,31 @@ body {
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
 }
 
+.examples-menu {
+  width: 240px;
+  max-height: 480px;
+  overflow-y: auto;
+  gap: 2px;
+}
+
+.examples-hint {
+  padding: 2px 4px 6px;
+  color: var(--muted);
+}
+
+.share-manual.examples-menu button {
+  align-self: stretch;
+  padding: 6px 8px;
+  border: none;
+  text-align: left;
+  font-size: 13px;
+}
+
+.share-manual.examples-menu button:hover,
+.share-manual.examples-menu button:focus-visible {
+  background: var(--line);
+}
+
 .share-manual input {
   width: 100%;
   padding: 4px 6px;
@@ -319,8 +344,18 @@ body {
   cursor: pointer;
 }
 
-.add-button:hover {
+.add-button:hover:not(:disabled) {
   background: var(--line);
+}
+
+.add-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
 }
 
 .obj-list {

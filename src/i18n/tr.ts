@@ -23,6 +23,16 @@ export const tr = {
 
   toggleList: 'Listeyi aç/kapat',
 
+  examples: {
+    button: 'Örnekler',
+    hint: 'Seçilen örnek listenin yerini alır; geri al ile dönebilirsiniz.',
+  },
+
+  history: {
+    undo: 'Geri al',
+    redo: 'Yinele',
+  },
+
   animation: {
     play: (name: string) => `${name} değerini oynat`,
     pause: (name: string) => `${name} oynatmayı duraklat`,

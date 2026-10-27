@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import { useLang, useT } from '../i18n/index.ts';
 import { useObjects } from '../state/objects.ts';
+import { ExamplesMenu } from './ExamplesMenu.tsx';
+import { HistoryButtons } from './HistoryButtons.tsx';
 import { ObjectRow } from './ObjectRow.tsx';
 import { ShareButton } from './ShareButton.tsx';
 import { useMediaQuery } from './useMediaQuery.ts';
@@ -56,6 +58,7 @@ export function ObjectPanel({ onInsetChange }: { onInsetChange: (px: number) => 
         <header className="panel-header">
           <h1>{t.appName}</h1>
           <div className="panel-actions">
+            <HistoryButtons />
             <button
               type="button"
               className="add-button lang-button"
@@ -65,6 +68,7 @@ export function ObjectPanel({ onInsetChange }: { onInsetChange: (px: number) => 
             >
               {t.language.other}
             </button>
+            <ExamplesMenu />
             <ShareButton />
             <button
               type="button"
