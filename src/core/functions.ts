@@ -224,6 +224,13 @@ function expandEntry(entry: Entry, f: (n: MathNode) => MathNode): Entry {
       const comps = vec(entry.comps);
       return { ...entry, comps, deps: depsOf(comps) };
     }
+    case 'particle': {
+      const start = ref(entry.start);
+      const velocity = ref(entry.velocity);
+      const k = f(entry.k);
+      const deps = new Set([...depsOfRefs([start, velocity]), ...depsOf([k])]);
+      return { ...entry, start, velocity, k, deps: [...deps].sort() };
+    }
     case 'vector':
     case 'segment': {
       const from = ref(entry.from);

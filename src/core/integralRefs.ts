@@ -65,6 +65,51 @@ export function resolveIntegralRefs(
   return { refs, issues: out };
 }
 
+/** Parçacığın alan satırları (E ve/veya B). */
+export interface ParticleRefs {
+  eId: string | null;
+  bId: string | null;
+}
+
+/**
+ * particle(E, B, …) satırlarındaki alan adlarını çözer: alan ya da sabit alan (adlı nokta)
+ * olmalı; satırları hatalıysa sorun döner.
+ */
+export function resolveParticleRefs(
+  rows: readonly { id: string; entry: Entry }[],
+  issues: Readonly<Record<string, Issue>>,
+): { refs: Record<string, ParticleRefs>; issues: Record<string, Issue> } {
+  const byName = new Map<string, { id: string; entry: Entry }[]>();
+  for (const row of rows) {
+    const e = row.entry;
+    const name = 'name' in e ? e.name : undefined;
+    if (name) byName.set(name, [...(byName.get(name) ?? []), row]);
+  }
+  const refs: Record<string, ParticleRefs> = {};
+  const out: Record<string, Issue> = {};
+  const find = (rowId: string, name: string | null): string | null | false => {
+    if (name === null) return null;
+    const found = byName.get(name);
+    if (!found) out[rowId] = { code: 'undefined-symbol', detail: name };
+    else if (found.length > 1) out[rowId] = { code: 'duplicate-name', detail: name };
+    else if (!accepts('field', found[0]!.entry.kind)) {
+      out[rowId] = { code: 'integral-target', detail: `field:${name}` };
+    } else if (issues[found[0]!.id])
+      out[rowId] = { code: 'integral-target', detail: `broken:${name}` };
+    else return found[0]!.id;
+    return false;
+  };
+  for (const { id, entry } of rows) {
+    if (entry.kind !== 'particle') continue;
+    const eId = find(id, entry.e);
+    if (eId === false) continue;
+    const bId = find(id, entry.b);
+    if (bId === false) continue;
+    refs[id] = { eId, bId };
+  }
+  return { refs, issues: out };
+}
+
 /**
  * biotsavart(C, I, …) alanlarındaki eğri adlarını listedeki adlı eğri satırlarına bağlar.
  * Eğri yoksa tanımsız, türü yanlışsa ya da eğri satırı hatalıysa sorun döner.

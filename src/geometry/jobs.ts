@@ -8,7 +8,8 @@ import { biotSavart, numericJacobian, type Wire } from '../core/biotSavart.ts';
 import { coulombPotential } from '../core/charges.ts';
 import { sliceMap } from './sliceMap.ts';
 import { streamlineMesh } from './streamlines.ts';
-import { arrowMesh, pointMesh, segmentMesh } from './markers.ts';
+import { arrowMesh, mergeMeshes, pointMesh, segmentMesh } from './markers.ts';
+import { boris, rk4Drift } from '../core/boris.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
 import { implicitSurface } from './implicit.ts';
 import { parametricSurface } from './parametric.ts';
@@ -71,6 +72,20 @@ export type MeshJob =
       options: FieldOptions;
     }
   | {
+      /** Yüklü parçacık: Boris itici ile yörünge (dünya koordinatında tüp). */
+      kind: 'particle';
+      e: FieldSpec | null;
+      b: FieldSpec | null;
+      x0: Point3;
+      v0: Point3;
+      k: number;
+      T: number;
+      steps: number;
+      bounds: Bounds;
+      scale: Scale;
+      params: Params;
+    }
+  | {
       kind: 'curve';
       comps: Vec3<CompiledSource>;
       t: readonly [number, number];
@@ -97,6 +112,15 @@ export const DEFAULT_T_RANGE = [0, 2 * Math.PI] as const;
  */
 export const DEFAULT_U_RANGE = [0, 2 * Math.PI] as const;
 export const DEFAULT_V_RANGE = [0, Math.PI] as const;
+
+/** Worker'a giden alan tanımı: sembolik bileşenler ya da Biot–Savart telleri. */
+export type FieldSpec = { comps: Vec3<CompiledSource> } | { wires: Wire[] };
+
+/** Parçacık adım sayısı (tam / kaba). */
+export const PARTICLE_STEPS = 4000;
+export const DRAFT_PARTICLE_STEPS = 1000;
+/** Tüpte en çok bu kadar nokta (yörünge seyreltilir). */
+const PARTICLE_TUBE_POINTS = 1500;
 
 /** Girdinin türüne göre ek seçenekler (aralıklar, eksen ölçeği). */
 export interface JobOptions {
@@ -242,6 +266,8 @@ export function draftJob(job: MeshJob): MeshJob {
     case 'curve':
     case 'field':
       return job;
+    case 'particle':
+      return { ...job, steps: Math.min(job.steps, DRAFT_PARTICLE_STEPS) };
   }
 }
 
@@ -381,6 +407,44 @@ export function runJob(job: MeshJob): MeshData {
       if (extras.length) mesh.extras = extras;
       return mesh;
     }
+    case 'particle': {
+      const E = job.e && fieldOf(job.e, p);
+      const B = job.b && fieldOf(job.b, p);
+      const traj = boris(E, B, job.x0, job.v0, job.k, job.T, job.steps);
+      const rk4 = rk4Drift(E, B, job.x0, job.v0, job.k, job.T, job.steps);
+      const [kx, ky, kz] = job.scale;
+      const world = scaleBounds(job.bounds, job.scale);
+      const span = Math.max(
+        world.x[1] - world.x[0],
+        world.y[1] - world.y[0],
+        world.z[1] - world.z[0],
+      );
+      const count = traj.points.length / 3;
+      const stride = Math.max(1, Math.ceil(count / PARTICLE_TUBE_POINTS));
+      const pts: Point3[] = [];
+      for (let i = 0; i < count; i += stride) {
+        pts.push([
+          traj.points[3 * i]! * kx,
+          traj.points[3 * i + 1]! * ky,
+          traj.points[3 * i + 2]! * kz,
+        ]);
+      }
+      const last = traj.points.slice(-3);
+      const endPoint: Point3 = [last[0]! * kx, last[1]! * ky, last[2]! * kz];
+      if (stride > 1) pts.push(endPoint);
+      const parts = [pointMesh(endPoint, span * POINT_RADIUS * 1.2)];
+      if (pts.length >= 2) parts.unshift(tubeMesh([pts], span * TUBE_RADIUS * 0.8));
+      const mesh: MeshData = toDataSpace(mergeMeshes(parts), job.scale);
+      mesh.particle = {
+        ke0: traj.ke0,
+        ke1: traj.ke1,
+        work: traj.work,
+        drift: traj.drift,
+        rk4,
+        stopped: traj.steps < job.steps,
+      };
+      return mesh;
+    }
     case 'curve': {
       const [fx, fy, fz] = job.comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;
       const [kx, ky, kz] = job.scale;
@@ -422,4 +486,9 @@ function compiledField(comps: Vec3<CompiledSource>, p: Params): FieldFn {
     out[1] = fy(x, y, z);
     out[2] = fz(x, y, z);
   };
+}
+
+/** Alan tanımından değerlendirici. */
+function fieldOf(spec: FieldSpec, p: Params): FieldFn {
+  return 'wires' in spec ? biotSavart(spec.wires) : compiledField(spec.comps, p);
 }

@@ -82,6 +82,13 @@ export const tr = {
       'Nokta yükleri tekil noktalardır: yük dışında ∇·E = 0, bu yüzden hacim integrali yükleri görmez; akı yalnızca içerideki yüklere bağlıdır (k = 1 birimleri).',
   },
 
+  particle: {
+    drift: 'Enerji dengesi hatası',
+    driftHint:
+      '|ΔK − W| / K_maks: kinetik enerji değişimi ile alanın işi arasındaki fark. Boris saf manyetik alanda enerjiyi korur; aynı adımla RK4 kayar.',
+    stopped: 'Yörünge erken durdu: alan bir noktada tanımsız (yüke ya da tele çarptı).',
+  },
+
   examples: {
     button: 'Örnekler',
     hint: 'Seçilen örnek listenin yerini alır; geri al ile dönebilirsiniz.',
@@ -197,6 +204,7 @@ export const tr = {
     parameter: 'Parametre',
     function: 'Fonksiyon',
     integral: 'İntegral',
+    particle: 'Yüklü parçacık',
   } satisfies Record<EntryKind, string>,
 
   /** Hata etiketleri (mesajın başında). */

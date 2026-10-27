@@ -26,6 +26,7 @@ export const KEYWORDS = [
   'gauss',
   'charges',
   'biotsavart',
+  'particle',
 ];
 
 /** Üs alabilen fonksiyon adları: sin²x → (sin(x))^2 */

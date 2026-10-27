@@ -55,7 +55,21 @@ export type Entry =
    * lineint(F, C), flux(F, S), stokes(F, S), gauss(F, S): adlı alan ve adlı eğri/yüzey
    * üzerinde integral. Adlar sınıflandırmada değil, liste düzeyinde çözülür.
    */
-  | { kind: 'integral'; name?: string; op: IntegralOp; field: string; target: string };
+  | { kind: 'integral'; name?: string; op: IntegralOp; field: string; target: string }
+  /**
+   * particle(E, B, P, V, k): E ve B adlı alanlarında (0 = yok) P'den V hızıyla çıkan,
+   * yük/kütle oranı k olan parçacığın yörüngesi (Boris itici; süre satırın t aralığı).
+   */
+  | {
+      kind: 'particle';
+      name?: string;
+      e: string | null;
+      b: string | null;
+      start: PointRef;
+      velocity: PointRef;
+      k: MathNode;
+      deps: string[];
+    };
 
 /** Biot–Savart teli: adlı eğri ve akım ifadesi. */
 export interface WireRef {
@@ -158,6 +172,8 @@ function classifyBare(s: string): Entry {
   if (charges) return charges;
   const wires = classifyWires(s);
   if (wires) return wires;
+  const particle = classifyParticle(s);
+  if (particle) return particle;
   const tuple = splitTuple(s);
   if (tuple) return classifyTuple(tuple);
 
@@ -180,6 +196,8 @@ function classifyNamed(name: string, rhs: string): Entry {
   if (charges) return { ...charges, name };
   const wires = classifyWires(rhs);
   if (wires) return { ...wires, name };
+  const particle = classifyParticle(rhs);
+  if (particle) return { ...particle, name };
   const tuple = splitTuple(rhs);
   if (tuple) return { ...classifyTuple(tuple), name };
 
@@ -300,6 +318,29 @@ function classifyWires(s: string): Extract<Entry, { kind: 'field' }> | null {
     deps: depsOf(wires.map((w) => w.current)),
     wires,
   };
+}
+
+/** particle(E, B, P, V, k); alan yerine 0 yazılabilir. */
+function classifyParticle(s: string): Extract<Entry, { kind: 'particle' }> | null {
+  const call = splitCall(s, ['particle']);
+  if (!call) return null;
+  if (call.args.length !== 5) throw new ParseIssue('arity', 'particle');
+  const field = (a: string) => {
+    const t = a.trim();
+    if (t === '0') return null;
+    if (!NAME_RE.test(t) || !isSingleSymbol(t) || RESERVED.has(t)) {
+      throw new ParseIssue('integral-argument', t);
+    }
+    return t;
+  };
+  const e = field(call.args[0]!);
+  const b = field(call.args[1]!);
+  const start = pointRef(call.args[2]!);
+  const velocity = pointRef(call.args[3]!);
+  const k = parseExpression(call.args[4]!);
+  rejectVariables(variablesIn(k), []);
+  const deps = new Set([...depsOfRefs([start, velocity]), ...depsOf([k])]);
+  return { kind: 'particle', e, b, start, velocity, k, deps: [...deps].sort() };
 }
 
 function pointRef(arg: string): PointRef {

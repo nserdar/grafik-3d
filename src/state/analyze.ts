@@ -1,10 +1,16 @@
 import { convertLatexToAsciiMath } from 'mathlive';
 import { DEFAULT_BOUNDS, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
 import { classify, type Entry } from '../core/classify.ts';
-import { compile, type Params } from '../core/compile.ts';
+import { compile, toSource, type CompiledSource, type Params } from '../core/compile.ts';
 import { expandFunctions, isSurfaceFunction } from '../core/functions.ts';
 import { sampleWire, type Wire } from '../core/biotSavart.ts';
-import { resolveIntegralRefs, resolveWireRefs, type IntegralRefs } from '../core/integralRefs.ts';
+import {
+  resolveIntegralRefs,
+  resolveParticleRefs,
+  resolveWireRefs,
+  type IntegralRefs,
+  type ParticleRefs,
+} from '../core/integralRefs.ts';
 import type { Issue } from '../core/issues.ts';
 import { latexToText } from '../core/latex.ts';
 import { parseExpression } from '../core/normalize.ts';
@@ -24,7 +30,14 @@ import {
   type FieldOptions,
   type FieldSettings,
 } from '../geometry/field.ts';
-import { draftJob, jobFromEntry, markerJob, type MeshJob } from '../geometry/jobs.ts';
+import {
+  draftJob,
+  jobFromEntry,
+  markerJob,
+  PARTICLE_STEPS,
+  type FieldSpec,
+  type MeshJob,
+} from '../geometry/jobs.ts';
 import type { PlotObject } from './objects.ts';
 
 export interface Analysis {
@@ -55,6 +68,8 @@ export interface ObjectsResolution extends ParamResolution {
   integrals: Readonly<Record<string, IntegralRefs>>;
   /** Biot–Savart alan satırı → sayısal teller (kırık çizgi + akım). */
   wires: Readonly<Record<string, Wire[]>>;
+  /** Parçacık satırı → E ve B alan satırları. */
+  particles: Readonly<Record<string, ParticleRefs>>;
 }
 
 let lastObjects: readonly PlotObject[] | null = null;
@@ -66,6 +81,7 @@ let lastResolution: ObjectsResolution = {
   entries: {},
   integrals: {},
   wires: {},
+  particles: {},
 };
 
 /**
@@ -84,10 +100,16 @@ export function resolveObjects(objects: readonly PlotObject[]): ObjectsResolutio
     Object.assign(issues, wireRefs.issues);
     const wires = numericWires(objects, rows, wireRefs.refs, params.values, issues);
     const integrals = resolveIntegralRefs(rows, issues);
+    const particles = resolveParticleRefs(rows, issues);
+    Object.assign(integrals.issues, particles.issues);
     lastResolution = {
+      particles: particles.refs,
       ...params,
       issues: { ...issues, ...integrals.issues },
-      entries: expanded.entries,
+      entries: constantFields(expanded.entries, [
+        ...Object.values(integrals.refs).map((r) => r.fieldId),
+        ...Object.values(particles.refs).flatMap((r) => [r.eId, r.bId]),
+      ]),
       integrals: integrals.refs,
       wires,
     };
@@ -153,6 +175,11 @@ export function jobFor(
   if (entry.kind === 'point' || entry.kind === 'vector' || entry.kind === 'segment') {
     const ends = markerEnds(entry, values, points);
     return ends ? markerJob(entry.kind, ends[0], ends[1], bounds, scale) : null;
+  }
+
+  if (entry.kind === 'particle') {
+    const job = particleJob(obj, entry, resolution, bounds, scale);
+    return job && quality === 'draft' ? draftJob(job) : job;
   }
 
   let job: MeshJob | null;
@@ -311,6 +338,78 @@ function numericWires(
       );
     }
     if (!issues[id]) out[id] = wires;
+  }
+  return out;
+}
+
+/** Alan satırının worker tanımı: sembolik (alan ya da sabit nokta) ya da Biot–Savart telleri. */
+function fieldSpec(
+  id: string,
+  resolution: ObjectsResolution,
+): { spec: FieldSpec; deps: string[] } | null {
+  const e = resolution.entries[id];
+  if (e?.kind === 'field' && e.wires) {
+    const wires = resolution.wires[id];
+    return wires ? { spec: { wires }, deps: e.deps } : null;
+  }
+  if (e?.kind !== 'field' && e?.kind !== 'point') return null;
+  const comps = e.comps.map((c) => toSource(c, ['x', 'y', 'z'])) as [
+    CompiledSource,
+    CompiledSource,
+    CompiledSource,
+  ];
+  return { spec: { comps }, deps: e.deps };
+}
+
+/** Parçacık işi: başlangıç konumu ve hızı, k ve süre (satırın t aralığının uzunluğu). */
+function particleJob(
+  obj: PlotObject,
+  entry: Extract<Entry, { kind: 'particle' }>,
+  resolution: ObjectsResolution,
+  bounds: Bounds,
+  scale: Scale,
+): MeshJob | null {
+  const refs = resolution.particles[obj.id];
+  if (!refs) return null;
+  const { values, points } = resolution;
+  const e = refs.eId ? fieldSpec(refs.eId, resolution) : null;
+  const b = refs.bId ? fieldSpec(refs.bId, resolution) : null;
+  if ((refs.eId && !e) || (refs.bId && !b)) return null;
+  const x0 = resolvePoint(entry.start, values, points);
+  const v0 = resolvePoint(entry.velocity, values, points);
+  const k = compile(entry.k, [])(values);
+  const t = rangeOf(obj.tRange, values);
+  if (!x0 || !v0 || !Number.isFinite(k) || !t) return null;
+  const deps = [...entry.deps, ...(e?.deps ?? []), ...(b?.deps ?? [])];
+  if (deps.some((d) => !(d in values) && !(d in points))) return null;
+  return {
+    kind: 'particle',
+    e: e?.spec ?? null,
+    b: b?.spec ?? null,
+    x0,
+    v0,
+    k,
+    T: t[1] - t[0],
+    steps: PARTICLE_STEPS,
+    bounds,
+    scale,
+    params: pickParams(values, deps),
+  };
+}
+
+/**
+ * Alan olarak kullanılan adlı noktalar (B = (0, 0, 1) değişken içermediği için nokta
+ * sınıflanır) sabit vektör alanına çevrilir: nokta olarak değil ok olarak çizilir.
+ */
+function constantFields(
+  entries: Record<string, Entry>,
+  fieldIds: readonly (string | null)[],
+): Record<string, Entry> {
+  const out = { ...entries };
+  for (const id of fieldIds) {
+    const e = id ? out[id] : undefined;
+    if (e?.kind !== 'point') continue;
+    out[id!] = { kind: 'field', ...(e.name ? { name: e.name } : {}), comps: e.comps, deps: e.deps };
   }
   return out;
 }

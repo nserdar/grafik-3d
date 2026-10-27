@@ -4,6 +4,7 @@ import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import { DEFAULT_FIELD, type FieldSettings } from '../geometry/field.ts';
 import type { IntegralResult } from '../geometry/integralJob.ts';
+import type { ParticleInfo } from '../geometry/mesh.ts';
 import { OBJECT_COLORS } from '../scene/objects.ts';
 
 /** Listedeki bir satır: kullanıcının yazdığı LaTeX ve görünüm ayarları. */
@@ -41,6 +42,8 @@ export interface DrawState {
   /** Integral satırının sonucu; hesaplanırken `pending`. */
   integral?: IntegralResult;
   pending?: true;
+  /** Parçacık yörüngesinin enerji bilgisi. */
+  particle?: ParticleInfo;
 }
 
 interface ObjectsState {
@@ -170,6 +173,7 @@ function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {
     a.mapRange?.[0] === b.mapRange?.[0] &&
     a.mapRange?.[1] === b.mapRange?.[1] &&
     a.pending === b.pending &&
-    JSON.stringify(a.integral) === JSON.stringify(b.integral)
+    JSON.stringify(a.integral) === JSON.stringify(b.integral) &&
+    JSON.stringify(a.particle) === JSON.stringify(b.particle)
   );
 }

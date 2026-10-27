@@ -1,4 +1,17 @@
 import type { InstanceData } from './field.ts';
+
+/** Yörüngenin enerji bilgisi (m = 1 birimleri). */
+export interface ParticleInfo {
+  ke0: number;
+  ke1: number;
+  work: number;
+  /** Boris enerji dengesi hatası (göreli) */
+  drift: number;
+  /** Aynı adımla RK4'ün hatası (karşılaştırma) */
+  rk4: number;
+  /** Yörünge erken bittiyse (tanımsız alan) true */
+  stopped: boolean;
+}
 /** Sahneden bağımsız üçgen ağı; worker'dan kopyalanmadan aktarılabilir diziler. */
 export interface MeshData {
   positions: Float32Array;
@@ -25,6 +38,8 @@ export interface MeshData {
   unlit?: boolean;
   /** Sabit saydamlık (eşpotansiyel yüzeyler gibi katmanlar). */
   opacity?: number;
+  /** Parçacık yörüngesi: enerji dengesi ve karşılaştırma (satırda gösterilir). */
+  particle?: ParticleInfo;
 }
 
 /**

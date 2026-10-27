@@ -79,6 +79,14 @@ export const en: Messages = {
       'Point charges are singular points: ∇·E = 0 away from them, so the volume integral misses them; the flux depends only on the enclosed charges (units with k = 1).',
   },
 
+  particle: {
+    drift: 'Energy balance error',
+    driftHint:
+      '|ΔK − W| / K_max: mismatch between kinetic energy change and work done by the field. Boris conserves energy in a pure magnetic field; RK4 with the same step drifts.',
+    stopped:
+      'The trajectory stopped early: the field is undefined somewhere (hit a charge or a wire).',
+  },
+
   examples: {
     button: 'Examples',
     hint: 'The example replaces the list; use undo to go back.',
@@ -190,6 +198,7 @@ export const en: Messages = {
     parameter: 'Parameter',
     function: 'Function',
     integral: 'Integral',
+    particle: 'Charged particle',
   },
 
   issueCategories: {

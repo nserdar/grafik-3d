@@ -172,6 +172,7 @@ export class SceneSync {
         const map = mesh.extras?.find((e) => e.role === 'map');
         const magnitude = mesh.instances?.count ? mesh.instances.magnitude : stream?.range;
         const state = {
+          ...(mesh.particle ? { particle: mesh.particle } : {}),
           ...(magnitude ? { magnitude } : {}),
           ...(map?.range ? { mapRange: map.range } : {}),
         };

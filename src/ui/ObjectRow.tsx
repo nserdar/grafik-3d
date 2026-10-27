@@ -34,6 +34,7 @@ import type { Point } from '../core/params.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { probeable } from '../state/probe.ts';
 import { IntegralPanel } from './IntegralPanel.tsx';
+import { ParticlePanel } from './ParticlePanel.tsx';
 import { MathField } from './MathField.tsx';
 import { Slider } from './Slider.tsx';
 
@@ -235,7 +236,10 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
           />
         )}
 
-        {entry.kind === 'curve' && (
+        {entry.kind === 'particle' && drawState?.particle && (
+          <ParticlePanel info={drawState.particle} />
+        )}
+        {(entry.kind === 'curve' || entry.kind === 'particle') && (
           <RangeRow
             name="t"
             label={t.range('t')}
@@ -919,7 +923,9 @@ function statusOf(
       error: false,
     };
   }
-  const drawn = ['explicit', 'implicit', 'surface', 'curve', 'field'].includes(entry.kind);
+  const drawn = ['explicit', 'implicit', 'surface', 'curve', 'field', 'particle'].includes(
+    entry.kind,
+  );
   const label = t.kinds[entry.kind];
   return { text: drawn ? label : `${label} · ${t.notDrawnYet}`, error: false };
 }

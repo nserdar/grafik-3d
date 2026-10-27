@@ -349,6 +349,102 @@ export const EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'cyclotron',
+    title: { tr: 'Siklotron hareketi (▶ T)', en: 'Cyclotron motion (▶ T)' },
+    scene: scene(
+      rows(
+        [
+          'B=\\left(0,0,1\\right)',
+          {
+            color: '#56b4e9',
+            field: {
+              density: 6,
+              scale: 'normalize',
+              colorByMagnitude: false,
+              slice: 'z',
+              sliceAt: '-4',
+            },
+          },
+        ],
+        ['k=1', { slider: ['-3', '3'] }],
+        ['T=6.28', { slider: ['0.1', '6.28'], animation: { mode: 'loop', speed: 0.5 } }],
+        [
+          'particle\\left(0,B,\\left(0,0,0\\right),\\left(2,0,0\\right),k\\right)',
+          { t: ['0', 'T'], color: '#d55e00' },
+        ],
+      ),
+      { x: ['-5', '5'], y: ['-5', '5'], z: ['-5', '5'] },
+      true,
+    ),
+  },
+  {
+    id: 'helix-particle',
+    title: { tr: 'Manyetik alanda helis', en: 'Helix in a magnetic field' },
+    scene: scene(
+      rows(
+        [
+          'B=\\left(0,0,1\\right)',
+          {
+            color: '#56b4e9',
+            field: {
+              density: 6,
+              scale: 'normalize',
+              colorByMagnitude: false,
+              slice: 'z',
+              sliceAt: '-4',
+            },
+          },
+        ],
+        [
+          'particle\\left(0,B,\\left(0,0,-4\\right),\\left(1.5,0,0.4\\right),1\\right)',
+          { t: ['0', '6\\pi'], color: '#d55e00' },
+        ],
+      ),
+      { x: ['-5', '5'], y: ['-5', '5'], z: ['-5', '5'] },
+      true,
+    ),
+  },
+  {
+    id: 'exb',
+    title: { tr: 'E × B kayması', en: 'E × B drift' },
+    scene: scene(
+      rows(
+        [
+          'E=\\left(0,1,0\\right)',
+          {
+            color: '#009e73',
+            field: {
+              density: 6,
+              scale: 'normalize',
+              colorByMagnitude: false,
+              slice: 'z',
+              sliceAt: '-3',
+            },
+          },
+        ],
+        [
+          'B=\\left(0,0,1\\right)',
+          {
+            color: '#56b4e9',
+            field: {
+              density: 6,
+              scale: 'normalize',
+              colorByMagnitude: false,
+              slice: 'z',
+              sliceAt: '-4',
+            },
+          },
+        ],
+        [
+          'particle\\left(E,B,\\left(-5,0,0\\right),\\left(0,0,0\\right),1\\right)',
+          { t: ['0', '3\\pi'], color: '#d55e00' },
+        ],
+      ),
+      { x: ['-5', '5'], y: ['-5', '5'], z: ['-5', '5'] },
+      true,
+    ),
+  },
+  {
     id: 'stokes',
     title: { tr: 'Stokes: aynı sınır, iki yüzey', en: 'Stokes: one boundary, two surfaces' },
     scene: scene(
