@@ -6,7 +6,7 @@ import type { SceneView } from '../scene/SceneView.ts';
 import { useObjects } from '../state/objects.ts';
 import { startUrlSync, takePendingCamera } from '../state/sceneUrl.ts';
 import { useSettings } from '../state/settings.ts';
-import { startClock } from '../state/clock.ts';
+import { isManualClock, onManualClockChange, startClock } from '../state/clock.ts';
 import { onHistoryKey, startHistory } from '../state/history.ts';
 import { ProbeSync } from '../state/ProbeSync.ts';
 import { CurlSync } from '../state/CurlSync.ts';
@@ -49,10 +49,10 @@ export function App() {
     if (!view) return;
     const store = useObjects;
     const sync = new SceneSync(view, getMeshClient(), store.getState().setDrawState);
-    // Sürükleme ya da oynatma sırasında kaba çözünürlük.
+    // Sürükleme ya da oynatma sırasında kaba çözünürlük (video kaydında oynatma tam çözünürlükte).
     const resync = () => {
       const { objects, interacting, playing } = store.getState();
-      sync.sync(objects, interacting || Object.keys(playing).length > 0);
+      sync.sync(objects, interacting || (Object.keys(playing).length > 0 && !isManualClock()));
     };
 
     // Görüntü kutusu → sahne; ardından tüm nesneler yeni kutuda yeniden üretilir.
@@ -70,6 +70,7 @@ export function App() {
     resync();
     const urlSync = startUrlSync(view, applyPendingCamera);
     const stopClock = startClock();
+    const offManualClock = onManualClockChange(resync);
     const probes = new ProbeSync(view);
     const streams = new StreamSync(view);
     const fluxes = new FluxSync(view);
@@ -97,6 +98,7 @@ export function App() {
       unsubscribeSettings();
       urlSync.stop();
       stopClock();
+      offManualClock();
       probes.dispose();
       streams.dispose();
       fluxes.dispose();

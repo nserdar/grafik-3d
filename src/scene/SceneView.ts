@@ -13,6 +13,7 @@ import {
   Vector2,
   Vector3,
   WebGLRenderer,
+  type WebGLRenderTarget,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
@@ -44,6 +45,7 @@ import {
 } from './views.ts';
 
 const FOV = 40;
+const Z_AXIS = new Vector3(0, 0, 1);
 /** Hazır görünüme geçiş süresi. */
 const VIEW_TRANSITION_MS = 450;
 
@@ -250,6 +252,73 @@ export class SceneView {
     this.scene.remove(obj);
     disposeObject(obj);
     this.requestRender();
+  }
+
+  /**
+   * Video kaydında kamera uzaklığı: ekrandaki yakınlaştırma oranı korunur, kutu yeni en-boy
+   * oranına sığdırılır. `orbit` ise kamera z ekseni etrafında tam tur atacak: uzaklık, turun
+   * her açısında sığacak kadardır (kare kare değişmez, görüntü "nefes almaz").
+   */
+  captureDistance(aspect: number, orbit: boolean): number {
+    const center = this.controls.target;
+    const offset = this.camera.position.clone().sub(center);
+    const corners = this.boxCorners(center);
+    const tanV = Math.tan((FOV * Math.PI) / 360);
+    const { clientHeight: h } = this.container;
+    const tanVisible = h > 0 ? tanV * (this.visibleHeight / h) : tanV;
+    const dirAt = (turn: number) =>
+      offset.clone().applyAxisAngle(Z_AXIS, turn).normalize().toArray() as Dir;
+    const screenFit = fitDistance(dirAt(0), corners, tanVisible, tanV * this.camera.aspect);
+    const turns = orbit ? Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8) : [0];
+    const outFit = Math.max(
+      ...turns.map((t) => fitDistance(dirAt(t), corners, tanV, tanV * aspect)),
+    );
+    return offset.length() * (outFit / screenFit);
+  }
+
+  /**
+   * Sahneyi video karesi olarak `target`'a çizer: kamera ekrandaki bakıştan z ekseni etrafında
+   * `turn` radyan döner, hedefe `distance` uzaklıkta durur. Ana kamera kullanılır (kafa lambası
+   * ona bağlı) ve aynı çağrıda eski haline döner; ekrana yansımaz. `labelHeight`: eksen
+   * etiketlerinin hesaplanacağı sanal görüntü yüksekliği (CSS pikseli gibi).
+   */
+  renderCapture(target: WebGLRenderTarget, turn: number, distance: number, labelHeight: number) {
+    const cam = this.camera;
+    const saved = {
+      position: cam.position.clone(),
+      quaternion: cam.quaternion.clone(),
+      aspect: cam.aspect,
+      view: cam.view ? { ...cam.view } : null,
+    };
+    const center = this.controls.target;
+    const offset = cam.position.clone().sub(center).applyAxisAngle(Z_AXIS, turn);
+    cam.position.copy(center).addScaledVector(offset.normalize(), distance);
+    cam.lookAt(center);
+    cam.aspect = target.width / target.height;
+    cam.clearViewOffset();
+    cam.updateProjectionMatrix();
+    this.axes?.traverse((o) => {
+      if (o instanceof Sprite) updateLabelScale(o, labelHeight, FOV);
+    });
+
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.scene, cam);
+    this.renderer.setRenderTarget(null);
+
+    cam.position.copy(saved.position);
+    cam.quaternion.copy(saved.quaternion);
+    cam.aspect = saved.aspect;
+    if (saved.view?.enabled) {
+      const v = saved.view;
+      cam.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX, v.offsetY, v.width, v.height);
+    }
+    cam.updateProjectionMatrix();
+    this.updateLabels();
+  }
+
+  /** Kayıt sırasında kullanıcı sahneyi döndüremesin. */
+  setControlsEnabled(enabled: boolean) {
+    this.controls.enabled = enabled;
   }
 
   /** Kamerayı görüntü kutusunun tamamını gösteren ana görünüme hemen getirir. */

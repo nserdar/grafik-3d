@@ -23,6 +23,30 @@ interface Track {
 
 const tracks = new Map<string, Track>();
 
+/**
+ * Elle sürülen saat (video kaydı): requestAnimationFrame döngüsü ilerletmez, kare kare
+ * `tick` çağrılır; oynatma sırasında da ağlar tam çözünürlükte üretilir.
+ */
+let manual = false;
+
+const manualListeners = new Set<() => void>();
+
+export function setManualClock(on: boolean) {
+  if (manual === on) return;
+  manual = on;
+  for (const l of manualListeners) l();
+}
+
+/** Kip değişince (ör. oynatılan satırlar tam çözünürlüğe geçsin diye) haber verir. */
+export function onManualClockChange(listener: () => void): () => void {
+  manualListeners.add(listener);
+  return () => manualListeners.delete(listener);
+}
+
+export function isManualClock(): boolean {
+  return manual;
+}
+
 /** Oynatılan kaydırıcıları `seconds` kadar ilerletir. */
 export function tick(seconds: number) {
   const store = useObjects.getState();
@@ -65,7 +89,7 @@ export function startClock(): () => void {
   const loop = (now: number) => {
     const seconds = last ? Math.min(MAX_FRAME_SECONDS, (now - last) / 1000) : 0;
     last = now;
-    tick(seconds);
+    if (!manual) tick(seconds);
     frame = Object.keys(useObjects.getState().playing).length > 0 ? requestAnimationFrame(loop) : 0;
     if (!frame) last = 0;
   };

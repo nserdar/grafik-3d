@@ -949,3 +949,169 @@ button,
 .swatch {
   touch-action: manipulation;
 }
+
+/* Video kaydı */
+.record-panel {
+  width: 272px;
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+}
+
+.record-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.record-row > span {
+  color: var(--muted);
+}
+
+.record-segmented {
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--line);
+}
+
+.record-segmented button {
+  border: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.record-segmented button.active {
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+  font-weight: 600;
+}
+
+.record-duration {
+  width: 72px;
+}
+
+.record-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.record-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--error);
+}
+
+.record-start,
+.record-actions button,
+.record-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.record-start {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.record-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.record-actions > * {
+  flex: 1;
+}
+
+.record-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e5484d;
+  flex: none;
+}
+
+.record-status {
+  font-size: 13px;
+}
+
+.record-progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.record-preview {
+  width: 100%;
+  max-height: 220px;
+  border-radius: 8px;
+  background: #000;
+}
+
+.record-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  font-size: 120px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+.record-live {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.record-live .record-dot {
+  animation: record-blink 1s steps(2, start) infinite;
+}
+
+@keyframes record-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-live .record-dot {
+    animation: none;
+  }
+}

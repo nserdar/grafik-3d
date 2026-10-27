@@ -3,6 +3,7 @@ import { useT } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import type { ViewPreset } from '../scene/views.ts';
 import { BoundsPanel } from './BoundsPanel.tsx';
+import { RecordPanel } from './RecordPanel.tsx';
 
 const PRESETS = ['top', 'front', 'side', 'iso'] as const satisfies readonly ViewPreset[];
 
@@ -17,6 +18,8 @@ export function ViewToolbar({ view }: { view: SceneView }) {
   } as const;
   const [boundsOpen, setBoundsOpen] = useState(false);
   const closeBounds = useCallback(() => setBoundsOpen(false), []);
+  const [recordOpen, setRecordOpen] = useState(false);
+  const closeRecord = useCallback(() => setRecordOpen(false), []);
 
   return (
     <div className="view-toolbar" role="toolbar" aria-label={t.views.toolbar}>
@@ -56,7 +59,10 @@ export function ViewToolbar({ view }: { view: SceneView }) {
         aria-expanded={boundsOpen}
         aria-label={t.bounds.title}
         title={t.bounds.title}
-        onClick={() => setBoundsOpen((o) => !o)}
+        onClick={() => {
+          setRecordOpen(false);
+          setBoundsOpen((o) => !o);
+        }}
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path
@@ -68,7 +74,39 @@ export function ViewToolbar({ view }: { view: SceneView }) {
           />
         </svg>
       </button>
+      <button
+        type="button"
+        className="view-button record-toggle"
+        aria-expanded={recordOpen}
+        aria-label={t.record.button}
+        title={t.record.button}
+        onClick={() => {
+          setBoundsOpen(false);
+          setRecordOpen((o) => !o);
+        }}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <rect
+            x="3"
+            y="6"
+            width="13"
+            height="12"
+            rx="2.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          />
+          <path
+            d="m16 10.5 5-3v9l-5-3"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
       {boundsOpen && <BoundsPanel onClose={closeBounds} />}
+      {recordOpen && <RecordPanel view={view} onClose={closeRecord} />}
     </div>
   );
 }

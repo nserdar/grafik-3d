@@ -25,6 +25,8 @@ interface Slot<J, R> {
  */
 export class LatestScheduler<J, R> {
   private readonly slots = new Map<string, Slot<J, R>>();
+  private running = 0;
+  private idleWaiters: (() => void)[] = [];
 
   constructor(private readonly execute: Executor<J, R>) {}
 
@@ -33,6 +35,15 @@ export class LatestScheduler<J, R> {
     const task = { job, epoch: slot.epoch, onDone, onError };
     if (slot.running) slot.pending = task;
     else void this.run(key, slot, task);
+  }
+
+  /**
+   * Çalışan ve bekleyen iş kalmayınca çözülür (sonuçlar teslim edildikten sonra). Video
+   * kaydı her karede bunu bekler: kare, o anki tüm ağlar sahneye yerleşince çekilir.
+   */
+  idle(): Promise<void> {
+    if (this.running === 0) return Promise.resolve();
+    return new Promise((resolve) => this.idleWaiters.push(resolve));
   }
 
   cancel(key: string) {
@@ -53,6 +64,7 @@ export class LatestScheduler<J, R> {
 
   private async run(key: string, slot: Slot<J, R>, task: Task<J, R>) {
     slot.running = true;
+    this.running++;
     try {
       const result = await this.execute(task.job);
       if (task.epoch === slot.epoch) task.onDone(result);
@@ -64,6 +76,13 @@ export class LatestScheduler<J, R> {
       slot.pending = null;
       if (next) void this.run(key, slot, next);
       else if (slot.epoch === task.epoch) this.slots.delete(key);
+      // Bekleyen iş hemen başladıysa sayaç sıfıra inmez.
+      this.running--;
+      if (this.running === 0) {
+        const waiters = this.idleWaiters;
+        this.idleWaiters = [];
+        for (const w of waiters) w();
+      }
     }
   }
 }

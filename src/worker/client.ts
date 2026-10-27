@@ -44,6 +44,11 @@ export class MeshClient {
     this.scheduler.cancel(id);
   }
 
+  /** Ağ işlerinin hepsi bitip sahneye teslim edilince çözülür. */
+  idle(): Promise<void> {
+    return this.scheduler.idle();
+  }
+
   dispose() {
     this.worker.terminate();
   }

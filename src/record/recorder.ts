@@ -1,0 +1,180 @@
+import type { SceneView } from '../scene/SceneView.ts';
+import { setManualClock, tick } from '../state/clock.ts';
+import { useObjects } from '../state/objects.ts';
+import { getMeshClient } from '../worker/client.ts';
+import { FrameCapture } from './capture.ts';
+import { createMp4Sink, createRecorderSink, type VideoSink } from './encode.ts';
+import {
+  COUNTDOWN_SECONDS,
+  frameCount,
+  frameSize,
+  turnAt,
+  videoFileName,
+  type RecordSettings,
+} from './plan.ts';
+
+export type RecordProgress =
+  | { phase: 'countdown'; seconds: number }
+  | { phase: 'recording'; fraction: number }
+  | { phase: 'finishing' };
+
+export interface RecordResult {
+  blob: Blob;
+  fileName: string;
+  /** Hangi kodlayıcıyla yazıldı (yedeğe düşüldüyse arayüz söyler). */
+  encoder: VideoSink['kind'];
+}
+
+/** Kaydı dışarıdan yönetir: stop() o ana kadarkini dosyaya yazar, cancel() atar. */
+export class RecordControl {
+  stopped = false;
+  cancelled = false;
+  stop() {
+    this.stopped = true;
+  }
+  cancel() {
+    this.cancelled = true;
+  }
+}
+
+export class RecordCancelled extends Error {
+  constructor() {
+    super('cancelled');
+  }
+}
+
+export class RecordUnsupported extends Error {
+  constructor() {
+    super('unsupported');
+  }
+}
+
+/**
+ * Sahneyi video olarak kaydeder.
+ *
+ * render kipi: saat elle sürülür. Her karede oynatılan kaydırıcılar 1/fps ilerletilir, worker'daki
+ * ağların bitmesi beklenir, kare çekilir. Oynatma sırasında da ağlar tam çözünürlüktedir.
+ * Kayıt bitince kaydırıcılar başladıkları değere döner, oynatma sürer.
+ *
+ * live kipi: geri sayımdan sonra ekranda olan gerçek zamanlı kaydedilir; kullanıcı sahneyi
+ * döndürebilir, kaydırıcıları oynatabilir.
+ */
+export async function record(
+  view: SceneView,
+  settings: RecordSettings,
+  control: RecordControl,
+  onProgress: (p: RecordProgress) => void,
+): Promise<RecordResult> {
+  const { width, height } = frameSize(settings.aspect, settings.quality);
+  const capture = new FrameCapture(view, width, height, settings.watermark);
+  let sink: VideoSink | null = null;
+  try {
+    if (settings.mode === 'live') await countdown(control, onProgress);
+    sink =
+      (await createMp4Sink(capture.canvas, settings.fps)) ??
+      createRecorderSink(capture.canvas, settings.fps);
+    if (!sink) throw new RecordUnsupported();
+    if (settings.mode === 'render')
+      await renderFrames(view, settings, capture, sink, control, onProgress);
+    else await liveFrames(view, settings, capture, sink, control, onProgress);
+    if (control.cancelled) throw new RecordCancelled();
+    onProgress({ phase: 'finishing' });
+    const blob = await sink.finish();
+    return { blob, fileName: videoFileName(new Date(), sink.extension), encoder: sink.kind };
+  } catch (e) {
+    await sink?.cancel().catch(() => {});
+    throw e;
+  } finally {
+    capture.dispose();
+  }
+}
+
+async function countdown(control: RecordControl, onProgress: (p: RecordProgress) => void) {
+  for (let s = COUNTDOWN_SECONDS; s > 0; s--) {
+    onProgress({ phase: 'countdown', seconds: s });
+    await new Promise((r) => setTimeout(r, 1000));
+    if (control.cancelled || control.stopped) throw new RecordCancelled();
+  }
+}
+
+async function renderFrames(
+  view: SceneView,
+  settings: RecordSettings,
+  capture: FrameCapture,
+  sink: VideoSink,
+  control: RecordControl,
+  onProgress: (p: RecordProgress) => void,
+) {
+  const store = useObjects.getState();
+  const playing = Object.keys(store.playing);
+  const startLatex = Object.fromEntries(
+    store.objects.filter((o) => playing.includes(o.id)).map((o) => [o.id, o.latex]),
+  );
+  const client = getMeshClient();
+  const frames = frameCount(settings);
+  const distance = view.captureDistance(capture.width / capture.height, settings.orbit);
+  setManualClock(true);
+  view.setControlsEnabled(false);
+  try {
+    // Oynatılan satırlar kaba çözünürlükteydi: elle saate geçince tam çözünürlükleri gelsin.
+    await client.idle();
+    for (let i = 0; i < frames; i++) {
+      if (control.cancelled || control.stopped) return;
+      if (i > 0) {
+        tick(1 / settings.fps);
+        await client.idle();
+      }
+      capture.capture(turnAt(i, frames, settings.orbit), distance);
+      await sink.add(i / settings.fps);
+      onProgress({ phase: 'recording', fraction: (i + 1) / frames });
+    }
+  } finally {
+    setManualClock(false);
+    view.setControlsEnabled(true);
+    const s = useObjects.getState();
+    s.setLatex(startLatex);
+    for (const id of playing) s.setPlaying(id, true);
+  }
+}
+
+function liveFrames(
+  view: SceneView,
+  settings: RecordSettings,
+  capture: FrameCapture,
+  sink: VideoSink,
+  control: RecordControl,
+  onProgress: (p: RecordProgress) => void,
+): Promise<void> {
+  const aspect = capture.width / capture.height;
+  const start = performance.now();
+  return new Promise((resolve, reject) => {
+    let busy = false;
+    let failed = false;
+    const loop = (now: number) => {
+      if (failed) return;
+      const t = (now - start) / 1000;
+      if (t >= settings.duration || control.stopped || control.cancelled) {
+        // Son kare kodlayıcıya ulaşsın
+        const wait = () => (busy ? setTimeout(wait, 10) : resolve());
+        wait();
+        return;
+      }
+      // Kodlayıcı yetişemezse kare atlanır (zaman damgaları gerçek kalır).
+      if (!busy) {
+        busy = true;
+        // Kullanıcı yakınlaştırmış olabilir: uzaklık her karede ekrandan.
+        capture.capture(0, view.captureDistance(aspect, false));
+        sink.add(t).then(
+          () => (busy = false),
+          (e: unknown) => {
+            failed = true;
+            reject(e);
+          },
+        );
+      }
+      onProgress({ phase: 'recording', fraction: t / settings.duration });
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+}

@@ -189,6 +189,38 @@ export const en: Messages = {
     close: 'Close',
   },
 
+  record: {
+    button: 'Record video',
+    title: 'Video recording',
+    mode: 'Mode',
+    render: 'Frame by frame',
+    renderHint:
+      'Smooth and full resolution: playing sliders and the camera orbit are rendered frame by frame.',
+    live: 'Live',
+    liveHint:
+      'After a 3-second countdown, whatever is on screen is recorded; you can rotate the scene.',
+    aspect: 'Aspect',
+    quality: 'Quality',
+    duration: 'Duration (s)',
+    orbit: 'Camera orbit',
+    watermark: 'Watermark',
+    playing: (n) => `${n} slider${n === 1 ? '' : 's'} playing`,
+    nothingPlaying: 'No slider is playing',
+    start: 'Start recording',
+    stop: 'Stop',
+    cancel: 'Cancel',
+    recording: 'Recording',
+    finishing: 'Preparing file…',
+    share: 'Share',
+    download: 'Download',
+    again: 'New recording',
+    close: 'Close',
+    fallback: 'WebCodecs is not available: recorded in real time with MediaRecorder.',
+    unsupported: 'This browser cannot record video.',
+    failed: (msg) => `Recording failed: ${msg}`,
+    size: (w, h, size) => `${w}×${h} · ${size}`,
+  },
+
   bounds: {
     title: 'View range',
     min: (axis) => `${axis} minimum`,

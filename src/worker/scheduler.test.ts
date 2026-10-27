@@ -105,4 +105,22 @@ describe('LatestScheduler', () => {
     expect(errors).toHaveLength(1);
     expect(ex.started).toEqual(['j1', 'j2']);
   });
+
+  it('idle: bekleyen iş dahil hepsi bitip teslim edilince çözülür', async () => {
+    const ex = fakeExecutor();
+    const s = new LatestScheduler(ex.execute);
+    await s.idle(); // boşta: hemen
+    const got: string[] = [];
+    let idle = false;
+    s.request('a', 'j1', (r) => got.push(r));
+    s.request('a', 'j2', (r) => got.push(r));
+    s.request('b', 'k1', (r) => got.push(r));
+    void s.idle().then(() => (idle = true));
+    await ex.finish('j1');
+    await ex.finish('k1');
+    expect(idle).toBe(false); // j2 hâlâ çalışıyor
+    await ex.finish('j2');
+    expect(idle).toBe(true);
+    expect(got).toEqual(['sonuç:j1', 'sonuç:k1', 'sonuç:j2']);
+  });
 });

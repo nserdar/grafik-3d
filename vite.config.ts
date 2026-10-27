@@ -16,6 +16,8 @@ function vendorChunk(id: string): string | undefined {
     return 'mathjs';
   }
   if (id.includes('/react') || id.includes('/scheduler/')) return 'react';
+  // Video kodlayıcı yalnızca kayıt başlarken (dinamik import) yüklenir.
+  if (id.includes('/mediabunny/')) return 'mediabunny';
   return 'vendor';
 }
 
