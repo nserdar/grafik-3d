@@ -5,10 +5,13 @@ import {
   HemisphereLight,
   Mesh,
   type Object3D,
+  type Intersection,
   PerspectiveCamera,
   type Plane,
+  Raycaster,
   Scene,
   Sprite,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -200,6 +203,53 @@ export class SceneView {
     this.objectGroup.remove(old);
     disposeObject(old);
     this.objects.delete(id);
+    this.requestRender();
+  }
+
+  /** Satırın sahnedeki nesnesi (ışın izleme için). */
+  getObject(id: string): Object3D | undefined {
+    return this.objects.get(id);
+  }
+
+  /**
+   * Ekrandaki noktadan çıkan ışın. Kesişimler dünya koordinatındadır; kutu dışındakiler
+   * (kesme düzlemleriyle gizlenen parçalar) elenir.
+   */
+  raycast(clientX: number, clientY: number, targets: Object3D[]): Intersection[] {
+    const ray = this.rayAt(clientX, clientY);
+    const box = scaleBounds(this.bounds, this.scale);
+    const eps = 1e-6 * Math.max(box.x[1] - box.x[0], box.y[1] - box.y[0], box.z[1] - box.z[0]);
+    const inside = (p: Vector3) =>
+      p.x >= box.x[0] - eps &&
+      p.x <= box.x[1] + eps &&
+      p.y >= box.y[0] - eps &&
+      p.y <= box.y[1] + eps &&
+      p.z >= box.z[0] - eps &&
+      p.z <= box.z[1] + eps;
+    return ray.intersectObjects(targets, true).filter((i) => inside(i.point));
+  }
+
+  /** Ekrandaki noktadan çıkan ışın (dünya koordinatı). */
+  rayAt(clientX: number, clientY: number): Raycaster {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    const ray = new Raycaster();
+    ray.setFromCamera(ndc, this.camera);
+    return ray;
+  }
+
+  /** Dünya koordinatındaki ek nesneler (prob gibi): nesne grubunun ölçeğinden etkilenmez. */
+  addOverlay(obj: Object3D) {
+    this.scene.add(obj);
+    this.requestRender();
+  }
+
+  removeOverlay(obj: Object3D) {
+    this.scene.remove(obj);
+    disposeObject(obj);
     this.requestRender();
   }
 

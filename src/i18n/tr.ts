@@ -23,6 +23,13 @@ export const tr = {
 
   toggleList: 'Listeyi aç/kapat',
 
+  probe: {
+    toggle: 'Teğet düzlem ve türevler',
+    title: (row: number) => `Prob · satır ${row}`,
+    plane: 'Teğet düzlem',
+    hint: 'Noktayı yüzeyde sürükleyin ya da yüzeye tıklayın; mavi ucu çevirerek yönü değiştirin.',
+  },
+
   examples: {
     button: 'Örnekler',
     hint: 'Seçilen örnek listenin yerini alır; geri al ile dönebilirsiniz.',

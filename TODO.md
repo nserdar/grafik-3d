@@ -37,7 +37,7 @@ Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%
 
 ## v0.3 — Calc III ve vektör analizi / EM (~6–8 hafta)
 
-- [ ] [13] Yüzey üzerinde sürüklenen nokta + koordinat HUD'u; teğet düzlem, normal, gradyan, sürüklenebilir yönlü türev — M ⭐ en pedagojik Calc III özelliği
+- [x] [13] Yüzey probu: satırda "Teğet düzlem ve türevler"; z = f(x, y), f(x, y) tanımı ve örtük yüzeylerde nokta yüzeyde sürüklenir ya da yüzeye tıklayarak taşınır; teğet düzlem, normal, gradyan (açıkta ∇f, örtükte ∇F), mavi ucu çevrilerek yönlü türev Dᵤf ve u yönündeki teğet doğru; HUD'da değerler ve teğet düzlem denklemi (MathLive); türevler otomatik türevden, örtükte Newton izdüşümü; tutamaklar ekran uzayında seçilir (fare 14 px, dokunmatik 24 px); prob paylaşım bağlantısında. Not: parametrik yüzeyde prob ve z = f dışındaki eksenlerde (x = f(y, z)) henüz yok; HUD telefonda sahnenin üstünü örtebiliyor
 - [ ] [14] Eğri çözümleme paneli: v, a, T/N/B, κ, τ, salınım çemberi/düzlemi, a_T/a_N, yay uzunluğu; bağlı κ(t)/τ(t) grafiği — M
 - [ ] [15] Frenet ↔ Bishop (dönmeyen çerçeve) geçişi; κ≈0 ve |r′|≈0 için açıklamalı uyarı — S (çift yansıma zaten tüplerde mevcut)
 - [ ] [16] Akım çizgileri (worker'da RK4, isteğe bağlı RK45); tohum tırmığı, düzlem, tıklayarak tohumlama — M

@@ -20,6 +20,13 @@ export const en: Messages = {
   invalidSlice: 'Slice position is not a number',
   length: 'length',
 
+  probe: {
+    toggle: 'Tangent plane and derivatives',
+    title: (row: number) => `Probe · row ${row}`,
+    plane: 'Tangent plane',
+    hint: 'Drag the point on the surface or click the surface; turn the blue tip to change direction.',
+  },
+
   examples: {
     button: 'Examples',
     hint: 'The example replaces the list; use undo to go back.',

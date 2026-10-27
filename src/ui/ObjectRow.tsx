@@ -26,6 +26,7 @@ import {
 import { symbolicLatex, usesVectorCalculus } from '../core/symbolic.ts';
 import type { Point } from '../core/params.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
+import { probeable } from '../state/probe.ts';
 import { MathField } from './MathField.tsx';
 import { Slider } from './Slider.tsx';
 
@@ -167,6 +168,19 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
               ))}
             </select>
           </div>
+        )}
+
+        {probeable(entry) && (
+          <label className="field-check probe-toggle">
+            <input
+              type="checkbox"
+              checked={obj.probe.enabled}
+              onChange={(e) =>
+                update(obj.id, { probe: { ...obj.probe, enabled: e.target.checked } })
+              }
+            />
+            {t.probe.toggle}
+          </label>
         )}
 
         {shadable(entry) && (

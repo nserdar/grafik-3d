@@ -8,9 +8,11 @@ import { startUrlSync, takePendingCamera } from '../state/sceneUrl.ts';
 import { useSettings } from '../state/settings.ts';
 import { startClock } from '../state/clock.ts';
 import { onHistoryKey, startHistory } from '../state/history.ts';
+import { ProbeSync } from '../state/ProbeSync.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
 import { ObjectPanel } from './ObjectPanel.tsx';
+import { ProbeHud } from './ProbeHud.tsx';
 import { ViewToolbar } from './ViewToolbar.tsx';
 import { Viewport } from './Viewport.tsx';
 
@@ -63,6 +65,7 @@ export function App() {
     resync();
     const urlSync = startUrlSync(view, applyPendingCamera);
     const stopClock = startClock();
+    const probes = new ProbeSync(view);
 
     const unsubscribeObjects = store.subscribe((s, prev) => {
       if (
@@ -84,6 +87,7 @@ export function App() {
       unsubscribeSettings();
       urlSync.stop();
       stopClock();
+      probes.dispose();
       sync.dispose();
     };
   }, [view]);
@@ -94,6 +98,7 @@ export function App() {
       <div className="stage">
         <Viewport onReady={setView} />
         {view && <ViewToolbar view={view} />}
+        {view && <ProbeHud />}
       </div>
     </main>
   );

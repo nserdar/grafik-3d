@@ -1,6 +1,7 @@
 import { compressToEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ANIMATION } from '../core/animate.ts';
+import { DEFAULT_PROBE } from '../core/probe.ts';
 import { DEFAULT_SHADING } from '../core/shading.ts';
 import { DEFAULT_FIELD } from '../geometry/field.ts';
 import {
@@ -24,6 +25,7 @@ const obj = (latex: string, patch: Partial<SharedObject> = {}): SharedObject => 
   field: DEFAULT_FIELD,
   shading: DEFAULT_SHADING,
   animation: DEFAULT_ANIMATION,
+  probe: DEFAULT_PROBE,
   ...patch,
 });
 
@@ -172,5 +174,23 @@ describe('oynatma ayarları', () => {
       JSON.stringify({ v: 1, o: [{ l: 'a=1', c: '#000000', a: { mode: 'spin', speed: 1e9 } }] }),
     );
     expect(decodeScene(raw)!.objects[0]!.animation).toEqual(DEFAULT_ANIMATION);
+  });
+});
+
+describe('prob ayarları', () => {
+  it('kapalıyken yazılmaz; açıkken konum ve açı gidiş-dönüş', () => {
+    const closed = { ...scene, objects: [obj('z=x')] };
+    expect(decodeScene(encodeScene(closed))!.objects[0]!.probe).toEqual(DEFAULT_PROBE);
+    const probe = {
+      enabled: true,
+      at: [1.23456789, -2, 0.5] as [number, number, number],
+      angle: 1,
+    };
+    const open = { ...scene, objects: [obj('z=x', { probe })] };
+    expect(decodeScene(encodeScene(open))!.objects[0]!.probe).toEqual({
+      enabled: true,
+      at: [1.2346, -2, 0.5],
+      angle: 1,
+    });
   });
 });

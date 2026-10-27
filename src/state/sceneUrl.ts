@@ -33,7 +33,7 @@ export function currentScene(view: SceneView | null): SharedScene {
     objects: useObjects
       .getState()
       .objects.map(
-        ({ latex, color, visible, tRange, uRange, vRange, slider, field, shading, animation }) => ({
+        ({
           latex,
           color,
           visible,
@@ -44,6 +44,19 @@ export function currentScene(view: SceneView | null): SharedScene {
           field,
           shading,
           animation,
+          probe,
+        }) => ({
+          latex,
+          color,
+          visible,
+          tRange,
+          uRange,
+          vRange,
+          slider,
+          field,
+          shading,
+          animation,
+          probe,
         }),
       ),
     bounds: boundsText,

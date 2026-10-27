@@ -1,4 +1,5 @@
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
+import { DEFAULT_PROBE } from '../core/probe.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import { DEFAULT_FIELD, type FieldSettings } from '../geometry/field.ts';
 import { OBJECT_COLORS } from '../scene/objects.ts';
@@ -39,6 +40,7 @@ function rows(...items: (string | [string, ObjectPatch])[]): SharedObject[] {
       field: { ...DEFAULT_FIELD, ...p.field },
       shading: { ...DEFAULT_SHADING, ...p.shading },
       animation: { ...DEFAULT_ANIMATION, ...p.animation },
+      probe: DEFAULT_PROBE,
     };
   });
 }

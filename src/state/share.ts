@@ -6,6 +6,7 @@ import {
   type AnimationSettings,
   type PlayMode,
 } from '../core/animate.ts';
+import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import {
   DEFAULT_FIELD,
@@ -35,6 +36,7 @@ export interface SharedObject {
   field: FieldSettings;
   shading: ShadingSettings;
   animation: AnimationSettings;
+  probe: ProbeSettings;
 }
 
 export type AxisText = readonly [string, string];
@@ -76,6 +78,8 @@ interface Compact {
     g?: Partial<ShadingSettings>;
     /** Kaydırıcı oynatma kipi ve hızı (varsayılandan farklıysa). */
     a?: Partial<AnimationSettings>;
+    /** Prob: açık mı, konum, yön açısı (yalnızca açıksa yazılır). */
+    p?: { a?: number[]; t?: number };
   }[];
   b?: { x?: AxisText; y?: AxisText; z?: AxisText };
   e?: 1;
@@ -96,6 +100,7 @@ export function encodeScene(scene: SharedScene): string {
       ...diff('f', o.field, DEFAULT_FIELD),
       ...diff('g', o.shading, DEFAULT_SHADING),
       ...diff('a', o.animation, DEFAULT_ANIMATION),
+      ...probeCompact(o.probe),
     })),
   };
   const b: Compact['b'] = {};
@@ -139,6 +144,7 @@ export function decodeScene(encoded: string): SharedScene | null {
       field: fieldSettings(o.f),
       shading: shadingSettings(o.g),
       animation: animationSettings(o.a),
+      probe: probeSettings(o.p),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -175,6 +181,28 @@ function diff<K extends string, T extends object>(key: K, value: T, defaults: T)
     if (value[k] !== defaults[k]) out[k] = value[k];
   }
   return (Object.keys(out).length > 0 ? { [key]: out } : {}) as Partial<Record<K, Partial<T>>>;
+}
+
+const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
+
+function probeCompact(p: ProbeSettings): { p?: { a?: number[]; t?: number } } {
+  if (!p.enabled) return {};
+  return {
+    p: {
+      ...(p.at ? { a: p.at.map(round4) } : {}),
+      ...(p.angle !== 0 ? { t: round4(p.angle) } : {}),
+    },
+  };
+}
+
+function probeSettings(v: unknown): ProbeSettings {
+  if (!isRecord(v)) return DEFAULT_PROBE;
+  const at =
+    Array.isArray(v.a) && v.a.length === 3 && v.a.every(isFiniteNumber)
+      ? (v.a as [number, number, number])
+      : null;
+  const angle = isFiniteNumber(v.t) ? v.t : 0;
+  return { enabled: true, at, angle };
 }
 
 function animationSettings(v: unknown): AnimationSettings {

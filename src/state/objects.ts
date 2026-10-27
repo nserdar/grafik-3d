@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
+import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import { DEFAULT_FIELD, type FieldSettings } from '../geometry/field.ts';
 import { OBJECT_COLORS } from '../scene/objects.ts';
@@ -23,6 +24,8 @@ export interface PlotObject {
   shading: ShadingSettings;
   /** Kaydırıcı oynatma kipi ve hızı. */
   animation: AnimationSettings;
+  /** Yüzey probu: nokta, teğet düzlem, yönlü türev. */
+  probe: ProbeSettings;
 }
 
 export interface DrawState {
@@ -74,6 +77,7 @@ export function newObject(latex = ''): PlotObject {
     field: DEFAULT_FIELD,
     shading: DEFAULT_SHADING,
     animation: DEFAULT_ANIMATION,
+    probe: DEFAULT_PROBE,
   };
 }
 
