@@ -6,7 +6,7 @@ import { pickParams } from '../core/params.ts';
 import type { Vec3 as Triple } from '../core/classify.ts';
 import type { IntegralJob } from '../geometry/integralJob.ts';
 import type { MeshClient } from '../worker/client.ts';
-import { rangeOf, resolveObjects, type ObjectsResolution } from './analyze.ts';
+import { rangeOf, resolveObjects, surfaceRanges, type ObjectsResolution } from './analyze.ts';
 import { useObjects, type PlotObject } from './objects.ts';
 
 const XYZ = ['x', 'y', 'z'] as const;
@@ -49,11 +49,10 @@ export function integralJob(
     if (!t) return null;
     job.t = t;
   } else {
-    const u = rangeOf(targetObj.uRange, values);
-    const v = rangeOf(targetObj.vRange, values);
-    if (!u || !v) return null;
-    job.u = u;
-    job.v = v;
+    const uv = surfaceRanges(targetObj, target, values, bounds);
+    if (!uv) return null;
+    job.u = uv.u;
+    job.v = uv.v;
   }
   return job;
 }

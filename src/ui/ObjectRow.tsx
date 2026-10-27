@@ -261,17 +261,20 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         {entry.kind === 'surface' && (
           <>
             <RangeRow
-              name="u"
-              label={t.range('u')}
+              name={entry.coords ? 'θ' : 'u'}
+              label={t.range(entry.coords ? 'θ' : 'u')}
               value={obj.uRange}
               onChange={(uRange) => update(obj.id, { uRange })}
             />
-            <RangeRow
-              name="v"
-              label={t.range('v')}
-              value={obj.vRange}
-              onChange={(vRange) => update(obj.id, { vRange })}
-            />
+            {/* r = f(θ, z) ve z = f(r, θ)'da ikinci değişken kutuyu doldurur */}
+            {(!entry.coords || entry.coords === 'spherical') && (
+              <RangeRow
+                name={entry.coords ? 'φ' : 'v'}
+                label={t.range(entry.coords ? 'φ' : 'v')}
+                value={obj.vRange}
+                onChange={(vRange) => update(obj.id, { vRange })}
+              />
+            )}
           </>
         )}
 
@@ -1036,6 +1039,9 @@ function statusOf(
   }
   if (entry.kind === 'particle' && entry.mode === 'flow')
     return { text: t.flowLabel, error: false };
+  if (entry.kind === 'surface' && entry.coords) {
+    return { text: t.polarLabels[entry.coords], error: false };
+  }
   const drawn = ['explicit', 'implicit', 'surface', 'curve', 'field', 'particle'].includes(
     entry.kind,
   );

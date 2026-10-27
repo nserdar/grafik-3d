@@ -122,3 +122,64 @@ describe('vektör ve doğru parçası uçları', () => {
     expect(w.from).toEqual({ name: 'p' });
   });
 });
+
+describe('silindirik/küresel giriş', () => {
+  const at = (line: string, u: number, v: number, scope: Record<string, number> = {}) => {
+    const e = classify(line);
+    if (e.kind !== 'surface') throw new Error(`${line}: ${e.kind}`);
+    return e.comps.map((c) => compile(c, ['u', 'v'])(u, v, scope));
+  };
+
+  it('r = f(θ, z): (f cos θ, f sin θ, z)', () => {
+    const e = classify('r = 2 + z sin(theta)');
+    expect(e).toMatchObject({ kind: 'surface', coords: 'cylindrical', deps: [] });
+    const [x, y, z] = at('r = 2 + z sin(theta)', Math.PI / 2, 1);
+    expect(x).toBeCloseTo(0, 12);
+    expect(y).toBeCloseTo(3, 12);
+    expect(z).toBe(1);
+  });
+
+  it('z = f(r, θ): (r cos θ, r sin θ, f)', () => {
+    expect(classify('z = r^2 cos(2theta)')).toMatchObject({ kind: 'surface', coords: 'polar' });
+    const [x, y, z] = at('z = r^2 cos(2theta)', 0, 2);
+    expect([x, y, z]).toEqual([2, 0, 4]);
+  });
+
+  it('ρ = f(θ, φ): küresel, φ kutup açısı', () => {
+    expect(classify('rho = 1 + a sin(phi)')).toMatchObject({
+      kind: 'surface',
+      coords: 'spherical',
+      deps: ['a'],
+    });
+    const [x, y, z] = at('rho = 2 + 0 phi', 0, Math.PI / 2);
+    expect(x).toBeCloseTo(2, 12);
+    expect(y).toBeCloseTo(0, 12);
+    expect(z).toBeCloseTo(0, 12);
+    expect(at('rho = 2 + 0 theta', 1, 0)[2]).toBeCloseTo(2, 12);
+  });
+
+  it('θ ya da ikinci değişken yoksa eski anlam: parametre ya da açık yüzey', () => {
+    expect(classify('r = 2').kind).toBe('parameter');
+    expect(classify('rho = 3').kind).toBe('parameter');
+    expect(classify('theta = pi/4').kind).toBe('parameter');
+    expect(classify('z = r x')).toMatchObject({ kind: 'explicit', deps: ['r'] });
+  });
+
+  it('kısıt θ ve ikinci değişkenle yazılır', () => {
+    const e = classify('rho = 1 + 0 theta {phi < pi/2}');
+    expect(e).toMatchObject({ kind: 'surface', deps: [] });
+    expect(at('rho = 1 + 0 theta {phi < pi/2}', 0, 2)[0]).toBeNaN();
+    expect(at('rho = 1 + 0 theta {phi < pi/2}', 0, 1)[0]).toBeCloseTo(Math.sin(1), 12);
+  });
+
+  it('biçime ait olmayan koordinat değişkeni hata', () => {
+    expect(classify('r = x theta')).toMatchObject({
+      kind: 'error',
+      issue: { code: 'unexpected-variable' },
+    });
+    expect(classify('rho = z phi')).toMatchObject({
+      kind: 'error',
+      issue: { code: 'unexpected-variable' },
+    });
+  });
+});

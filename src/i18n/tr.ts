@@ -17,6 +17,11 @@ export const tr = {
   sliderValue: (name: string) => `${name} değeri`,
   computeFailed: 'Çizilemedi',
   notDrawnYet: 'Henüz çizilmiyor',
+  polarLabels: {
+    cylindrical: 'Silindirik yüzey · r = f(θ, z)',
+    polar: 'Kutupsal yüzey · z = f(r, θ)',
+    spherical: 'Küresel yüzey · ρ = f(θ, φ)',
+  },
   flowLabel: 'Akış yörüngesi · x′ = F(x)',
   invalidRange: 'Geçersiz aralık',
   invalidSlice: 'Dilim konumu bir sayı değil',

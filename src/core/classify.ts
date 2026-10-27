@@ -29,7 +29,17 @@ export type Entry =
   | { kind: 'explicit'; axis: Axis; expr: MathNode; deps: string[] }
   /** expr(x, y, z) = 0 */
   | { kind: 'implicit'; expr: MathNode; deps: string[] }
-  | { kind: 'surface'; name?: string; comps: Vec3<MathNode>; deps: string[] }
+  /**
+   * coords: silindirik/küresel girişten (r = f(θ, z), z = f(r, θ), ρ = f(θ, φ)) çevrilmiş
+   * yüzey; u = θ, v = ikinci değişken. Bkz. POLAR_FORMS.
+   */
+  | {
+      kind: 'surface';
+      name?: string;
+      comps: Vec3<MathNode>;
+      deps: string[];
+      coords?: PolarCoords;
+    }
   | { kind: 'curve'; name?: string; comps: Vec3<MathNode>; deps: string[] }
   /** sources: charges(…) ile kurulan alanda nokta yükleri (eşpotansiyel ve alan çizgileri için). */
   /**
@@ -84,6 +94,23 @@ export const INTEGRAL_OPS: readonly IntegralOp[] = ['lineint', 'flux', 'stokes',
 
 export type EntryKind = Entry['kind'];
 
+/** cylindrical: r = f(θ, z); polar: z = f(r, θ); spherical: ρ = f(θ, φ) (φ: kutup açısı). */
+export type PolarCoords = 'cylindrical' | 'polar' | 'spherical';
+
+/**
+ * Silindirik/küresel giriş biçimleri: sol taraf, satırı bu biçime sokan sağ taraf adları,
+ * u ve v'ye karşılık gelen adlar. θ, φ ve r yalnızca bu satırlarda değişkendir; başka
+ * satırlarda parametre adı olarak kullanılabilirler (θ = π/4).
+ */
+const POLAR_FORMS: Record<
+  string,
+  { coords: PolarCoords; triggers: string[]; u: string; v: string }
+> = {
+  r: { coords: 'cylindrical', triggers: ['theta', 'z'], u: 'theta', v: 'z' },
+  z: { coords: 'polar', triggers: ['theta'], u: 'theta', v: 'r' },
+  rho: { coords: 'spherical', triggers: ['theta', 'phi'], u: 'theta', v: 'phi' },
+};
+
 /** Nokta argümanı: doğrudan bir üçlü ya da adlı bir nokta (p). */
 export type PointRef = { tuple: Vec3<MathNode> } | { name: string };
 
@@ -135,6 +162,10 @@ function classifyBody(s: string): Entry {
   const def = functionHead(lhs);
   if (def) return classifyFunction(def.name, def.args, rhs);
 
+  // Silindirik/küresel: r = f(θ, z), z = f(r, θ), ρ = f(θ, φ)
+  const polar = classifyPolar(lhs, rhs);
+  if (polar) return polar;
+
   // Adlı tanım: F = (…), u = <…>, a = 2
   if (NAME_RE.test(lhs) && !COORDS.includes(lhs as Axis) && isSingleSymbol(lhs)) {
     if (RESERVED.has(lhs)) throw new ParseIssue('reserved-name', lhs);
@@ -162,6 +193,55 @@ function classifyBody(s: string): Entry {
   rejectVariables(vars, COORDS);
   if (vars.size === 0) throw new ParseIssue('not-an-object');
   return { kind: 'implicit', expr, deps: depsOf([expr]) };
+}
+
+/**
+ * Silindirik/küresel satırı u, v parametrik yüzeyine çevirir. Sağ tarafta θ (ya da biçimin
+ * ikinci değişkeni) yoksa null: r = 2 ve ρ = 1 gibi satırlar parametre olarak kalır.
+ */
+function classifyPolar(lhs: string, rhs: string): Extract<Entry, { kind: 'surface' }> | null {
+  const form = POLAR_FORMS[lhs];
+  if (!form || splitTuple(rhs)) return null;
+  const expr = parseExpression(rhs);
+  const symbols = symbolsIn(expr);
+  if (!form.triggers.some((n) => symbols.has(n))) return null;
+  // Biçimin kendi adları dışında koordinat değişkeni olamaz (r = xθ anlamsız).
+  rejectVariables(
+    variablesIn(expr),
+    [form.u, form.v].filter((n) => VARIABLES.has(n)),
+  );
+  const f = new math.ParenthesisNode(polarToUV(expr, form.coords));
+  const u = new math.SymbolNode('u');
+  const v = new math.SymbolNode('v');
+  const op = (o: string, fn: string, a: MathNode, b: MathNode) =>
+    new math.OperatorNode(o as '*', fn as 'multiply', [a, b]);
+  const call = (name: string, a: MathNode) => new math.FunctionNode(name, [a]);
+  let comps: Vec3<MathNode>;
+  if (form.coords === 'cylindrical') {
+    comps = [op('*', 'multiply', f, call('cos', u)), op('*', 'multiply', f, call('sin', u)), v];
+  } else if (form.coords === 'polar') {
+    comps = [op('*', 'multiply', v, call('cos', u)), op('*', 'multiply', v, call('sin', u)), f];
+  } else {
+    const s = op('*', 'multiply', f, call('sin', v));
+    comps = [
+      op('*', 'multiply', s, call('cos', u)),
+      op('*', 'multiply', s, call('sin', u)),
+      op('*', 'multiply', f, call('cos', v)),
+    ];
+  }
+  return { kind: 'surface', comps, deps: depsOf(comps), coords: form.coords };
+}
+
+/** θ → u ve biçimin ikinci değişkeni → v. */
+function polarToUV(node: MathNode, coords: PolarCoords): MathNode {
+  const form = Object.values(POLAR_FORMS).find((f) => f.coords === coords)!;
+  return node.transform((n) => {
+    if (n.type !== 'SymbolNode') return n;
+    const name = (n as SymbolNode).name;
+    if (name === form.u) return new math.SymbolNode('u');
+    if (name === form.v) return new math.SymbolNode('v');
+    return n;
+  });
 }
 
 /** Eşitliksiz satır: üçlü, vektör ya da z = f(x, y) kısaltması. */
@@ -500,9 +580,19 @@ function restrict(entry: Entry, conditions: MathNode[]): Entry {
     case 'surface':
     case 'curve':
     case 'field': {
-      check(entry.kind === 'surface' ? ['u', 'v'] : entry.kind === 'curve' ? ['t'] : COORDS);
-      const comps = entry.comps.map((c) => guard(c, conditions)) as Vec3<MathNode>;
-      return { ...entry, comps, deps: withDeps(entry.deps) };
+      // Silindirik/küresel satırın kısıtında θ ve ikinci değişken kullanılır: ρ = 1 {φ < π/2}
+      const conds =
+        entry.kind === 'surface' && entry.coords
+          ? conditions.map((c) => polarToUV(c, entry.coords!))
+          : conditions;
+      for (const c of conds) {
+        rejectVariables(
+          variablesIn(c),
+          entry.kind === 'surface' ? ['u', 'v'] : entry.kind === 'curve' ? ['t'] : COORDS,
+        );
+      }
+      const comps = entry.comps.map((c) => guard(c, conds)) as Vec3<MathNode>;
+      return { ...entry, comps, deps: [...new Set([...entry.deps, ...depsOf(conds)])].sort() };
     }
     case 'empty':
     case 'error':

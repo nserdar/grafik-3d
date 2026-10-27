@@ -197,6 +197,42 @@ export const EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'cylindrical',
+    group: 'surfaces',
+    title: { tr: 'Silindirik giriş: r = f(θ, z)', en: 'Cylindrical input: r = f(θ, z)' },
+    scene: scene(
+      rows(['r=2+\\frac{1}{2}\\sin\\left(3\\theta\\right)\\cos z', { shading: HEIGHT }]),
+      {},
+      true,
+    ),
+  },
+  {
+    id: 'polar-surface',
+    group: 'surfaces',
+    title: { tr: 'Maymun eyeri: z = r³ cos 3θ', en: 'Monkey saddle: z = r³ cos 3θ' },
+    scene: scene(
+      rows(['z=r^3\\cos\\left(3\\theta\\right)\\left\\{r\\le1.5\\right\\}', { shading: HEIGHT }]),
+      {
+        x: ['-2', '2'],
+        y: ['-2', '2'],
+        z: ['-4', '4'],
+      },
+    ),
+  },
+  {
+    id: 'spherical',
+    group: 'surfaces',
+    title: { tr: 'Küresel giriş: ρ = f(θ, φ)', en: 'Spherical input: ρ = f(θ, φ)' },
+    scene: scene(
+      rows([
+        '\\rho=2+\\frac{1}{2}\\sin\\left(4\\theta\\right)\\sin^2\\varphi',
+        { shading: HEIGHT },
+      ]),
+      {},
+      true,
+    ),
+  },
+  {
     id: 'gradient',
     group: 'calculus',
     title: { tr: 'Gradyan alanı', en: 'Gradient field' },

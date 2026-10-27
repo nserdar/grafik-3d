@@ -143,12 +143,32 @@ export function rangeOf(texts: readonly [string, string], params: Params): [numb
   return Number.isFinite(a) && Number.isFinite(b) && a < b ? [a, b] : null;
 }
 
+/**
+ * Yüzeyin u, v aralıkları. Silindirik/küresel girişte u = θ (u satırı); r = f(θ, z)'de z
+ * kutunun z aralığı, z = f(r, θ)'da r ∈ [0, kutunun xy köşesine uzaklık]; ρ = f(θ, φ)'de
+ * φ v satırından. Geçersizse null.
+ */
+export function surfaceRanges(
+  obj: PlotObject,
+  entry: Entry,
+  params: Params,
+  bounds: Bounds,
+): { u: [number, number]; v: [number, number] } | null {
+  const u = rangeOf(obj.uRange, params);
+  const coords = entry.kind === 'surface' ? entry.coords : undefined;
+  let v: [number, number] | null;
+  if (coords === 'cylindrical') v = [...bounds.z];
+  else if (coords === 'polar') {
+    const reach = (a: 'x' | 'y') => Math.max(Math.abs(bounds[a][0]), Math.abs(bounds[a][1]));
+    v = [0, Math.hypot(reach('x'), reach('y'))];
+  } else v = rangeOf(obj.vRange, params);
+  return u && v ? { u, v } : null;
+}
+
 /** Satırın kullandığı aralıklar geçerli mi (eğride t, yüzeyde u ve v)? */
 export function rangesValid(obj: PlotObject, entry: Entry, params: Params): boolean {
   if (entry.kind === 'curve') return rangeOf(obj.tRange, params) !== null;
-  if (entry.kind === 'surface') {
-    return rangeOf(obj.uRange, params) !== null && rangeOf(obj.vRange, params) !== null;
-  }
+  if (entry.kind === 'surface') return surfaceRanges(obj, entry, params, DEFAULT_BOUNDS) !== null;
   if (entry.kind === 'field') return fieldOptions(obj.field, params) !== null;
   return true;
 }
@@ -196,9 +216,8 @@ export function jobFor(
       ? jobFromEntry(entry, bounds, params, { scale, field, ...(wires ? { wires } : {}) })
       : null;
   } else if (entry.kind === 'surface') {
-    const u = rangeOf(obj.uRange, values);
-    const v = rangeOf(obj.vRange, values);
-    job = u && v ? jobFromEntry(entry, bounds, params, { u, v }) : null;
+    const uv = surfaceRanges(obj, entry, values, bounds);
+    job = uv ? jobFromEntry(entry, bounds, params, uv) : null;
   } else {
     job = jobFromEntry(entry, bounds, params);
   }

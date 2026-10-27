@@ -59,6 +59,8 @@ export function latexToText(latex: string, convert: AsciiConverter): string {
     // \vec{F}, \vec F → F
     .replace(/\\vec\s*\{([^{}]*)\}/g, '$1')
     .replace(/\\vec\s*/g, '')
+    // φ'nin iki yazımı aynı ad: küresel giriş ρ = f(θ, φ)
+    .replace(/\\varphi/g, '\\phi')
     // \operatorname{arctan} gibi çok harfli adlar MathLive'da "a r c t a n" olur; \text ad olarak kalır.
     .replace(/\\(?:operatorname|mathrm|text)\{([A-Za-z]{2,})\}/g, '\\text{$1}')
     .replace(new RegExp(`\\\\(${TEXT_FUNCTIONS.join('|')})(?![A-Za-z])`, 'g'), '\\text{$1}');

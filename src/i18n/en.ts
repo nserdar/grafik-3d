@@ -15,6 +15,11 @@ export const en: Messages = {
   sliderMax: 'Slider maximum',
   sliderValue: (name) => `Value of ${name}`,
   computeFailed: 'Could not be drawn',
+  polarLabels: {
+    cylindrical: 'Cylindrical surface · r = f(θ, z)',
+    polar: 'Polar surface · z = f(r, θ)',
+    spherical: 'Spherical surface · ρ = f(θ, φ)',
+  },
   flowLabel: 'Flow trajectory · x′ = F(x)',
   notDrawnYet: 'Not drawn yet',
   invalidRange: 'Invalid range',

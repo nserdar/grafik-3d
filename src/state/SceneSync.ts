@@ -5,7 +5,7 @@ import type { MeshClient } from '../worker/client.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
 import type { Bounds } from '../core/bounds.ts';
 import { resolveShading, type ResolvedShading } from '../core/shading.ts';
-import { analyze, entryOf, jobFor, rangeOf, resolveObjects } from './analyze.ts';
+import { analyze, entryOf, jobFor, resolveObjects, surfaceRanges } from './analyze.ts';
 import type { DrawState, PlotObject } from './objects.ts';
 
 /** Hatalı satırın son geçerli çiziminin saydamlığı. */
@@ -200,9 +200,12 @@ function shadingFor(
 ): ResolvedShading | null {
   const entry = entryOf(obj, resolution);
   if (entry.kind === 'function' && !isSurfaceFunction(entry)) return null;
-  const u = rangeOf(obj.uRange, resolution.values);
-  const v = rangeOf(obj.vRange, resolution.values);
-  return resolveShading(obj.shading, entry, bounds, u && v ? { u, v } : undefined);
+  return resolveShading(
+    obj.shading,
+    entry,
+    bounds,
+    surfaceRanges(obj, entry, resolution.values, bounds) ?? undefined,
+  );
 }
 
 /** Satır çizilebilir bir türdeyken hatalı mı (yoksa boş ya da çizilmeyen bir tür mü)? */
