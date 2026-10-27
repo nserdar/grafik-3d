@@ -37,7 +37,7 @@ import {
   updateClipping,
   type SurfaceStyle,
 } from './objects.ts';
-import { DARK_THEME, LIGHT_THEME, type SceneTheme } from './theme.ts';
+import { DARK_THEME, LIGHT_THEME, PROJECTOR_THEME, type SceneTheme } from './theme.ts';
 import {
   easeInOutCubic,
   fitDistance,
@@ -104,6 +104,9 @@ export class SceneView {
   private frame = 0;
   private animation = 0;
   private morphUntil = 0;
+  /** Projektör teması (sistem tercihinden bağımsız) ve eksen etiketi büyütmesi. */
+  private projector = false;
+  private labelScale = 1;
   private readonly viewListeners = new Set<() => void>();
   private viewportHeight = 1;
   private bottomInset = 0;
@@ -359,6 +362,70 @@ export class SceneView {
     return offset.length() * (outFit / screenFit);
   }
 
+  /**
+   * Klavyeyle döndürme: hedef etrafında yatay (z ekseni) ve dikey açı (radyan). Dikey açı
+   * kutuplara varmadan durur (z yukarı tekilliği).
+   */
+  orbitBy(dAzimuth: number, dElevation: number) {
+    this.stopAnimation();
+    const target = this.controls.target;
+    const off = this.camera.position.clone().sub(target);
+    const r = off.length();
+    const azimuth = Math.atan2(off.y, off.x) + dAzimuth;
+    const limit = Math.PI / 2 - 0.02;
+    const elevation = Math.max(-limit, Math.min(limit, Math.asin(off.z / r) + dElevation));
+    this.camera.position.set(
+      target.x + r * Math.cos(elevation) * Math.cos(azimuth),
+      target.y + r * Math.cos(elevation) * Math.sin(azimuth),
+      target.z + r * Math.sin(elevation),
+    );
+    this.afterKeyboardMove();
+  }
+
+  /** Klavyeyle yakınlaştırma: uzaklık `factor` ile çarpılır (sınırlar içinde). */
+  zoomBy(factor: number) {
+    this.stopAnimation();
+    const target = this.controls.target;
+    const off = this.camera.position.clone().sub(target);
+    const d = Math.max(
+      this.controls.minDistance,
+      Math.min(this.controls.maxDistance, off.length() * factor),
+    );
+    this.camera.position.copy(target).addScaledVector(off.normalize(), d);
+    this.afterKeyboardMove();
+  }
+
+  /** Klavyeyle kaydırma: ekran düzleminde, uzaklığın `dx`, `dy` katı kadar. */
+  panBy(dx: number, dy: number) {
+    this.stopAnimation();
+    const d = this.camera.position.distanceTo(this.controls.target);
+    const right = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+    const up = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+    const shift = right.multiplyScalar(dx * d).add(up.multiplyScalar(dy * d));
+    this.camera.position.add(shift);
+    this.controls.target.add(shift);
+    this.afterKeyboardMove();
+  }
+
+  /** Kamera bakışı, sesli okuma için: yatay ve dikey açı (derece), hedefe uzaklık. */
+  describeView(): { azimuth: number; elevation: number; distance: number } {
+    const off = this.camera.position.clone().sub(this.controls.target);
+    const r = off.length();
+    const deg = (rad: number) => Math.round((rad * 180) / Math.PI);
+    return {
+      azimuth: ((deg(Math.atan2(off.y, off.x)) % 360) + 360) % 360,
+      elevation: deg(Math.asin(off.z / r)),
+      distance: r,
+    };
+  }
+
+  private afterKeyboardMove() {
+    this.camera.lookAt(this.controls.target);
+    this.controls.update();
+    this.requestRender();
+    this.emitViewChange();
+  }
+
   /** Ekrandaki bakıştan z ekseni etrafında `turn` radyan dönmüş, hedefe `distance` uzaklıkta duruş. */
   orbitPose(turn: number, distance: number): CameraPose {
     const center = this.controls.target;
@@ -434,7 +501,7 @@ export class SceneView {
     cam.clearViewOffset();
     cam.updateProjectionMatrix();
     this.axes?.traverse((o) => {
-      if (o instanceof Sprite) updateLabelScale(o, labelHeight, FOV);
+      if (o instanceof Sprite) updateLabelScale(o, labelHeight / this.labelScale, FOV);
     });
 
     // Saydam arka plan (PNG): sahne arka planı kaldırılır, temizleme rengi saydam.
@@ -626,12 +693,25 @@ export class SceneView {
 
   private updateLabels() {
     this.axes?.traverse((o) => {
-      if (o instanceof Sprite) updateLabelScale(o, this.viewportHeight, FOV);
+      if (o instanceof Sprite) updateLabelScale(o, this.viewportHeight / this.labelScale, FOV);
     });
   }
 
+  /** Görünüm tercihleri: projektör teması ve eksen etiketlerinin büyütmesi. */
+  setDisplay(projector: boolean, labelScale: number) {
+    if (projector === this.projector && labelScale === this.labelScale) return;
+    this.projector = projector;
+    this.labelScale = labelScale;
+    this.onColorSchemeChange();
+  }
+
+  private themeOf(): SceneTheme {
+    if (this.projector) return PROJECTOR_THEME;
+    return this.darkQuery.matches ? DARK_THEME : LIGHT_THEME;
+  }
+
   private onColorSchemeChange = () => {
-    this.theme = this.darkQuery.matches ? DARK_THEME : LIGHT_THEME;
+    this.theme = this.themeOf();
     this.rebuildAxes();
     this.requestRender();
   };

@@ -21,3 +21,12 @@ export const DARK_THEME: SceneTheme = {
   axis: { x: 0xff6b6b, y: 0x69db7c, z: 0x6ea8ff },
   label: '#c8c8d2',
 };
+
+/** Projektör: beyaz zemin, siyah yazı, koyu ızgara ve doygun eksen renkleri. */
+export const PROJECTOR_THEME: SceneTheme = {
+  background: 0xffffff,
+  grid: 0x3c3c46,
+  gridOpacity: 0.55,
+  axis: { x: 0xc01818, y: 0x137a2a, z: 0x1446b8 },
+  label: '#000000',
+};

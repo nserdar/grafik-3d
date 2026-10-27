@@ -189,6 +189,26 @@ export const en: Messages = {
     close: 'Close',
   },
 
+  a11y: {
+    canvasRole: '3D scene',
+    canvasLabel: 'Graph scene',
+    keys: '← → rotate · ↑ ↓ tilt · + − zoom · W A S D pan · 0 home view · 1–4 preset views · Shift fine step · ? summary',
+    view: (azimuth, elevation, distance) =>
+      `View: azimuth ${azimuth}°, elevation ${elevation}°, distance ${distance}`,
+    summaryTitle: 'Scene summary',
+    count: (n) => `${n} row${n === 1 ? '' : 's'}`,
+    row: (i, text, status) => `Row ${i}: ${text}${status ? ` (${status})` : ''}`,
+    hidden: 'hidden',
+    empty: 'empty',
+    changed: (i, text) => `Row ${i} updated: ${text}`,
+    added: (i) => `Row ${i} added`,
+    removed: 'Row deleted',
+    error: (i, message) => `Row ${i}: ${message}`,
+    display: 'Display settings',
+    largeText: 'Large text',
+    projector: 'Projector theme (light, high contrast)',
+  },
+
   present: {
     button: 'Presentation',
     title: 'Presentation',

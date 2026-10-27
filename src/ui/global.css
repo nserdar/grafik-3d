@@ -16,13 +16,25 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='projector']) {
     --bg: #141417;
     --fg: #e8e8ec;
     --panel: #1c1c21;
     --error: #ff8787;
     --accent: #8b97ff;
   }
+}
+
+:root[data-theme='projector'] {
+  /* Projektör: açık, yüksek karşıtlık (sistemin koyu tercihine bakılmaz) */
+  --bg: #ffffff;
+  --fg: #000000;
+  --panel: #ffffff;
+  --line: color-mix(in srgb, var(--fg) 28%, transparent);
+  --muted: color-mix(in srgb, var(--fg) 72%, transparent);
+  --error: #b00020;
+  --accent: #2b39c8;
+  color-scheme: light;
 }
 
 * {
@@ -1235,4 +1247,84 @@ button,
 
 .embed-bar .view-button {
   white-space: nowrap;
+}
+
+/* Erişilebilirlik */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viewport:focus {
+  outline: none;
+}
+
+.viewport:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.canvas-keys {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  color: var(--fg);
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.canvas-keys.visible {
+  opacity: 1;
+}
+
+/* Büyük yazı: satırlar ve sahne üstü denetimler büyür (başlık ve tutamak sığsın diye aynı kalır) */
+.large-text .panel-scroll,
+.large-text .view-toolbar,
+.large-text .present-bar,
+.large-text .probe-hud,
+.large-text .canvas-keys {
+  zoom: 1.3;
+}
+
+.display-button {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.display-menu {
+  /* Düğme panelin solunda: menü sağa doğru açılır */
+  right: auto;
+  left: 0;
+  width: 240px;
+  white-space: normal;
+  text-align: left;
+}
+
+.display-menu input {
+  /* .share-manual input (bağlantı alanı) genişliğini almasın */
+  width: auto;
+  flex: none;
+  margin: 0;
+}
+
+/* Telefonda araç çubuğu zaten ekran genişliğinde: büyütülürse taşar */
+@media (max-width: 700px) {
+  .large-text .view-toolbar {
+    zoom: 1;
+  }
 }

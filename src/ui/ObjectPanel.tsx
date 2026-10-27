@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useLang, useT } from '../i18n/index.ts';
 import { useObjects } from '../state/objects.ts';
+import { DisplayMenu } from './DisplayMenu.tsx';
 import { ExamplesMenu } from './ExamplesMenu.tsx';
 import { HistoryButtons } from './HistoryButtons.tsx';
 import { ObjectRow } from './ObjectRow.tsx';
@@ -68,6 +69,7 @@ export function ObjectPanel({ onInsetChange }: { onInsetChange: (px: number) => 
             >
               {t.language.other}
             </button>
+            <DisplayMenu />
             <ExamplesMenu />
             <ShareButton />
             <button

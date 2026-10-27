@@ -195,6 +195,27 @@ export const tr = {
     close: 'Kapat',
   },
 
+  a11y: {
+    canvasRole: '3B sahne',
+    canvasLabel: 'Grafik sahnesi',
+    keys: '← → döndür · ↑ ↓ eğ · + − yakınlaş · W A S D kaydır · 0 ana görünüm · 1–4 hazır görünümler · Shift ince adım · ? özet',
+    view: (azimuth: number, elevation: number, distance: string) =>
+      `Görünüm: yatay ${azimuth}°, yükseklik ${elevation}°, uzaklık ${distance}`,
+    summaryTitle: 'Sahne özeti',
+    count: (n: number) => `${n} satır`,
+    row: (i: number, text: string, status: string) =>
+      `Satır ${i}: ${text}${status ? ` (${status})` : ''}`,
+    hidden: 'gizli',
+    empty: 'boş',
+    changed: (i: number, text: string) => `Satır ${i} güncellendi: ${text}`,
+    added: (i: number) => `Satır ${i} eklendi`,
+    removed: 'Satır silindi',
+    error: (i: number, message: string) => `Satır ${i}: ${message}`,
+    display: 'Görünüm ayarları',
+    largeText: 'Büyük yazı',
+    projector: 'Projektör teması (açık, yüksek karşıtlık)',
+  },
+
   present: {
     button: 'Sunum',
     title: 'Sunum',

@@ -6,6 +6,7 @@ import type { SceneView } from '../scene/SceneView.ts';
 import { useObjects } from '../state/objects.ts';
 import { startUrlSync, takePendingCamera } from '../state/sceneUrl.ts';
 import { useSettings } from '../state/settings.ts';
+import { applyDisplayToDocument, labelScaleOf, useDisplay } from '../state/display.ts';
 import { isEmbed } from '../state/embed.ts';
 import { goToStep, usePresentation } from '../state/presentation.ts';
 import { isManualClock, onManualClockChange, startClock } from '../state/clock.ts';
@@ -20,6 +21,7 @@ import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
 import { ObjectPanel } from './ObjectPanel.tsx';
 import { ProbeHud } from './ProbeHud.tsx';
+import { Announcer, SceneSummary } from './SceneSummary.tsx';
 import { EmbedBar } from './EmbedBar.tsx';
 import { PresentationBar } from './PresentationBar.tsx';
 import { ViewToolbar } from './ViewToolbar.tsx';
@@ -117,6 +119,14 @@ export function App() {
     };
   }, [view, embedded]);
 
+  // Görünüm tercihleri: belge (CSS) ve sahne (tema, etiket boyu)
+  const largeText = useDisplay((s) => s.largeText);
+  const projector = useDisplay((s) => s.projector);
+  useEffect(() => {
+    applyDisplayToDocument({ largeText, projector });
+    view?.setDisplay(projector, labelScaleOf({ largeText, projector }));
+  }, [largeText, projector, view]);
+
   // Sunum ve gömme kipinde panel ve araç çubuğu yok: sahne tüm alanı kaplar.
   const chromeless = presenting || embedded;
   useEffect(() => {
@@ -136,6 +146,8 @@ export function App() {
         {view && !chromeless && <ViewToolbar view={view} />}
         {view && embedded && <EmbedBar view={view} />}
         {view && <ProbeHud />}
+        <SceneSummary />
+        <Announcer />
         {view && (presenting || (embedded && hasSteps)) && (
           <PresentationBar view={view} embedded={embedded} />
         )}

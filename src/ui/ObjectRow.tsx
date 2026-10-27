@@ -1003,7 +1003,8 @@ function symbolicMarkup(entry: Entry): string | null {
   return markup;
 }
 
-function statusOf(
+/** Satırın durum satırı (tür, değer ya da hata); sahne özetinde de kullanılır. */
+export function statusOf(
   t: Messages,
   obj: PlotObject,
   entry: Entry,
