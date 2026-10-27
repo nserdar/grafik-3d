@@ -537,6 +537,8 @@ function fieldOf(spec: FieldSpec, p: Params): FieldFn {
 }
 
 const AXIS_INDEX = { x: 0, y: 1, z: 2 } as const;
+/** Kesit ve kesişim tüplerinin yarıçapı, kutu boyuna oranla. */
+const SECTION_RADIUS = 0.008;
 export const SECTION_COLORS = { slice: '#f0e442', intersection: '#d55e00', projection: '#888888' };
 
 /** Ana ağa ek katmanlar (veri koordinatında). */
@@ -549,7 +551,8 @@ function addSections(mesh: MeshData, bounds: Bounds, s: SectionOptions, p: Param
     if (!lines.length) return;
     const k = s.scale;
     const w = lines.map((l) => l.map((q) => [q[0] * k[0], q[1] * k[1], q[2] * k[2]] as Point3));
-    extras.push({ ...toDataSpace(tubeMesh(w, span * 0.004, 8), k), color, role });
+    // Yüzeylerin içine yarı gömülü kalır: kalın tüp ki seçilsin
+    extras.push({ ...toDataSpace(tubeMesh(w, span * SECTION_RADIUS, 8), k), color, role });
   };
 
   if (s.slice && count > 0) {
