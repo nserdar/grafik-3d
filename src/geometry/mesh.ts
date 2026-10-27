@@ -4,15 +4,24 @@ export interface MeshData {
   positions: Float32Array;
   normals: Float32Array;
   indices: Uint32Array;
+  /**
+   * Parametrik yüzeylerde düğümün (u, v) değeri, aralığa göre [0, 1]'e ölçekli; yüzey
+   * üzerindeki u/v ızgara çizgileri bundan çizilir.
+   */
+  params?: Float32Array;
   /** Varsa ağ tek bir örnektir; sahne bu matrislerle çoğaltarak çizer (vektör alanı). */
   instances?: InstanceData;
 }
 
 /**
  * Tanımlı `from` düğümü ile tanımsız `to` düğümü arasındaki kenarda tanım kümesinin
- * sınırına en yakın tanımlı noktayı döndürür (ör. ikiye bölmeyle).
+ * sınırına en yakın tanımlı noktayı döndürür (ör. ikiye bölmeyle). İsteğe bağlı dördüncü
+ * değer noktanın kenar üzerindeki konumudur (0 = from, 1 = to); (u, v) ara değeri için.
  */
-export type BoundaryFn = (from: number, to: number) => readonly [number, number, number] | null;
+export type BoundaryFn = (
+  from: number,
+  to: number,
+) => readonly [number, number, number] | readonly [number, number, number, number] | null;
 
 /**
  * nu × nv'lik düzenli ızgaradan üçgen ağı kurar. `points` her düğüm için (x, y, z)
@@ -34,6 +43,8 @@ export interface GridOptions {
    */
   wrapU?: boolean;
   wrapV?: boolean;
+  /** Düğümlerin [0, 1]'e ölçekli (u, v) değerlerini de üret (MeshData.params). */
+  params?: boolean;
 }
 
 export function gridMesh(
@@ -59,6 +70,12 @@ export function gridMesh(
   }
 
   const nrm: number[] = new Array<number>(count * 3).fill(0);
+  const uv: number[] = [];
+  if (options.params) {
+    for (let j = 0; j < nv; j++) {
+      for (let i = 0; i < nu; i++) uv.push(i / (nu - 1), j / (nv - 1));
+    }
+  }
   for (let j = 0; j < nv; j++) {
     for (let i = 0; i < nu; i++) {
       const k = i + j * nu;
@@ -83,6 +100,13 @@ export function gridMesh(
         idx = pos.length / 3;
         pos.push(p[0], p[1], p[2]);
         nrm.push(0, 0, 0);
+        if (options.params) {
+          const t = p[3] ?? 0.5;
+          uv.push(
+            uv[2 * from]! + t * (uv[2 * to]! - uv[2 * from]!),
+            uv[2 * from + 1]! + t * (uv[2 * to + 1]! - uv[2 * from + 1]!),
+          );
+        }
       }
       edgePoints.set(key, idx);
     }
@@ -122,11 +146,13 @@ export function gridMesh(
 
   if (pos.length > count * 3) extraVertexNormals(pos, nrm, indices, count);
 
-  return {
+  const mesh: MeshData = {
     positions: Float32Array.from(pos),
     normals: Float32Array.from(nrm),
     indices: Uint32Array.from(indices),
   };
+  if (options.params) mesh.params = Float32Array.from(uv);
+  return mesh;
 }
 
 type Vec = [number, number, number];

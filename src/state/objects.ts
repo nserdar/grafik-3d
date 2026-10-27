@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import { DEFAULT_FIELD, type FieldSettings } from '../geometry/field.ts';
 import { OBJECT_COLORS } from '../scene/objects.ts';
 
@@ -17,6 +18,8 @@ export interface PlotObject {
   slider: [string, string];
   /** Vektör alanı çizim ayarları. */
   field: FieldSettings;
+  /** Yüzey boyaması: yükseklik rengi, kontur, ızgara çizgileri. */
+  shading: ShadingSettings;
 }
 
 export interface DrawState {
@@ -61,6 +64,7 @@ export function newObject(latex = ''): PlotObject {
     vRange: ['0', '\\pi'],
     slider: ['-10', '10'],
     field: DEFAULT_FIELD,
+    shading: DEFAULT_SHADING,
   };
 }
 

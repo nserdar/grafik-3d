@@ -468,6 +468,11 @@ math-field::part(menu-toggle) {
   max-width: 64px;
 }
 
+.shading-row {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
 .field-check {
   display: inline-flex;
   align-items: center;

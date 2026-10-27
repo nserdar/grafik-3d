@@ -1,5 +1,6 @@
 import { compressToEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_SHADING } from '../core/shading.ts';
 import { DEFAULT_FIELD } from '../geometry/field.ts';
 import {
   decodeScene,
@@ -13,13 +14,14 @@ import {
 
 const obj = (latex: string, patch: Partial<SharedObject> = {}): SharedObject => ({
   latex,
-  color: '#5b6cf0',
+  color: '#0072b2',
   visible: true,
   tRange: ['0', '2\\pi'],
   uRange: ['0', '2\\pi'],
   vRange: ['0', '\\pi'],
   slider: ['-10', '10'],
   field: DEFAULT_FIELD,
+  shading: DEFAULT_SHADING,
   ...patch,
 });
 
@@ -144,5 +146,17 @@ describe('vektör alanı ayarları', () => {
     expect(decodeScene(encode({ density: 4, colorByMagnitude: false }))!.objects[0]!.field).toEqual(
       { ...DEFAULT_FIELD, density: 4, colorByMagnitude: false },
     );
+  });
+});
+
+describe('yüzey boyama ayarları', () => {
+  it('gidiş-dönüş; bozuk değerler varsayılana döner', () => {
+    const shading = { colorMode: 'height', contours: true, grid: false } as const;
+    const s = { ...scene, objects: [obj('z=x', { shading })] };
+    expect(decodeScene(encodeScene(s))!.objects[0]!.shading).toEqual(shading);
+    const raw = compressToEncodedURIComponent(
+      JSON.stringify({ v: 1, o: [{ l: 'z', c: '#000000', g: { colorMode: 'x', grid: 3 } }] }),
+    );
+    expect(decodeScene(raw)!.objects[0]!.shading).toEqual(DEFAULT_SHADING);
   });
 });

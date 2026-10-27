@@ -12,6 +12,8 @@ import {
 } from 'three';
 import type { Bounds } from '../core/bounds.ts';
 import type { InstanceData } from '../geometry/field.ts';
+import type { ResolvedShading } from '../core/shading.ts';
+import { applyShading, extentOf, installShading } from './shading.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 
 export interface SurfaceStyle {
@@ -19,6 +21,8 @@ export interface SurfaceStyle {
   /** 0–1; 1'den küçükse yarı saydam. */
   opacity: number;
   visible: boolean;
+  /** Yüzey boyaması (yükseklik rengi, kontur, ızgara); yoksa düz renk. */
+  shading?: ResolvedShading;
 }
 
 /** Görüntü kutusunun 6 yüzü: dışarıda kalan parçalar çizilmez. */
@@ -39,6 +43,7 @@ export function createSurface(data: MeshData, style: SurfaceStyle, clip: Plane[]
   geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
   geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
   geometry.setIndex(new BufferAttribute(data.indices, 1));
+  if (data.params) geometry.setAttribute('aParam', new BufferAttribute(data.params, 2));
   geometry.computeBoundingSphere();
 
   const transparent = style.opacity < 1;
@@ -57,6 +62,9 @@ export function createSurface(data: MeshData, style: SurfaceStyle, clip: Plane[]
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
   });
+  // Renk ölçeği ve kontur adımı yüzeyin kendi aralığına göre ayarlanır (bkz. shading.ts).
+  material.userData.extent = extentOf(data.positions);
+  if (style.shading) installShading(material, style.shading);
   const mesh = new Mesh(geometry, material);
   mesh.visible = style.visible;
   return mesh;
@@ -100,6 +108,13 @@ export function applyStyle(mesh: Mesh, style: SurfaceStyle) {
   const m = mesh.material as MeshStandardMaterial;
   const transparent = style.opacity < 1;
   if (!mesh.userData.ownColors) m.color.set(style.color);
+  if (style.shading) {
+    if (m.userData.shading) applyShading(m, style.shading);
+    else {
+      installShading(m, style.shading);
+      m.needsUpdate = true;
+    }
+  }
   m.opacity = style.opacity;
   if (m.transparent !== transparent) {
     m.transparent = transparent;
@@ -116,5 +131,16 @@ export function updateClipping(root: Object3D, clip: Plane[]) {
   });
 }
 
-/** Nesneler için varsayılan renkler; eksen renklerinden (kırmızı, yeşil, mavi) ayrışır. */
-export const OBJECT_COLORS = ['#5b6cf0', '#f08c00', '#0ca678', '#d6336c', '#7048e8', '#1098ad'];
+/**
+ * Nesneler için varsayılan renkler: Okabe–Ito paleti (renk körlüğüne dayanıklı). Siyah koyu
+ * temada görünmediği için yok; sarı açık temada zayıf kaldığı için en sonda.
+ */
+export const OBJECT_COLORS = [
+  '#0072b2', // mavi
+  '#e69f00', // turuncu
+  '#009e73', // mavimsi yeşil
+  '#cc79a7', // kırmızımsı mor
+  '#56b4e9', // gök mavisi
+  '#d55e00', // kızıl
+  '#f0e442', // sarı
+];

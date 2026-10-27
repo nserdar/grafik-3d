@@ -23,6 +23,14 @@ export const tr = {
 
   toggleList: 'Listeyi aç/kapat',
 
+  shading: {
+    color: 'Renk',
+    solid: 'Düz renk',
+    height: 'Yüksekliğe göre',
+    contours: 'Kontur',
+    grid: 'Izgara',
+  },
+
   field: {
     length: 'Ok boyu',
     linear: 'Orantılı',

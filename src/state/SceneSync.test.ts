@@ -150,6 +150,10 @@ describe('SceneSync: hatalıyken son geçerli çizim', () => {
     s.scene.sync([o], false);
     s.finish(o.id);
     s.scene.sync([{ ...o, latex: 'z=x+', color: '#000000' }], false);
-    expect(s.shown.get(o.id)).toEqual({ color: '#000000', opacity: STALE_OPACITY, visible: true });
+    expect(s.shown.get(o.id)).toMatchObject({
+      color: '#000000',
+      opacity: STALE_OPACITY,
+      visible: true,
+    });
   });
 });

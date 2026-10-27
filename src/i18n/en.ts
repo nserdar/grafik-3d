@@ -20,6 +20,14 @@ export const en: Messages = {
   invalidSlice: 'Slice position is not a number',
   length: 'length',
 
+  shading: {
+    color: 'Color',
+    solid: 'Solid color',
+    height: 'By height',
+    contours: 'Contours',
+    grid: 'Grid',
+  },
+
   field: {
     length: 'Arrow length',
     linear: 'Proportional',

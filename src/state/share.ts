@@ -1,4 +1,5 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
+import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import {
   DEFAULT_FIELD,
   MAX_DENSITY,
@@ -25,6 +26,7 @@ export interface SharedObject {
   vRange: [string, string];
   slider: [string, string];
   field: FieldSettings;
+  shading: ShadingSettings;
 }
 
 export type AxisText = readonly [string, string];
@@ -47,7 +49,7 @@ const DEFAULT_U: AxisText = ['0', '2\\pi'];
 const DEFAULT_V: AxisText = ['0', '\\pi'];
 const DEFAULT_SLIDER: AxisText = ['-10', '10'];
 const DEFAULT_AXIS: AxisText = ['-5', '5'];
-const FALLBACK_COLOR = '#5b6cf0';
+const FALLBACK_COLOR = '#0072b2';
 
 /** Kısa anahtarlı biçim: varsayılan değerler yazılmaz, böylece bağlantı kısa kalır. */
 interface Compact {
@@ -62,6 +64,8 @@ interface Compact {
     s?: AxisText;
     /** Vektör alanı ayarlarının varsayılandan farklı olanları. */
     f?: Partial<FieldSettings>;
+    /** Yüzey boyamasının varsayılandan farklı olanları. */
+    g?: Partial<ShadingSettings>;
   }[];
   b?: { x?: AxisText; y?: AxisText; z?: AxisText };
   e?: 1;
@@ -79,7 +83,8 @@ export function encodeScene(scene: SharedScene): string {
       ...(sameRange(o.uRange, DEFAULT_U) ? {} : { u: o.uRange }),
       ...(sameRange(o.vRange, DEFAULT_V) ? {} : { v: o.vRange }),
       ...(sameRange(o.slider, DEFAULT_SLIDER) ? {} : { s: o.slider }),
-      ...fieldDiff(o.field),
+      ...diff('f', o.field, DEFAULT_FIELD),
+      ...diff('g', o.shading, DEFAULT_SHADING),
     })),
   };
   const b: Compact['b'] = {};
@@ -121,6 +126,7 @@ export function decodeScene(encoded: string): SharedScene | null {
       vRange: range(o.v) ?? [...DEFAULT_V],
       slider: range(o.s) ?? [...DEFAULT_SLIDER],
       field: fieldSettings(o.f),
+      shading: shadingSettings(o.g),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -150,12 +156,23 @@ export function hashForScene(scene: SharedScene): string {
   return `#${HASH_KEY}=${encodeScene(scene)}`;
 }
 
-function fieldDiff(field: FieldSettings): { f?: Partial<FieldSettings> } {
-  const diff: Partial<Record<keyof FieldSettings, unknown>> = {};
-  for (const key of Object.keys(DEFAULT_FIELD) as (keyof FieldSettings)[]) {
-    if (field[key] !== DEFAULT_FIELD[key]) diff[key] = field[key];
+/** Ayar nesnesinin varsayılandan farklı alanları, `key` altında; fark yoksa boş. */
+function diff<K extends string, T extends object>(key: K, value: T, defaults: T) {
+  const out: Partial<T> = {};
+  for (const k of Object.keys(defaults) as (keyof T)[]) {
+    if (value[k] !== defaults[k]) out[k] = value[k];
   }
-  return Object.keys(diff).length > 0 ? { f: diff as Partial<FieldSettings> } : {};
+  return (Object.keys(out).length > 0 ? { [key]: out } : {}) as Partial<Record<K, Partial<T>>>;
+}
+
+function shadingSettings(v: unknown): ShadingSettings {
+  const g = isRecord(v) ? v : {};
+  const bool = (x: unknown, fallback: boolean) => (typeof x === 'boolean' ? x : fallback);
+  return {
+    colorMode: g.colorMode === 'height' ? 'height' : 'solid',
+    contours: bool(g.contours, DEFAULT_SHADING.contours),
+    grid: bool(g.grid, DEFAULT_SHADING.grid),
+  };
 }
 
 const FIELD_SCALES: readonly FieldScale[] = ['linear', 'normalize', 'log'];

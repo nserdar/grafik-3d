@@ -19,6 +19,7 @@ const api = {
       mesh.normals.buffer,
       mesh.indices.buffer,
     ];
+    if (mesh.params) buffers.push(mesh.params.buffer);
     if (mesh.instances) {
       buffers.push(mesh.instances.matrices.buffer);
       if (mesh.instances.colors) buffers.push(mesh.instances.colors.buffer);

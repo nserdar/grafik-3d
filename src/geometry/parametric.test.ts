@@ -128,3 +128,26 @@ describe('parametricSurface', () => {
     expect(m.indices.length).toBeGreaterThan(0);
   });
 });
+
+describe('(u, v) öznitelikleri', () => {
+  it('düğüm başına [0, 1] aralığında (u, v); sınır noktaları kenar üzerinde', () => {
+    // Birim disk: u yarıçap, v açı; u > 0.8 tanımsız
+    const m = parametricSurface(
+      (u, v) => (u > 0.8 ? [NaN, NaN, NaN] : [u * Math.cos(v), u * Math.sin(v), 0]),
+      [0, 1],
+      [0, 2 * Math.PI],
+      DEFAULT_BOUNDS,
+      11,
+      9,
+    );
+    const uv = m.params!;
+    expect(uv.length / 2).toBe(m.positions.length / 3);
+    expect([uv[0], uv[1]]).toEqual([0, 0]);
+    expect(uv[2 * 10]).toBeCloseTo(1);
+    // Sınır noktalarının u'su yarıçapına eşit (u aralığı [0, 1])
+    for (let k = 11 * 9; k < uv.length / 2; k++) {
+      const r = Math.hypot(m.positions[3 * k]!, m.positions[3 * k + 1]!);
+      expect(uv[2 * k]!).toBeCloseTo(r, 2);
+    }
+  });
+});

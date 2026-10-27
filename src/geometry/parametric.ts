@@ -77,6 +77,7 @@ export function parametricSurface(
       let tIn = 0;
       let tOut = 1;
       let last: Point3 = [points[3 * from]!, points[3 * from + 1]!, points[3 * from + 2]!];
+      // tIn: kenar üzerindeki konum, (u, v) ara değeri için
       for (let s = 0; s < BISECTION_STEPS; s++) {
         const t = (tIn + tOut) / 2;
         const p = sample(u0 + t * (u1 - u0), v0 + t * (v1 - v0));
@@ -85,8 +86,8 @@ export function parametricSurface(
           last = p;
         } else tOut = t;
       }
-      return last;
+      return [...last, tIn] as const;
     },
-    { wrapU, wrapV },
+    { wrapU, wrapV, params: true },
   );
 }

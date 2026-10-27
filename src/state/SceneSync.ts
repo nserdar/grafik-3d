@@ -3,7 +3,9 @@ import type { SceneView } from '../scene/SceneView.ts';
 import type { SurfaceStyle } from '../scene/objects.ts';
 import type { MeshClient } from '../worker/client.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
-import { analyze, jobFor, resolveObjects } from './analyze.ts';
+import type { Bounds } from '../core/bounds.ts';
+import { resolveShading, type ResolvedShading } from '../core/shading.ts';
+import { analyze, entryOf, jobFor, rangeOf, resolveObjects } from './analyze.ts';
 import type { DrawState, PlotObject } from './objects.ts';
 
 /** Hatalı satırın son geçerli çiziminin saydamlığı. */
@@ -20,6 +22,7 @@ interface Known {
   stale: boolean;
   color: string;
   visible: boolean;
+  shading: ResolvedShading | null;
 }
 
 /**
@@ -58,10 +61,16 @@ export class SceneSync {
         stale: false,
         color: obj.color,
         visible: obj.visible,
+        shading: null,
       };
       const job = jobFor(obj, bounds, resolution, 'full', scale);
       const jobKey = job ? JSON.stringify(job) : null;
-      const next: Known = { ...prev, color: obj.color, visible: obj.visible };
+      const shading = shadingFor(obj, resolution, bounds);
+      const next: Known = { ...prev, color: obj.color, visible: obj.visible, shading };
+      const restyle =
+        prev.color !== next.color ||
+        prev.visible !== next.visible ||
+        JSON.stringify(prev.shading) !== JSON.stringify(shading);
       this.known.set(obj.id, next);
 
       if (!job) {
@@ -78,11 +87,11 @@ export class SceneSync {
         next.draft = interacting;
         this.compute(obj.id, interacting ? jobFor(obj, bounds, resolution, 'draft', scale)! : job);
         // Yeni sonuç gelene kadar eski çizim stilini korur (soluksa soluk).
-        if (prev.color !== next.color || prev.visible !== next.visible) this.applyStyle(obj.id);
+        if (restyle) this.applyStyle(obj.id);
       } else if (prev.draft && !interacting) {
         next.draft = false;
         this.compute(obj.id, job);
-      } else if (prev.color !== next.color || prev.visible !== next.visible) {
+      } else if (restyle) {
         this.applyStyle(obj.id);
       }
     }
@@ -105,7 +114,12 @@ export class SceneSync {
   }
 
   private style(k: Known): SurfaceStyle {
-    return { color: k.color, opacity: k.stale ? STALE_OPACITY : 1, visible: k.visible };
+    return {
+      color: k.color,
+      opacity: k.stale ? STALE_OPACITY : 1,
+      visible: k.visible,
+      ...(k.shading ? { shading: k.shading } : {}),
+    };
   }
 
   private applyStyle(id: string) {
@@ -156,6 +170,19 @@ export class SceneSync {
       },
     );
   }
+}
+
+/** Satırın boyama değerleri (yüzey ve eğrilerde); girdi hatalıysa null. */
+function shadingFor(
+  obj: PlotObject,
+  resolution: ReturnType<typeof resolveObjects>,
+  bounds: Bounds,
+): ResolvedShading | null {
+  const entry = entryOf(obj, resolution);
+  if (entry.kind === 'function' && !isSurfaceFunction(entry)) return null;
+  const u = rangeOf(obj.uRange, resolution.values);
+  const v = rangeOf(obj.vRange, resolution.values);
+  return resolveShading(obj.shading, entry, bounds, u && v ? { u, v } : undefined);
 }
 
 /** Satır çizilebilir bir türdeyken hatalı mı (yoksa boş ya da çizilmeyen bir tür mü)? */

@@ -15,6 +15,7 @@ import {
   resolveObjects,
 } from '../state/analyze.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
+import type { ShadingSettings } from '../core/shading.ts';
 import {
   viridisCss,
   type FieldScale,
@@ -117,6 +118,14 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
           </div>
         )}
 
+        {shadable(entry) && (
+          <ShadingControls
+            value={obj.shading}
+            lines={entry.kind !== 'curve'}
+            onChange={(patch) => update(obj.id, { shading: { ...obj.shading, ...patch } })}
+          />
+        )}
+
         {entry.kind === 'field' && (
           <FieldControls
             value={obj.field}
@@ -192,6 +201,61 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         ×
       </button>
     </li>
+  );
+}
+
+/** Boyama ayarları olan türler: yüzeyler, f(x, y) tanımı ve eğriler. */
+function shadable(entry: Entry): boolean {
+  if (entry.kind === 'function') return isSurfaceFunction(entry);
+  return ['explicit', 'implicit', 'surface', 'curve'].includes(entry.kind);
+}
+
+/** Yükseklik rengi, kontur ve ızgara çizgileri (eğride yalnızca renk). */
+function ShadingControls({
+  value,
+  lines,
+  onChange,
+}: {
+  value: ShadingSettings;
+  lines: boolean;
+  onChange: (patch: Partial<ShadingSettings>) => void;
+}) {
+  const t = useT();
+  return (
+    <div className="field-row shading-row">
+      <select
+        aria-label={t.shading.color}
+        title={t.shading.color}
+        value={value.colorMode}
+        onChange={(e) => onChange({ colorMode: e.target.value as ShadingSettings['colorMode'] })}
+      >
+        <option value="solid">{t.shading.solid}</option>
+        <option value="height">{t.shading.height}</option>
+      </select>
+      {value.colorMode === 'height' && (
+        <span className="field-gradient" style={{ background: GRADIENT }} aria-hidden />
+      )}
+      {lines && (
+        <>
+          <label className="field-check">
+            <input
+              type="checkbox"
+              checked={value.contours}
+              onChange={(e) => onChange({ contours: e.target.checked })}
+            />
+            {t.shading.contours}
+          </label>
+          <label className="field-check">
+            <input
+              type="checkbox"
+              checked={value.grid}
+              onChange={(e) => onChange({ grid: e.target.checked })}
+            />
+            {t.shading.grid}
+          </label>
+        </>
+      )}
+    </div>
   );
 }
 
