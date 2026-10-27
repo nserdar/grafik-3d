@@ -185,12 +185,14 @@ describe('prob ayarları', () => {
       enabled: true,
       at: [1.23456789, -2, 0.5] as [number, number, number],
       angle: 1,
+      t: 2.5,
     };
     const open = { ...scene, objects: [obj('z=x', { probe })] };
     expect(decodeScene(encodeScene(open))!.objects[0]!.probe).toEqual({
       enabled: true,
       at: [1.2346, -2, 0.5],
       angle: 1,
+      t: 2.5,
     });
   });
 });

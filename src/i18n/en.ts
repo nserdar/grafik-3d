@@ -24,7 +24,10 @@ export const en: Messages = {
     toggle: 'Tangent plane and derivatives',
     title: (row: number) => `Probe · row ${row}`,
     plane: 'Tangent plane',
-    hint: 'Drag the point on the surface or click the surface; turn the blue tip to change direction.',
+    hint: 'Drag the point or click the surface/curve; turn the blue tip to change direction.',
+    curveToggle: 'Frenet frame and curvature',
+    cusp: '|r′| = 0: T is undefined (possibly a cusp).',
+    straight: 'κ ≈ 0: the curve is straight here; N, B, τ and the osculating circle are undefined.',
   },
 
   examples: {

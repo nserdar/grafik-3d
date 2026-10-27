@@ -179,7 +179,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
                 update(obj.id, { probe: { ...obj.probe, enabled: e.target.checked } })
               }
             />
-            {t.probe.toggle}
+            {entry.kind === 'curve' ? t.probe.curveToggle : t.probe.toggle}
           </label>
         )}
 

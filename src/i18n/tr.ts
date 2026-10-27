@@ -27,7 +27,10 @@ export const tr = {
     toggle: 'Teğet düzlem ve türevler',
     title: (row: number) => `Prob · satır ${row}`,
     plane: 'Teğet düzlem',
-    hint: 'Noktayı yüzeyde sürükleyin ya da yüzeye tıklayın; mavi ucu çevirerek yönü değiştirin.',
+    hint: 'Noktayı sürükleyin ya da yüzeye/eğriye tıklayın; mavi ucu çevirerek yönü değiştirin.',
+    curveToggle: 'Frenet çerçevesi ve eğrilik',
+    cusp: '|r′| = 0: T tanımsız (sivri nokta olabilir).',
+    straight: 'κ ≈ 0: eğri burada düz; N, B, τ ve salınım çemberi tanımsız.',
   },
 
   examples: {

@@ -1,11 +1,11 @@
 import { BufferGeometry, Plane, Vector3, type Group, type Mesh, type Object3D } from 'three';
 import { scaleBounds } from '../core/bounds.ts';
 import { normalizeAngle, type Vec3 } from '../core/probe.ts';
-import { buildProbe, type ProbeHandle } from '../scene/probeMeshes.ts';
+import { buildCurveProbe, buildProbe, type ProbeHandle } from '../scene/probeMeshes.ts';
 import type { SceneView } from '../scene/SceneView.ts';
-import { resolveObjects } from './analyze.ts';
+import { entryOf, rangeOf, resolveObjects } from './analyze.ts';
 import { useObjects } from './objects.ts';
-import { probeOf } from './probe.ts';
+import { probeOf, probeSurface } from './probe.ts';
 import { useSettings } from './settings.ts';
 
 /** Bu kadar pikselden az kayan basış tıklamadır: prob tıklanan noktaya taşınır. */
@@ -14,6 +14,8 @@ const CLICK_MS = 500;
 /** Tutamak yakalama yarıçapı (ekran pikseli). */
 const PICK_PX_MOUSE = 14;
 const PICK_PX_TOUCH = 24;
+/** Eğride imlece en yakın noktayı ararken örnek sayısı. */
+const CURVE_SAMPLES = 800;
 
 interface Drag {
   id: string;
@@ -76,7 +78,8 @@ export class ProbeSync {
     for (const obj of objects) {
       if (!obj.probe.enabled) continue;
       // İlk açılış: kutu ortası (orada tanımlıysa), değilse çizilmiş yüzeyin ona en yakın düğümü.
-      if (!obj.probe.at) {
+      // Eğride konum t'dir (yoksa aralığın ortası); bu adım gerekmez.
+      if (!obj.probe.at && entryOf(obj, resolution).kind !== 'curve') {
         const at = probeOf(obj, resolution, bounds)?.point ?? this.nearestVertex(obj.id, bounds);
         if (at) {
           useObjects.getState().update(obj.id, { probe: { ...obj.probe, at } });
@@ -88,7 +91,10 @@ export class ProbeSync {
       seen.add(obj.id);
       const old = this.overlays.get(obj.id);
       if (old) this.view.removeOverlay(old);
-      const group = buildProbe(probe, scale, span);
+      const group =
+        probe.kind === 'curve'
+          ? buildCurveProbe(probe, scale, span)
+          : buildProbe(probe, scale, span);
       group.name = obj.id;
       this.overlays.set(obj.id, group);
       this.view.addOverlay(group);
@@ -214,10 +220,71 @@ export class ProbeSync {
       .map((o) => o.id);
     const meshes = ids.map((id) => this.view.getObject(id)).filter((o): o is Object3D => !!o);
     const hit = this.view.raycast(x, y, meshes)[0];
-    if (hit) this.setAt(hit.object.name, this.toData(hit.point));
+    if (!hit) return;
+    const id = hit.object.name;
+    if (this.curveOf(id)) this.moveAlongCurve(id, x, y);
+    else this.setAt(id, this.toData(hit.point));
+  }
+
+  /** Satır bir eğriyse türev fonksiyonu ve t aralığı. */
+  private curveOf(id: string) {
+    const { objects } = useObjects.getState();
+    const obj = objects.find((o) => o.id === id);
+    if (!obj) return null;
+    const resolution = resolveObjects(objects);
+    const surface = probeSurface(entryOf(obj, resolution), resolution.values);
+    const range = rangeOf(obj.tRange, resolution.values);
+    return surface?.kind === 'curve' && range ? { obj, jet: surface.jet, range } : null;
+  }
+
+  /**
+   * Eğri üzerinde imlece ekranda en yakın nokta: aralık sık örneklenir, en yakın örneğin
+   * çevresinde ikiye bölmeyle inceltilir.
+   */
+  private moveAlongCurve(id: string, x: number, y: number) {
+    const curve = this.curveOf(id);
+    if (!curve) return;
+    const { jet, range } = curve;
+    const out = new Float64Array(9);
+    const k = this.view.getScale();
+    const rect = this.view.renderer.domElement.getBoundingClientRect();
+    const v = new Vector3();
+    const dist = (t: number) => {
+      jet(t, out);
+      v.set(out[0]! * k[0], out[3]! * k[1], out[6]! * k[2]).project(this.view.camera);
+      if (![v.x, v.y, v.z].every(Number.isFinite) || v.z > 1) return Infinity;
+      return Math.hypot(
+        rect.left + ((v.x + 1) / 2) * rect.width - x,
+        rect.top + ((1 - v.y) / 2) * rect.height - y,
+      );
+    };
+    const n = CURVE_SAMPLES;
+    const step = (range[1] - range[0]) / n;
+    let best = range[0];
+    let bestD = Infinity;
+    for (let i = 0; i <= n; i++) {
+      const t = range[0] + i * step;
+      const d = dist(t);
+      if (d < bestD) [best, bestD] = [t, d];
+    }
+    if (!Number.isFinite(bestD)) return;
+    // Üçe bölme: en yakın örneğin komşu aralığında uzaklık tek çukurlu varsayılır.
+    let [lo, hi] = [Math.max(range[0], best - step), Math.min(range[1], best + step)];
+    for (let i = 0; i < 30; i++) {
+      const m1 = lo + (hi - lo) / 3;
+      const m2 = hi - (hi - lo) / 3;
+      if (dist(m1) < dist(m2)) hi = m2;
+      else lo = m1;
+    }
+    const t = (lo + hi) / 2;
+    useObjects.getState().update(id, { probe: { ...curve.obj.probe, t } });
   }
 
   private movePoint(id: string, x: number, y: number) {
+    if (this.curveOf(id)) {
+      this.moveAlongCurve(id, x, y);
+      return;
+    }
     const mesh = this.view.getObject(id);
     const hit = mesh ? this.view.raycast(x, y, [mesh])[0] : undefined;
     if (hit) {

@@ -7,9 +7,11 @@ import {
   MeshStandardMaterial,
 } from 'three';
 import type { Scale } from '../core/bounds.ts';
+import type { CurveProbe } from '../core/curveProbe.ts';
 import type { Probe, Vec3 } from '../core/probe.ts';
 import type { Point3 } from '../geometry/curve.ts';
 import { arrowMesh, pointMesh, segmentMesh } from '../geometry/markers.ts';
+import { tubeMesh } from '../geometry/tube.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 
 /** Prob öğelerinin renkleri (Okabe–Ito); HUD'daki renk işaretleriyle aynı. */
@@ -20,6 +22,12 @@ export const PROBE_COLORS = {
   gradient: '#e69f00',
   direction: '#56b4e9',
   slope: '#009e73',
+  /** Eğri: Frenet çerçevesi, ivme ve salınım çemberi */
+  T: '#d55e00',
+  N: '#009e73',
+  B: '#56b4e9',
+  acceleration: '#e69f00',
+  circle: '#cc79a7',
 } as const;
 
 /** Sürüklenebilir tutamaklar: nokta ve yön okunun ucu. */
@@ -136,6 +144,71 @@ export function buildProbe(probe: Probe, scale: Scale, span: number): Group {
     const h = span * SIZE.slopeLine;
     group.add(
       mesh(segmentMesh(add(p, t, -h), add(p, t, h), span * SIZE.shaft), PROBE_COLORS.slope),
+    );
+  }
+
+  const point = mesh(pointMesh(p, span * SIZE.point), PROBE_COLORS.point);
+  point.userData.probeHandle = 'point' satisfies ProbeHandle;
+  group.add(point);
+  return group;
+}
+
+/** Salınım çemberi bu kadar büyükse (kutu boyunun katı) çizilmez: neredeyse doğru. */
+const MAX_CIRCLE = 3;
+
+/**
+ * Eğri probu: nokta, T/N/B birim okları (ekranda sabit boyda), ivme oku ve salınım çemberi.
+ * Çember veri koordinatında kurulup ölçeklenir: eksenler farklı ölçekliyse elips görünür.
+ */
+export function buildCurveProbe(probe: CurveProbe, scale: Scale, span: number): Group {
+  const group = new Group();
+  const p = mul(probe.point, scale);
+  const arrow = (to: Point3, color: string) =>
+    mesh(
+      arrowMesh(p, to, {
+        shaft: span * SIZE.shaft,
+        headLength: span * SIZE.head,
+        headRadius: span * SIZE.headRadius,
+      }),
+      color,
+    );
+  const frameArrow = (v: Vec3 | null, color: string) => {
+    if (!v) return;
+    group.add(arrow(add(p, unit(mul(v, scale)), span * SIZE.normal), color));
+  };
+  frameArrow(probe.T, PROBE_COLORS.T);
+  frameArrow(probe.N, PROBE_COLORS.N);
+  frameArrow(probe.B, PROBE_COLORS.B);
+
+  // İvme gerçek boyunda (kutuya göre sınırlı)
+  const a = mul(probe.acceleration, scale);
+  const al = Math.hypot(...a);
+  if (al > 0)
+    group.add(
+      arrow(add(p, unit(a), Math.min(al, span * SIZE.maxGradient)), PROBE_COLORS.acceleration),
+    );
+
+  const osc = probe.osculating;
+  if (osc && probe.T && probe.N && osc.radius * Math.max(...scale) < MAX_CIRCLE * span) {
+    const ring: Point3[] = [];
+    for (let i = 0; i <= 96; i++) {
+      const th = (2 * Math.PI * i) / 96;
+      const c = Math.cos(th);
+      const s = Math.sin(th);
+      ring.push(
+        mul(
+          [
+            osc.center[0] + osc.radius * (c * probe.T[0] + s * probe.N[0]),
+            osc.center[1] + osc.radius * (c * probe.T[1] + s * probe.N[1]),
+            osc.center[2] + osc.radius * (c * probe.T[2] + s * probe.N[2]),
+          ],
+          scale,
+        ),
+      );
+    }
+    group.add(mesh(tubeMesh([ring], span * SIZE.shaft * 0.7), PROBE_COLORS.circle));
+    group.add(
+      mesh(pointMesh(mul(osc.center, scale), span * SIZE.handle * 0.6), PROBE_COLORS.circle),
     );
   }
 

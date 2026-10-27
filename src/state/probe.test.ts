@@ -10,7 +10,7 @@ function rows(...latex: string[]): PlotObject[] {
 }
 const on = (o: PlotObject, at: [number, number, number] | null = null, angle = 0): PlotObject => ({
   ...o,
-  probe: { enabled: true, at, angle },
+  probe: { enabled: true, at, angle, t: null },
 });
 
 describe('probeOf', () => {
@@ -60,9 +60,35 @@ describe('probeable', () => {
     ['f(x,y)=x', true],
     ['x=y^2', false], // yalnızca z = f(x, y)
     ['(u, v, u v)', false],
-    ['(t, t, t)', false],
     ['g(t)=t', false],
   ])('%s → %s', (text, expected) => {
     expect(probeable(classify(text))).toBe(expected);
+  });
+});
+
+describe('eğri probu', () => {
+  const curve = (t: number | null) => {
+    const o = newObject('\\left(2\\cos t,2\\sin t,\\frac{t}{2}\\right)');
+    return { ...o, probe: { enabled: true, at: null, angle: 0, t } };
+  };
+
+  it('t yoksa aralığın ortası; yay uzunluğu aralığın başından', () => {
+    const o = curve(null);
+    const p = probeOf(o, resolveObjects([o]), DEFAULT_BOUNDS)!;
+    expect(p.kind).toBe('curve');
+    if (p.kind !== 'curve') return;
+    expect(p.t).toBeCloseTo(Math.PI);
+    expect(p.arcLength).toBeCloseTo(Math.PI * Math.sqrt(4.25), 8);
+    expect(p.curvature).toBeCloseTo(2 / 4.25, 10);
+  });
+
+  it('t aralığa sıkıştırılır', () => {
+    const o = curve(100);
+    const p = probeOf(o, resolveObjects([o]), DEFAULT_BOUNDS)!;
+    expect(p.kind === 'curve' && p.t).toBeCloseTo(2 * Math.PI);
+  });
+
+  it('probeable: eğri', () => {
+    expect(probeable(classify('(t, t^2, 0)'))).toBe(true);
   });
 });

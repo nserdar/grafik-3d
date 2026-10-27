@@ -108,9 +108,11 @@ export interface ProbeSettings {
   at: Vec3 | null;
   /** Yönlü türevin yönü, (x, y) düzleminde açı. */
   angle: number;
+  /** Eğri probunun parametresi; null: aralığın ortası. */
+  t: number | null;
 }
 
-export const DEFAULT_PROBE: ProbeSettings = { enabled: false, at: null, angle: 0 };
+export const DEFAULT_PROBE: ProbeSettings = { enabled: false, at: null, angle: 0, t: null };
 
 const num = (v: number) => formatNumber(v, 3);
 

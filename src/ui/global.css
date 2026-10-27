@@ -574,6 +574,12 @@ math-field::part(menu-toggle) {
   overflow-x: auto;
 }
 
+.probe-warning {
+  margin: 4px 0 0;
+  color: var(--error);
+  font-size: 11px;
+}
+
 .probe-hint {
   margin: 6px 0 0;
   color: var(--muted);

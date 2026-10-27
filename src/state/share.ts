@@ -79,7 +79,7 @@ interface Compact {
     /** Kaydırıcı oynatma kipi ve hızı (varsayılandan farklıysa). */
     a?: Partial<AnimationSettings>;
     /** Prob: açık mı, konum, yön açısı (yalnızca açıksa yazılır). */
-    p?: { a?: number[]; t?: number };
+    p?: { a?: number[]; t?: number; u?: number };
   }[];
   b?: { x?: AxisText; y?: AxisText; z?: AxisText };
   e?: 1;
@@ -185,12 +185,13 @@ function diff<K extends string, T extends object>(key: K, value: T, defaults: T)
 
 const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
 
-function probeCompact(p: ProbeSettings): { p?: { a?: number[]; t?: number } } {
+function probeCompact(p: ProbeSettings): { p?: { a?: number[]; t?: number; u?: number } } {
   if (!p.enabled) return {};
   return {
     p: {
       ...(p.at ? { a: p.at.map(round4) } : {}),
       ...(p.angle !== 0 ? { t: round4(p.angle) } : {}),
+      ...(p.t !== null ? { u: round4(p.t) } : {}),
     },
   };
 }
@@ -202,7 +203,8 @@ function probeSettings(v: unknown): ProbeSettings {
       ? (v.a as [number, number, number])
       : null;
   const angle = isFiniteNumber(v.t) ? v.t : 0;
-  return { enabled: true, at, angle };
+  const t = isFiniteNumber(v.u) ? v.u : null;
+  return { enabled: true, at, angle, t };
 }
 
 function animationSettings(v: unknown): AnimationSettings {
