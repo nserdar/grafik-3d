@@ -182,6 +182,33 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             {entry.kind === 'curve' ? t.probe.curveToggle : t.probe.toggle}
           </label>
         )}
+        {entry.kind === 'curve' && obj.probe.enabled && (
+          <div className="field-row frame-row">
+            <select
+              aria-label={t.probe.frame}
+              title={t.probe.frame}
+              value={obj.probe.frame}
+              onChange={(e) =>
+                update(obj.id, {
+                  probe: { ...obj.probe, frame: e.target.value as 'frenet' | 'bishop' },
+                })
+              }
+            >
+              <option value="frenet">{t.probe.frenet}</option>
+              <option value="bishop">{t.probe.bishop}</option>
+            </select>
+            <label className="field-check">
+              <input
+                type="checkbox"
+                checked={obj.probe.along}
+                onChange={(e) =>
+                  update(obj.id, { probe: { ...obj.probe, along: e.target.checked } })
+                }
+              />
+              {t.probe.along}
+            </label>
+          </div>
+        )}
 
         {shadable(entry) && (
           <ShadingControls

@@ -1,10 +1,10 @@
+import { transport } from '../core/rmf.ts';
 import type { Point3 } from './curve.ts';
 import type { MeshData } from './mesh.ts';
 
 type Vec = [number, number, number];
 
 const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const scale = (a: Vec, s: number): Vec => [a[0] * s, a[1] * s, a[2] * s];
 const cross = (a: Vec, b: Vec): Vec => [
   a[1] * b[2] - a[2] * b[1],
@@ -88,19 +88,6 @@ export function tubeMesh(pieces: Point3[][], radius: number, sides = 10): MeshDa
 }
 
 /** Çift yansıma: r vektörünü (x0, t0) çerçevesinden (x1, t1) çerçevesine taşır. */
-function transport(x0: Vec, x1: Vec, t0: Vec, t1: Vec, r: Vec): Vec {
-  const v1 = sub(x1, x0);
-  const c1 = dot(v1, v1);
-  if (c1 === 0) return r;
-  const rL = sub(r, scale(v1, (2 / c1) * dot(v1, r)));
-  const tL = sub(t0, scale(v1, (2 / c1) * dot(v1, t0)));
-  const v2 = sub(t1, tL);
-  const c2 = dot(v2, v2);
-  const out = c2 === 0 ? rL : sub(rL, scale(v2, (2 / c2) * dot(v2, rL)));
-  // Kayan nokta birikimine karşı teğete dik ve birim tut.
-  return normalize(sub(out, scale(t1, dot(out, t1))));
-}
-
 /** Uç kapağı: merkez noktası + halka, normal `outward` yönünde. */
 function cap(
   pos: number[],

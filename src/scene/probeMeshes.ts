@@ -7,8 +7,8 @@ import {
   MeshStandardMaterial,
 } from 'three';
 import type { Scale } from '../core/bounds.ts';
-import type { CurveProbe } from '../core/curveProbe.ts';
 import type { Probe, Vec3 } from '../core/probe.ts';
+import type { CurveView } from '../state/probe.ts';
 import type { Point3 } from '../geometry/curve.ts';
 import { arrowMesh, pointMesh, segmentMesh } from '../geometry/markers.ts';
 import { tubeMesh } from '../geometry/tube.ts';
@@ -42,6 +42,7 @@ const SIZE = {
   direction: 0.16,
   slopeLine: 0.2,
   maxGradient: 0.4,
+  along: 0.07,
   shaft: 0.005,
   head: 0.03,
   headRadius: 0.012,
@@ -160,25 +161,37 @@ const MAX_CIRCLE = 3;
  * Eğri probu: nokta, T/N/B birim okları (ekranda sabit boyda), ivme oku ve salınım çemberi.
  * Çember veri koordinatında kurulup ölçeklenir: eksenler farklı ölçekliyse elips görünür.
  */
-export function buildCurveProbe(probe: CurveProbe, scale: Scale, span: number): Group {
+export function buildCurveProbe(probe: CurveView, scale: Scale, span: number): Group {
   const group = new Group();
   const p = mul(probe.point, scale);
-  const arrow = (to: Point3, color: string) =>
+  const arrowFrom = (from: Point3, to: Point3, color: string, k = 1) =>
     mesh(
-      arrowMesh(p, to, {
-        shaft: span * SIZE.shaft,
-        headLength: span * SIZE.head,
-        headRadius: span * SIZE.headRadius,
+      arrowMesh(from, to, {
+        shaft: span * SIZE.shaft * k,
+        headLength: span * SIZE.head * k,
+        headRadius: span * SIZE.headRadius * k,
       }),
       color,
     );
+  const arrow = (to: Point3, color: string) => arrowFrom(p, to, color);
   const frameArrow = (v: Vec3 | null, color: string) => {
     if (!v) return;
     group.add(arrow(add(p, unit(mul(v, scale)), span * SIZE.normal), color));
   };
+  // Bishop'ta ikinci ve üçüncü eksen M₁, M₂ (renkleri N ve B ile aynı: aynı rolde).
+  const [U, V] = probe.bishop ? [probe.bishop.M1, probe.bishop.M2] : [probe.N, probe.B];
   frameArrow(probe.T, PROBE_COLORS.T);
-  frameArrow(probe.N, PROBE_COLORS.N);
-  frameArrow(probe.B, PROBE_COLORS.B);
+  frameArrow(U, PROBE_COLORS.N);
+  frameArrow(V, PROBE_COLORS.B);
+
+  // Eğri boyunca küçük çerçeveler: Frenet'in takla attığı, Bishop'un dönmediği görülsün.
+  for (const f of probe.along ?? []) {
+    const q = mul(f.point, scale);
+    const len = span * SIZE.along;
+    group.add(arrowFrom(q, add(q, unit(mul(f.T, scale)), len), PROBE_COLORS.T, 0.5));
+    group.add(arrowFrom(q, add(q, unit(mul(f.U, scale)), len), PROBE_COLORS.N, 0.5));
+    group.add(arrowFrom(q, add(q, unit(mul(f.V, scale)), len), PROBE_COLORS.B, 0.5));
+  }
 
   // İvme gerçek boyunda (kutuya göre sınırlı)
   const a = mul(probe.acceleration, scale);

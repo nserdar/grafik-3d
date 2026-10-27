@@ -1,12 +1,11 @@
 import { convertLatexToMarkup } from 'mathlive';
 import { formatNumber } from '../core/format.ts';
-import type { CurveProbe } from '../core/curveProbe.ts';
 import { tangentPlaneLatex, vectorText, type Probe } from '../core/probe.ts';
 import { useT } from '../i18n/index.ts';
 import { PROBE_COLORS } from '../scene/probeMeshes.ts';
 import { resolveObjects } from '../state/analyze.ts';
 import { useObjects } from '../state/objects.ts';
-import { probeOf, type AnyProbe } from '../state/probe.ts';
+import { probeOf, type AnyProbe, type CurveView } from '../state/probe.ts';
 import { useSettings } from '../state/settings.ts';
 
 /** Probların değerleri: nokta, gradyan, yönlü türev, normal ve teğet düzlem. */
@@ -76,7 +75,7 @@ const n3 = (v: number) => (Number.isFinite(v) ? formatNumber(v, 3) : '—');
 const vec = (v: readonly number[] | null) => (v ? vectorText(v) : '—');
 
 /** Eğri: konum, hız, ivme, Frenet çerçevesi, κ, τ, salınım çemberi, a_T/a_N, yay uzunluğu. */
-function CurveRows({ probe }: { probe: CurveProbe }) {
+function CurveRows({ probe }: { probe: CurveView }) {
   const t = useT();
   const warning =
     probe.speed === 0 ? t.probe.cusp : probe.curvature === 0 ? t.probe.straight : null;
@@ -106,6 +105,26 @@ function CurveRows({ probe }: { probe: CurveProbe }) {
         />
         <Row color={PROBE_COLORS.circle} label="τ" value={n3(probe.torsion)} />
         <Row color={PROBE_COLORS.point} label="s" value={n3(probe.arcLength)} />
+        {probe.bishop && (
+          <>
+            <Row color={PROBE_COLORS.N} label="M₁" value={vec(probe.bishop.M1)} />
+            <Row color={PROBE_COLORS.B} label="M₂" value={vec(probe.bishop.M2)} />
+            <Row
+              color={PROBE_COLORS.circle}
+              label="k₁, k₂"
+              value={`${n3(probe.bishop.k1)}, ${n3(probe.bishop.k2)}`}
+            />
+            <Row
+              color={PROBE_COLORS.circle}
+              label="θ"
+              value={
+                Number.isFinite(probe.bishop.theta)
+                  ? `${n3((probe.bishop.theta * 180) / Math.PI)}°  ${t.probe.thetaHint}`
+                  : '—'
+              }
+            />
+          </>
+        )}
       </dl>
       {warning && <p className="probe-warning">{warning}</p>}
     </>

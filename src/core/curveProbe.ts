@@ -58,7 +58,13 @@ function jet(f: CurveJet, t: number, out: Float64Array) {
   };
 }
 
-export function curveProbe(f: CurveJet, t: number, start: number): CurveProbe | null {
+/** `withArc` false ise yay uzunluğu hesaplanmaz (NaN): eğri boyunca çok noktada çağrılırken. */
+export function curveProbe(
+  f: CurveJet,
+  t: number,
+  start: number,
+  withArc = true,
+): CurveProbe | null {
   const out = new Float64Array(9);
   const { r, v, a } = jet(f, t, out);
   if (![...r, ...v, ...a].every(Number.isFinite)) return null;
@@ -105,7 +111,7 @@ export function curveProbe(f: CurveJet, t: number, start: number): CurveProbe | 
     osculating,
     tangential: speed > 0 ? dot(v, a) / speed : 0,
     normal: speed > 0 ? vaNorm / speed : 0,
-    arcLength: arcLength(f, start, t),
+    arcLength: withArc ? arcLength(f, start, t) : NaN,
   };
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOUNDS } from '../core/bounds.ts';
+import { DEFAULT_PROBE } from '../core/probe.ts';
 import { classify } from '../core/classify.ts';
 import { resolveObjects } from './analyze.ts';
 import { newObject, type PlotObject } from './objects.ts';
@@ -10,7 +11,7 @@ function rows(...latex: string[]): PlotObject[] {
 }
 const on = (o: PlotObject, at: [number, number, number] | null = null, angle = 0): PlotObject => ({
   ...o,
-  probe: { enabled: true, at, angle, t: null },
+  probe: { ...DEFAULT_PROBE, enabled: true, at, angle },
 });
 
 describe('probeOf', () => {
@@ -69,7 +70,7 @@ describe('probeable', () => {
 describe('eğri probu', () => {
   const curve = (t: number | null) => {
     const o = newObject('\\left(2\\cos t,2\\sin t,\\frac{t}{2}\\right)');
-    return { ...o, probe: { enabled: true, at: null, angle: 0, t } };
+    return { ...o, probe: { ...DEFAULT_PROBE, enabled: true, t } };
   };
 
   it('t yoksa aralığın ortası; yay uzunluğu aralığın başından', () => {
@@ -90,5 +91,30 @@ describe('eğri probu', () => {
 
   it('probeable: eğri', () => {
     expect(probeable(classify('(t, t^2, 0)'))).toBe(true);
+  });
+});
+
+describe('çerçeve kipi', () => {
+  const helix = (frame: 'frenet' | 'bishop', along: boolean) => {
+    const o = newObject('\\left(2\\cos t,2\\sin t,\\frac{t}{2}\\right)');
+    return { ...o, probe: { ...DEFAULT_PROBE, enabled: true, t: 2, frame, along } };
+  };
+  const view = (o: PlotObject) => {
+    const p = probeOf(o, resolveObjects([o]), DEFAULT_BOUNDS);
+    if (p?.kind !== 'curve') throw new Error('eğri probu bekleniyordu');
+    return p;
+  };
+
+  it('Frenet: Bishop değerleri yok; eğri boyunca 24 çerçeve', () => {
+    expect(view(helix('frenet', false))).toMatchObject({ bishop: null, along: null });
+    expect(view(helix('frenet', true)).along).toHaveLength(24);
+  });
+
+  it('Bishop: κ² = k₁² + k₂², |θ| = τ·s', () => {
+    const p = view(helix('bishop', true));
+    const b = p.bishop!;
+    expect(Math.hypot(b.k1, b.k2)).toBeCloseTo(p.curvature, 6);
+    expect(Math.abs(b.theta)).toBeCloseTo(p.torsion * p.arcLength, 4);
+    expect(p.along).toHaveLength(24);
   });
 });

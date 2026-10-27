@@ -503,6 +503,12 @@ math-field::part(menu-toggle) {
   max-width: 64px;
 }
 
+.frame-row {
+  margin-top: 4px;
+  margin-left: 20px;
+  font-size: 12px;
+}
+
 .probe-toggle {
   margin-top: 4px;
   font-size: 12px;

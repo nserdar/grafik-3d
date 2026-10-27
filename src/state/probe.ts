@@ -2,6 +2,7 @@ import type { Bounds } from '../core/bounds.ts';
 import type { Entry } from '../core/classify.ts';
 import type { Params } from '../core/compile.ts';
 import { curveProbe, type CurveJet, type CurveProbe } from '../core/curveProbe.ts';
+import { bishopFrames } from '../core/rmf.ts';
 import { bindDual, toDualSource } from '../core/dual.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
 import { pickParams } from '../core/params.ts';
@@ -23,8 +24,31 @@ export type ProbeSurface =
   | { kind: 'implicit'; F: Dual3 }
   | { kind: 'curve'; jet: CurveJet };
 
+/** Eğri boyunca gösterilen çerçeve: T ve iki normal (N, B ya da M₁, M₂). */
+export interface FrameSample {
+  point: Vec3;
+  T: Vec3;
+  U: Vec3;
+  V: Vec3;
+}
+
+/** Eğri probu ve seçilen çerçeveye göre ek değerler. */
+export interface CurveView extends CurveProbe {
+  frame: 'frenet' | 'bishop';
+  /**
+   * Bishop çerçevesi ve eğrilikleri: κN = k₁M₁ + k₂M₂; θ, N'nin M₁'den açısı (θ′ = τ|v|).
+   * N tanımsızsa (κ ≈ 0) k₁ = k₂ = 0, θ NaN.
+   */
+  bishop: { M1: Vec3; M2: Vec3; k1: number; k2: number; theta: number } | null;
+  /** Eğri boyunca örnek çerçeveler (Frenet'te κ ≈ 0 olan yerler atlanır). */
+  along: FrameSample[] | null;
+}
+
 /** Yüzey ya da eğri probu. */
-export type AnyProbe = Probe | CurveProbe;
+export type AnyProbe = Probe | CurveView;
+
+/** Eğri boyunca gösterilen çerçeve sayısı. */
+export const ALONG_FRAMES = 24;
 
 /** Prob konabilen türler: z = f(x, y) açık yüzeyi, f(x, y) tanımı, örtük yüzey ve eğri. */
 export function probeable(entry: Entry): boolean {
@@ -111,10 +135,60 @@ export function probeOf(
     const range = rangeOf(obj.tRange, resolution.values);
     if (!range) return null;
     const t = clampT(obj.probe.t ?? (range[0] + range[1]) / 2, range);
-    return curveProbe(surface.jet, t, range[0]);
+    const probe = curveProbe(surface.jet, t, range[0]);
+    return probe && curveView(probe, surface.jet, range, obj.probe);
   }
   return probeAt(surface, obj.probe.at ?? center(bounds), obj.probe.angle, bounds);
 }
 
 export const clampT = (t: number, range: readonly [number, number]) =>
   Math.min(range[1], Math.max(range[0], t));
+
+const dot3 = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+function curveView(
+  probe: CurveProbe,
+  jet: CurveJet,
+  range: readonly [number, number],
+  settings: PlotObject['probe'],
+): CurveView {
+  const [start, end] = range;
+  const samples = settings.along
+    ? Array.from(
+        { length: ALONG_FRAMES },
+        (_, i) => start + ((i + 0.5) * (end - start)) / ALONG_FRAMES,
+      )
+    : [];
+
+  let bishop: CurveView['bishop'] = null;
+  let along: FrameSample[] | null = null;
+  if (settings.frame === 'bishop') {
+    // Tek taşımada hem prob noktası hem örnekler: t sıraya eklenir.
+    const at = [...samples, probe.t].sort((a, b) => a - b);
+    const frames = bishopFrames(jet, start, end, at);
+    const here = frames.find((f) => f.t === probe.t);
+    if (here) {
+      const { M1, M2 } = here;
+      const N = probe.N;
+      bishop = {
+        M1,
+        M2,
+        k1: N ? probe.curvature * dot3(N, M1) : 0,
+        k2: N ? probe.curvature * dot3(N, M2) : 0,
+        theta: N ? Math.atan2(dot3(N, M2), dot3(N, M1)) : NaN,
+      };
+    }
+    if (settings.along) {
+      along = frames
+        .filter((f) => f !== here || samples.includes(f.t))
+        .map((f) => ({ point: f.point, T: f.T, U: f.M1, V: f.M2 }));
+    }
+  } else if (settings.along) {
+    along = [];
+    for (const t of samples) {
+      const p = curveProbe(jet, t, start, false);
+      if (p?.T && p.N && p.B) along.push({ point: p.point, T: p.T, U: p.N, V: p.B });
+    }
+  }
+  return { ...probe, frame: settings.frame, bishop, along };
+}

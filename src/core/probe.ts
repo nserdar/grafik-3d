@@ -110,9 +110,20 @@ export interface ProbeSettings {
   angle: number;
   /** Eğri probunun parametresi; null: aralığın ortası. */
   t: number | null;
+  /** Eğride gösterilen çerçeve: Frenet (T, N, B) ya da Bishop (T, M₁, M₂). */
+  frame: 'frenet' | 'bishop';
+  /** Çerçeveyi eğri boyunca birçok noktada da göster (dönme/takla karşılaştırması). */
+  along: boolean;
 }
 
-export const DEFAULT_PROBE: ProbeSettings = { enabled: false, at: null, angle: 0, t: null };
+export const DEFAULT_PROBE: ProbeSettings = {
+  enabled: false,
+  at: null,
+  angle: 0,
+  t: null,
+  frame: 'frenet',
+  along: false,
+};
 
 const num = (v: number) => formatNumber(v, 3);
 
