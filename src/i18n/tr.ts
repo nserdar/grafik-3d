@@ -38,6 +38,23 @@ export const tr = {
     straight: 'κ ≈ 0: eğri burada düz; N, B, τ ve salınım çemberi tanımsız.',
   },
 
+  flux: {
+    toggle: 'Diverjans probu',
+    title: (row: number) => `Diverjans · satır ${row}`,
+    shape: 'Prob şekli',
+    cube: 'Küp',
+    sphere: 'Küre',
+    size: 'Boyut',
+    view: 'Yüzey rengi',
+    views: { total: 'F·n', x: 'P nₓ', y: 'Q n_y', z: 'R n_z' },
+    center: 'Merkez',
+    atCenter: '(merkezde)',
+    exact: 'merkezde',
+    inward: 'içeri',
+    outward: 'dışarı',
+    hint: 'Sarı merkezi sürükleyin; boyutu küçültünce Φ/V → div F.',
+  },
+
   examples: {
     button: 'Örnekler',
     hint: 'Seçilen örnek listenin yerini alır; geri al ile dönebilirsiniz.',

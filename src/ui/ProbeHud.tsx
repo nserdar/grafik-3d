@@ -5,6 +5,8 @@ import { useT } from '../i18n/index.ts';
 import { PROBE_COLORS } from '../scene/probeMeshes.ts';
 import { resolveObjects } from '../state/analyze.ts';
 import { useObjects } from '../state/objects.ts';
+import { fluxOf, type FluxView } from '../state/flux.ts';
+import { FLUX_COLORS } from '../state/FluxSync.ts';
 import { probeOf, type AnyProbe, type CurveView } from '../state/probe.ts';
 import { useSettings } from '../state/settings.ts';
 
@@ -19,7 +21,10 @@ export function ProbeHud() {
     .filter(
       (p): p is { obj: (typeof objects)[number]; index: number; probe: AnyProbe } => !!p.probe,
     );
-  if (probes.length === 0) return null;
+  const fluxes = objects
+    .map((obj, index) => ({ obj, index, flux: fluxOf(obj, resolution, bounds) }))
+    .filter((p): p is { obj: (typeof objects)[number]; index: number; flux: FluxView } => !!p.flux);
+  if (probes.length === 0 && fluxes.length === 0) return null;
 
   return (
     <div className="probe-hud" aria-live="polite">
@@ -29,7 +34,13 @@ export function ProbeHud() {
           {probe.kind === 'curve' ? <CurveRows probe={probe} /> : <SurfaceRows probe={probe} />}
         </section>
       ))}
-      <p className="probe-hint">{t.probe.hint}</p>
+      {fluxes.map(({ obj, index, flux }) => (
+        <section key={`${obj.id}-flux`} aria-label={t.flux.title(index + 1)}>
+          <h2>{t.flux.title(index + 1)}</h2>
+          <FluxRows flux={flux} />
+        </section>
+      ))}
+      <p className="probe-hint">{fluxes.length && !probes.length ? t.flux.hint : t.probe.hint}</p>
     </div>
   );
 }
@@ -67,6 +78,61 @@ function SurfaceRows({ probe }: { probe: Probe }) {
         style={{ borderColor: PROBE_COLORS.plane }}
         dangerouslySetInnerHTML={{ __html: convertLatexToMarkup(tangentPlaneLatex(probe)) }}
       />
+    </>
+  );
+}
+
+/** Akı, Φ/V ve merkezdeki div F; bileşenler Φᵢ/V ve ∂Fᵢ/∂xᵢ yan yana. */
+function FluxRows({ flux }: { flux: FluxView }) {
+  const t = useT();
+  const perVolume = flux.flux / flux.volume;
+  const names = ['∂P/∂x', '∂Q/∂y', '∂R/∂z'];
+  return (
+    <>
+      <dl>
+        <Row color={PROBE_COLORS.point} label={t.flux.center} value={vec(flux.center)} />
+        <Row
+          color={FLUX_COLORS.positive}
+          label="Φ"
+          value={`${n3(flux.flux)}  V = ${n3(flux.volume)}`}
+        />
+        <Row color={FLUX_COLORS.positive} label="Φ/V" value={n3(perVolume)} />
+        <Row
+          color={PROBE_COLORS.circle}
+          label="div F"
+          value={`${n3(flux.divergence)}  ${t.flux.atCenter}`}
+        />
+      </dl>
+      <table className="flux-table">
+        <thead>
+          <tr>
+            <th />
+            <th>Φᵢ/V</th>
+            <th>{t.flux.exact}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[0, 1, 2].map((i) => (
+            <tr key={i}>
+              <th>{['x', 'y', 'z'][i]}</th>
+              <td>{n3(flux.components[i]! / flux.volume)}</td>
+              <td>
+                {names[i]} = {n3(flux.partials[i]!)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="flux-legend">
+        <span>{t.flux.inward}</span>
+        <span
+          className="field-gradient"
+          style={{
+            background: `linear-gradient(to right, ${FLUX_COLORS.negative}, ${FLUX_COLORS.neutral}, ${FLUX_COLORS.positive})`,
+          }}
+        />
+        <span>{t.flux.outward}</span>
+      </div>
     </>
   );
 }

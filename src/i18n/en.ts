@@ -35,6 +35,23 @@ export const en: Messages = {
     straight: 'κ ≈ 0: the curve is straight here; N, B, τ and the osculating circle are undefined.',
   },
 
+  flux: {
+    toggle: 'Divergence probe',
+    title: (row: number) => `Divergence · row ${row}`,
+    shape: 'Probe shape',
+    cube: 'Cube',
+    sphere: 'Sphere',
+    size: 'Size',
+    view: 'Surface color',
+    views: { total: 'F·n', x: 'P nₓ', y: 'Q n_y', z: 'R n_z' },
+    center: 'Center',
+    atCenter: '(at center)',
+    exact: 'at center',
+    inward: 'in',
+    outward: 'out',
+    hint: 'Drag the yellow center; shrink the size and Φ/V → div F.',
+  },
+
   examples: {
     button: 'Examples',
     hint: 'The example replaces the list; use undo to go back.',

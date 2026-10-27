@@ -21,6 +21,7 @@ import {
   viridisCss,
   type FieldScale,
   type FieldSettings,
+  type FluxSettings,
   type Seeding,
   type SliceAxis,
   type StreamSettings,
@@ -464,6 +465,14 @@ function FieldControls({
           />
           {t.field.streamlines}
         </label>
+        <label className="field-check">
+          <input
+            type="checkbox"
+            checked={value.flux.enabled}
+            onChange={(e) => onChange({ flux: { ...value.flux, enabled: e.target.checked } })}
+          />
+          {t.flux.toggle}
+        </label>
       </div>
       {value.stream.enabled && (
         <StreamControls
@@ -471,6 +480,60 @@ function FieldControls({
           onChange={(patch) => onChange({ stream: { ...value.stream, ...patch } })}
         />
       )}
+      {value.flux.enabled && (
+        <FluxControls
+          value={value.flux}
+          onChange={(patch) => onChange({ flux: { ...value.flux, ...patch } })}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Diverjans probu: şekil, boyut (küçültünce Φ/V → div F) ve yüzey rengi. */
+function FluxControls({
+  value,
+  onChange,
+}: {
+  value: FluxSettings;
+  onChange: (patch: Partial<FluxSettings>) => void;
+}) {
+  const t = useT();
+  return (
+    <div className="field-row stream-row">
+      <select
+        aria-label={t.flux.shape}
+        title={t.flux.shape}
+        value={value.shape}
+        onChange={(e) => onChange({ shape: e.target.value as FluxSettings['shape'] })}
+      >
+        <option value="cube">{t.flux.cube}</option>
+        <option value="sphere">{t.flux.sphere}</option>
+      </select>
+      <input
+        type="range"
+        className="flux-size"
+        min={0.05}
+        max={3}
+        step={0.05}
+        value={value.size}
+        aria-label={t.flux.size}
+        title={t.flux.size}
+        onChange={(e) => onChange({ size: Number(e.target.value) })}
+      />
+      <span className="flux-size-value">{formatNumber(value.size, 2)}</span>
+      <select
+        aria-label={t.flux.view}
+        title={t.flux.view}
+        value={value.view}
+        onChange={(e) => onChange({ view: e.target.value as FluxSettings['view'] })}
+      >
+        {(['total', 'x', 'y', 'z'] as const).map((v) => (
+          <option key={v} value={v}>
+            {t.flux.views[v]}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

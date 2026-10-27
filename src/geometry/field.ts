@@ -41,7 +41,28 @@ export interface FieldSettings {
   sliceAt: string;
   arrows: boolean;
   stream: StreamSettings;
+  flux: FluxSettings;
 }
+
+/** Diverjans probu: kapalı yüzeyden akı. */
+export interface FluxSettings {
+  enabled: boolean;
+  shape: 'cube' | 'sphere';
+  /** Merkez (veri koordinatı); null: kutunun ortası. */
+  center: [number, number, number] | null;
+  /** Küpte kenarın yarısı, kürede yarıçap. */
+  size: number;
+  /** Yüzey rengi: toplam F·n ya da tek bileşenin katkısı Fᵢnᵢ. */
+  view: 'total' | 'x' | 'y' | 'z';
+}
+
+export const DEFAULT_FLUX: FluxSettings = {
+  enabled: false,
+  shape: 'cube',
+  center: null,
+  size: 1,
+  view: 'total',
+};
 
 /** Akım çizgisi tohumlama: düzlemde ızgara, tırmık (doğru parçası) ya da tıklanan noktalar. */
 export type Seeding = 'plane' | 'rake' | 'click';
@@ -85,6 +106,7 @@ export const DEFAULT_FIELD: FieldSettings = {
   sliceAt: '0',
   arrows: true,
   stream: DEFAULT_STREAM,
+  flux: DEFAULT_FLUX,
 };
 
 /** Tohum düzleminin iki ekseni (veri ekseni sırası): z = c → (x, y), x = c → (y, z), y = c → (x, z). */

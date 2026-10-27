@@ -586,6 +586,32 @@ math-field::part(menu-toggle) {
   font-size: 11px;
 }
 
+.flux-table {
+  margin-top: 4px;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.flux-table th,
+.flux-table td {
+  padding: 1px 8px 1px 0;
+  text-align: left;
+  font-weight: normal;
+}
+
+.flux-table thead th {
+  color: var(--muted);
+}
+
+.flux-legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .probe-hint {
   margin: 6px 0 0;
   color: var(--muted);
@@ -599,6 +625,17 @@ math-field::part(menu-toggle) {
 
 .stream-row {
   margin-left: 20px;
+}
+
+.flux-size {
+  width: 90px;
+  accent-color: var(--accent);
+}
+
+.flux-size-value {
+  min-width: 28px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .stream-hint {

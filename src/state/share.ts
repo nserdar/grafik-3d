@@ -10,6 +10,7 @@ import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import {
   DEFAULT_FIELD,
+  DEFAULT_FLUX,
   DEFAULT_STREAM,
   MAX_CLICK_SEEDS,
   MAX_DENSITY,
@@ -18,6 +19,7 @@ import {
   MIN_SEEDS,
   type FieldScale,
   type FieldSettings,
+  type FluxSettings,
   type Seeding,
   type SliceAxis,
   type StreamSettings,
@@ -264,6 +266,25 @@ function fieldSettings(v: unknown): FieldSettings {
     sliceAt: text(f.sliceAt, LIMITS.range) ?? DEFAULT_FIELD.sliceAt,
     arrows: typeof f.arrows === 'boolean' ? f.arrows : DEFAULT_FIELD.arrows,
     stream: streamSettings(f.stream),
+    flux: fluxSettings(f.flux),
+  };
+}
+
+const FLUX_VIEWS: readonly FluxSettings['view'][] = ['total', 'x', 'y', 'z'];
+
+function fluxSettings(v: unknown): FluxSettings {
+  const d = DEFAULT_FLUX;
+  if (!isRecord(v)) return d;
+  const c = v.center;
+  return {
+    enabled: v.enabled === true,
+    shape: v.shape === 'sphere' ? 'sphere' : 'cube',
+    center:
+      Array.isArray(c) && c.length === 3 && c.every(isFiniteNumber)
+        ? (c as [number, number, number])
+        : null,
+    size: isFiniteNumber(v.size) && v.size > 0 && v.size <= 1e6 ? v.size : d.size,
+    view: FLUX_VIEWS.includes(v.view as 'x') ? (v.view as FluxSettings['view']) : d.view,
   };
 }
 

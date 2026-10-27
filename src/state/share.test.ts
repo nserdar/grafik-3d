@@ -232,3 +232,33 @@ describe('akım çizgisi ayarları', () => {
     });
   });
 });
+
+describe('diverjans probu ayarları', () => {
+  it('gidiş-dönüş; bozuk değerler varsayılana döner', () => {
+    const flux = {
+      enabled: true,
+      shape: 'sphere' as const,
+      center: [1, 2, 3] as [number, number, number],
+      size: 0.5,
+      view: 'y' as const,
+    };
+    const s = { ...scene, objects: [obj('F=(x,y,z)', { field: { ...DEFAULT_FIELD, flux } })] };
+    expect(decodeScene(encodeScene(s))!.objects[0]!.field.flux).toEqual(flux);
+    const raw = compressToEncodedURIComponent(
+      JSON.stringify({
+        v: 1,
+        o: [
+          {
+            l: 'F',
+            c: '#000000',
+            f: { flux: { enabled: true, size: -1, view: 'w', center: [1] } },
+          },
+        ],
+      }),
+    );
+    expect(decodeScene(raw)!.objects[0]!.field.flux).toEqual({
+      ...DEFAULT_FIELD.flux,
+      enabled: true,
+    });
+  });
+});
