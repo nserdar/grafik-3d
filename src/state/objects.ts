@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import { DEFAULT_FIELD, type FieldSettings } from '../geometry/field.ts';
 import { OBJECT_COLORS } from '../scene/objects.ts';
@@ -20,6 +21,8 @@ export interface PlotObject {
   field: FieldSettings;
   /** Yüzey boyaması: yükseklik rengi, kontur, ızgara çizgileri. */
   shading: ShadingSettings;
+  /** Kaydırıcı oynatma kipi ve hızı. */
+  animation: AnimationSettings;
 }
 
 export interface DrawState {
@@ -39,6 +42,8 @@ interface ObjectsState {
   drawState: Record<string, DrawState>;
   /** Kaydırıcı sürükleniyor: bu sırada kaba çözünürlük kullanılır. */
   interacting: boolean;
+  /** Oynatılan kaydırıcılar (paylaşılmaz; saat bunları ilerletir). */
+  playing: Record<string, true>;
 
   add: (afterId?: string, latex?: string, focus?: boolean) => string;
   update: (id: string, patch: Partial<Omit<PlotObject, 'id'>>) => void;
@@ -46,6 +51,9 @@ interface ObjectsState {
   setFocus: (id: string | null) => void;
   setDrawState: (id: string, state: DrawState | null) => void;
   setInteracting: (interacting: boolean) => void;
+  setPlaying: (id: string, playing: boolean) => void;
+  /** Birden çok satırın LaTeX'ini tek güncellemede değiştirir (saat karesi). */
+  setLatex: (latex: Readonly<Record<string, string>>) => void;
   /** Tüm listeyi değiştirir (paylaşılan bağlantıdan yükleme). */
   replaceAll: (objects: Omit<PlotObject, 'id'>[]) => void;
 }
@@ -65,6 +73,7 @@ export function newObject(latex = ''): PlotObject {
     slider: ['-10', '10'],
     field: DEFAULT_FIELD,
     shading: DEFAULT_SHADING,
+    animation: DEFAULT_ANIMATION,
   };
 }
 
@@ -73,6 +82,7 @@ export const useObjects = create<ObjectsState>((set) => ({
   focusId: null,
   drawState: {},
   interacting: false,
+  playing: {},
 
   add: (afterId, latex = '', focus = true) => {
     const obj = newObject(latex);
@@ -96,7 +106,9 @@ export const useObjects = create<ObjectsState>((set) => ({
       const next = objects[Math.min(index, objects.length - 1)];
       const drawState = { ...s.drawState };
       delete drawState[id];
-      return { objects, focusId: next?.id ?? null, drawState };
+      const playing = { ...s.playing };
+      delete playing[id];
+      return { objects, focusId: next?.id ?? null, drawState, playing };
     }),
 
   setFocus: (focusId) => set({ focusId }),
@@ -112,11 +124,29 @@ export const useObjects = create<ObjectsState>((set) => ({
 
   setInteracting: (interacting) => set({ interacting }),
 
+  setPlaying: (id, value) =>
+    set((s) => {
+      if (Boolean(s.playing[id]) === value) return s;
+      const playing = { ...s.playing };
+      if (value) playing[id] = true;
+      else delete playing[id];
+      return { playing };
+    }),
+
+  setLatex: (latex) =>
+    set((s) => ({
+      objects: s.objects.map((o) => {
+        const l = latex[o.id];
+        return l === undefined || l === o.latex ? o : { ...o, latex: l };
+      }),
+    })),
+
   replaceAll: (list) =>
     set({
       objects: list.length > 0 ? list.map((o) => ({ ...newObject(), ...o })) : [newObject()],
       focusId: null,
       drawState: {},
+      playing: {},
     }),
 }));
 

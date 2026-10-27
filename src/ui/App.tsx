@@ -6,6 +6,7 @@ import type { SceneView } from '../scene/SceneView.ts';
 import { useObjects } from '../state/objects.ts';
 import { startUrlSync, takePendingCamera } from '../state/sceneUrl.ts';
 import { useSettings } from '../state/settings.ts';
+import { startClock } from '../state/clock.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
 import { ObjectPanel } from './ObjectPanel.tsx';
@@ -30,7 +31,11 @@ export function App() {
     if (!view) return;
     const store = useObjects;
     const sync = new SceneSync(view, getMeshClient(), store.getState().setDrawState);
-    const resync = () => sync.sync(store.getState().objects, store.getState().interacting);
+    // Sürükleme ya da oynatma sırasında kaba çözünürlük.
+    const resync = () => {
+      const { objects, interacting, playing } = store.getState();
+      sync.sync(objects, interacting || Object.keys(playing).length > 0);
+    };
 
     // Görüntü kutusu → sahne; ardından tüm nesneler yeni kutuda yeniden üretilir.
     const applyBounds = () => {
@@ -46,9 +51,16 @@ export function App() {
     applyPendingCamera();
     resync();
     const urlSync = startUrlSync(view, applyPendingCamera);
+    const stopClock = startClock();
 
     const unsubscribeObjects = store.subscribe((s, prev) => {
-      if (s.objects !== prev.objects || s.interacting !== prev.interacting) resync();
+      if (
+        s.objects !== prev.objects ||
+        s.interacting !== prev.interacting ||
+        s.playing !== prev.playing
+      ) {
+        resync();
+      }
     });
     const unsubscribeSettings = useSettings.subscribe((s, prev) => {
       if (s.bounds !== prev.bounds || s.equalScale !== prev.equalScale) {
@@ -60,6 +72,7 @@ export function App() {
       unsubscribeObjects();
       unsubscribeSettings();
       urlSync.stop();
+      stopClock();
       sync.dispose();
     };
   }, [view]);

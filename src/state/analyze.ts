@@ -175,3 +175,28 @@ export function markerEnds(
   const b = resolvePoint(entry.to, values, points);
   return a && b ? [a, b] : null;
 }
+
+/**
+ * Sayı değerli parametre satırının kaydırıcısı: ad, değer ve aralık (yazılan değer aralığın
+ * dışındaysa aralık onu kapsayacak şekilde genişler). Türetilmiş parametrede null.
+ */
+export function sliderOf(obj: PlotObject, entry: Entry, values: Params) {
+  if (entry.kind !== 'parameter' || entry.deps.length > 0) return null;
+  const e = entry.expr;
+  const literal =
+    e.type === 'ConstantNode' ||
+    (e.type === 'OperatorNode' &&
+      (e as unknown as { fn: string; args: { type: string }[] }).fn === 'unaryMinus' &&
+      (e as unknown as { args: { type: string }[] }).args[0]?.type === 'ConstantNode');
+  const value = values[entry.name];
+  if (!literal || value === undefined) return null;
+
+  let min = evaluateConstant(obj.slider[0], values);
+  let max = evaluateConstant(obj.slider[1], values);
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min >= max) [min, max] = [-10, 10];
+  // Yazılan değer aralığın dışındaysa aralık değeri kapsayacak şekilde genişler.
+  min = Math.min(min, value);
+  max = Math.max(max, value);
+  const eq = obj.latex.indexOf('=');
+  return { name: entry.name, nameLatex: obj.latex.slice(0, eq), value, min, max };
+}

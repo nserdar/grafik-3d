@@ -23,6 +23,14 @@ export const tr = {
 
   toggleList: 'Listeyi aç/kapat',
 
+  animation: {
+    play: (name: string) => `${name} değerini oynat`,
+    pause: (name: string) => `${name} oynatmayı duraklat`,
+    mode: 'Oynatma kipi',
+    speed: 'Hız',
+    modes: { loop: 'Döngü', once: 'Bir kez', bounce: 'İleri-geri' },
+  },
+
   shading: {
     color: 'Renk',
     solid: 'Düz renk',

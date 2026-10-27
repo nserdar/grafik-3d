@@ -9,11 +9,12 @@ import { issueMessage, useT, type Messages } from '../i18n/index.ts';
 import {
   analyze,
   entryOf,
-  evaluateConstant,
   markerEnds,
   rangesValid,
   resolveObjects,
+  sliderOf,
 } from '../state/analyze.ts';
+import { PLAY_MODES, SPEEDS, type PlayMode } from '../core/animate.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
 import type { ShadingSettings } from '../core/shading.ts';
 import {
@@ -40,6 +41,8 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   const drawState = useObjects((s) => s.drawState[obj.id]);
   const setFocus = useObjects((s) => s.setFocus);
   const setInteracting = useObjects((s) => s.setInteracting);
+  const playing = useObjects((s) => Boolean(s.playing[obj.id]));
+  const setPlaying = useObjects((s) => s.setPlaying);
   const resolution = useObjects((s) => resolveObjects(s.objects));
   const { values, points, issues, defined } = resolution;
   const clearFocus = useCallback(() => setFocus(null), [setFocus]);
@@ -95,6 +98,16 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
 
         {slider && (
           <div className="slider-row">
+            <button
+              type="button"
+              className="play-button"
+              aria-pressed={playing}
+              aria-label={playing ? t.animation.pause(slider.name) : t.animation.play(slider.name)}
+              title={playing ? t.animation.pause(slider.name) : t.animation.play(slider.name)}
+              onClick={() => setPlaying(obj.id, !playing)}
+            >
+              {playing ? <PauseIcon /> : <PlayIcon />}
+            </button>
             <MathField
               className="range-field"
               value={obj.slider[0]}
@@ -107,7 +120,11 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
               max={slider.max}
               label={t.sliderValue(slider.name)}
               onChange={(_, text) => update(obj.id, { latex: `${slider.nameLatex}=${text}` })}
-              onDragChange={setInteracting}
+              onDragChange={(dragging) => {
+                // Elle sürükleme oynatmayı durdurur.
+                if (dragging) setPlaying(obj.id, false);
+                setInteracting(dragging);
+              }}
             />
             <MathField
               className="range-field"
@@ -115,6 +132,40 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
               label={t.sliderMax}
               onChange={(v) => update(obj.id, { slider: [obj.slider[0], v] })}
             />
+          </div>
+        )}
+        {slider && (
+          <div className="field-row anim-row">
+            <select
+              aria-label={t.animation.mode}
+              title={t.animation.mode}
+              value={obj.animation.mode}
+              onChange={(e) =>
+                update(obj.id, {
+                  animation: { ...obj.animation, mode: e.target.value as PlayMode },
+                })
+              }
+            >
+              {PLAY_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {t.animation.modes[m]}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={t.animation.speed}
+              title={t.animation.speed}
+              value={obj.animation.speed}
+              onChange={(e) =>
+                update(obj.id, { animation: { ...obj.animation, speed: Number(e.target.value) } })
+              }
+            >
+              {SPEEDS.map((v) => (
+                <option key={v} value={v}>
+                  ×{formatNumber(v, 2)}
+                </option>
+              ))}
+            </select>
           </div>
         )}
 
@@ -203,6 +254,18 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
     </li>
   );
 }
+
+const PlayIcon = () => (
+  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden>
+    <path d="M4 2.5v11l9-5.5z" fill="currentColor" />
+  </svg>
+);
+
+const PauseIcon = () => (
+  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden>
+    <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" fill="currentColor" />
+  </svg>
+);
 
 /** Boyama ayarları olan türler: yüzeyler, f(x, y) tanımı ve eğriler. */
 function shadable(entry: Entry): boolean {
@@ -455,27 +518,6 @@ function markerReadout(
 }
 
 /** Yalnızca sayı olan parametre (a = 1.5, a = -2) kaydırıcı alır. */
-function sliderOf(obj: PlotObject, entry: Entry, values: Params) {
-  if (entry.kind !== 'parameter' || entry.deps.length > 0) return null;
-  const e = entry.expr;
-  const literal =
-    e.type === 'ConstantNode' ||
-    (e.type === 'OperatorNode' &&
-      (e as unknown as { fn: string; args: { type: string }[] }).fn === 'unaryMinus' &&
-      (e as unknown as { args: { type: string }[] }).args[0]?.type === 'ConstantNode');
-  const value = values[entry.name];
-  if (!literal || value === undefined) return null;
-
-  let min = evaluateConstant(obj.slider[0], values);
-  let max = evaluateConstant(obj.slider[1], values);
-  if (!Number.isFinite(min) || !Number.isFinite(max) || min >= max) [min, max] = [-10, 10];
-  // Yazılan değer aralığın dışındaysa aralık değeri kapsayacak şekilde genişler.
-  min = Math.min(min, value);
-  max = Math.max(max, value);
-  const eq = obj.latex.indexOf('=');
-  return { name: entry.name, nameLatex: obj.latex.slice(0, eq), value, min, max };
-}
-
 /**
  * Tanımsız adlardan parametre olarak tanımlanabilecek olanlar. Listede zaten tanımı olan
  * (ör. hesaplanamayan bir nokta) ve ayrılmış adlar (i) önerilmez: çift tanım yaratırlar.

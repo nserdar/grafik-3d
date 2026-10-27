@@ -1,4 +1,11 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
+import {
+  DEFAULT_ANIMATION,
+  PLAY_MODES,
+  SPEEDS,
+  type AnimationSettings,
+  type PlayMode,
+} from '../core/animate.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import {
   DEFAULT_FIELD,
@@ -27,6 +34,7 @@ export interface SharedObject {
   slider: [string, string];
   field: FieldSettings;
   shading: ShadingSettings;
+  animation: AnimationSettings;
 }
 
 export type AxisText = readonly [string, string];
@@ -66,6 +74,8 @@ interface Compact {
     f?: Partial<FieldSettings>;
     /** Yüzey boyamasının varsayılandan farklı olanları. */
     g?: Partial<ShadingSettings>;
+    /** Kaydırıcı oynatma kipi ve hızı (varsayılandan farklıysa). */
+    a?: Partial<AnimationSettings>;
   }[];
   b?: { x?: AxisText; y?: AxisText; z?: AxisText };
   e?: 1;
@@ -85,6 +95,7 @@ export function encodeScene(scene: SharedScene): string {
       ...(sameRange(o.slider, DEFAULT_SLIDER) ? {} : { s: o.slider }),
       ...diff('f', o.field, DEFAULT_FIELD),
       ...diff('g', o.shading, DEFAULT_SHADING),
+      ...diff('a', o.animation, DEFAULT_ANIMATION),
     })),
   };
   const b: Compact['b'] = {};
@@ -127,6 +138,7 @@ export function decodeScene(encoded: string): SharedScene | null {
       slider: range(o.s) ?? [...DEFAULT_SLIDER],
       field: fieldSettings(o.f),
       shading: shadingSettings(o.g),
+      animation: animationSettings(o.a),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -163,6 +175,14 @@ function diff<K extends string, T extends object>(key: K, value: T, defaults: T)
     if (value[k] !== defaults[k]) out[k] = value[k];
   }
   return (Object.keys(out).length > 0 ? { [key]: out } : {}) as Partial<Record<K, Partial<T>>>;
+}
+
+function animationSettings(v: unknown): AnimationSettings {
+  const a = isRecord(v) ? v : {};
+  return {
+    mode: PLAY_MODES.includes(a.mode as PlayMode) ? (a.mode as PlayMode) : DEFAULT_ANIMATION.mode,
+    speed: SPEEDS.includes(a.speed as number) ? (a.speed as number) : DEFAULT_ANIMATION.speed,
+  };
 }
 
 function shadingSettings(v: unknown): ShadingSettings {

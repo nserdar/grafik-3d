@@ -20,6 +20,14 @@ export const en: Messages = {
   invalidSlice: 'Slice position is not a number',
   length: 'length',
 
+  animation: {
+    play: (name: string) => `Play ${name}`,
+    pause: (name: string) => `Pause ${name}`,
+    mode: 'Playback mode',
+    speed: 'Speed',
+    modes: { loop: 'Loop', once: 'Once', bounce: 'Back and forth' },
+  },
+
   shading: {
     color: 'Color',
     solid: 'Solid color',

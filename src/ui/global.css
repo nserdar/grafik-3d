@@ -522,6 +522,33 @@ math-field::part(menu-toggle) {
   text-align: center;
 }
 
+.play-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.play-button[aria-pressed='true'] {
+  color: var(--panel);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.anim-row {
+  margin-top: 4px;
+  margin-left: 34px;
+  font-size: 12px;
+}
+
 .slider {
   flex: 1;
   min-width: 0;

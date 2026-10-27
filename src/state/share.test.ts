@@ -1,5 +1,6 @@
 import { compressToEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_ANIMATION } from '../core/animate.ts';
 import { DEFAULT_SHADING } from '../core/shading.ts';
 import { DEFAULT_FIELD } from '../geometry/field.ts';
 import {
@@ -22,6 +23,7 @@ const obj = (latex: string, patch: Partial<SharedObject> = {}): SharedObject => 
   slider: ['-10', '10'],
   field: DEFAULT_FIELD,
   shading: DEFAULT_SHADING,
+  animation: DEFAULT_ANIMATION,
   ...patch,
 });
 
@@ -158,5 +160,17 @@ describe('yüzey boyama ayarları', () => {
       JSON.stringify({ v: 1, o: [{ l: 'z', c: '#000000', g: { colorMode: 'x', grid: 3 } }] }),
     );
     expect(decodeScene(raw)!.objects[0]!.shading).toEqual(DEFAULT_SHADING);
+  });
+});
+
+describe('oynatma ayarları', () => {
+  it('gidiş-dönüş; tanınmayan kip ve hız varsayılana döner', () => {
+    const animation = { mode: 'bounce', speed: 0.25 } as const;
+    const s = { ...scene, objects: [obj('a=1', { animation })] };
+    expect(decodeScene(encodeScene(s))!.objects[0]!.animation).toEqual(animation);
+    const raw = compressToEncodedURIComponent(
+      JSON.stringify({ v: 1, o: [{ l: 'a=1', c: '#000000', a: { mode: 'spin', speed: 1e9 } }] }),
+    );
+    expect(decodeScene(raw)!.objects[0]!.animation).toEqual(DEFAULT_ANIMATION);
   });
 });
