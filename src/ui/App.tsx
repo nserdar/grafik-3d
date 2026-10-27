@@ -6,6 +6,8 @@ import type { SceneView } from '../scene/SceneView.ts';
 import { useObjects } from '../state/objects.ts';
 import { startUrlSync, takePendingCamera } from '../state/sceneUrl.ts';
 import { useSettings } from '../state/settings.ts';
+import { isEmbed } from '../state/embed.ts';
+import { goToStep, usePresentation } from '../state/presentation.ts';
 import { isManualClock, onManualClockChange, startClock } from '../state/clock.ts';
 import { onHistoryKey, startHistory } from '../state/history.ts';
 import { ProbeSync } from '../state/ProbeSync.ts';
@@ -18,11 +20,16 @@ import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
 import { ObjectPanel } from './ObjectPanel.tsx';
 import { ProbeHud } from './ProbeHud.tsx';
+import { EmbedBar } from './EmbedBar.tsx';
+import { PresentationBar } from './PresentationBar.tsx';
 import { ViewToolbar } from './ViewToolbar.tsx';
 import { Viewport } from './Viewport.tsx';
 
 export function App() {
   const [view, setView] = useState<SceneView | null>(null);
+  const presenting = usePresentation((s) => s.presenting);
+  const hasSteps = usePresentation((s) => s.steps.length > 0);
+  const [embedded] = useState(() => isEmbed());
   const lang = useLang((s) => s.lang);
   // Telefonda panel sahnenin altını kaplar; sahne görünen kısma ortalanır.
   const onInsetChange = useCallback((px: number) => view?.setBottomInset(px), [view]);
@@ -68,7 +75,8 @@ export function App() {
     applyBounds();
     applyPendingCamera();
     resync();
-    const urlSync = startUrlSync(view, applyPendingCamera);
+    // Gömülü sahne adres çubuğuna yazmaz (düzenlenmez; döndürme kalıcı olmasın).
+    const urlSync = embedded ? null : startUrlSync(view, applyPendingCamera);
     const stopClock = startClock();
     const offManualClock = onManualClockChange(resync);
     const probes = new ProbeSync(view);
@@ -96,7 +104,7 @@ export function App() {
     return () => {
       unsubscribeObjects();
       unsubscribeSettings();
-      urlSync.stop();
+      urlSync?.stop();
       stopClock();
       offManualClock();
       probes.dispose();
@@ -107,15 +115,30 @@ export function App() {
       integrals.dispose();
       sync.dispose();
     };
-  }, [view]);
+  }, [view, embedded]);
+
+  // Sunum ve gömme kipinde panel ve araç çubuğu yok: sahne tüm alanı kaplar.
+  const chromeless = presenting || embedded;
+  useEffect(() => {
+    if (chromeless) view?.setBottomInset(0);
+  }, [chromeless, view]);
+
+  // Gömülü sahnede adımlar varsa ilk adımdan başlanır.
+  useEffect(() => {
+    if (view && embedded && usePresentation.getState().steps.length > 0) goToStep(view, 0, false);
+  }, [view, embedded]);
 
   return (
-    <main className="app">
-      <ObjectPanel onInsetChange={onInsetChange} />
+    <main className={`app${chromeless ? ' chromeless' : ''}`}>
+      {!chromeless && <ObjectPanel onInsetChange={onInsetChange} />}
       <div className="stage">
         <Viewport onReady={setView} />
-        {view && <ViewToolbar view={view} />}
+        {view && !chromeless && <ViewToolbar view={view} />}
+        {view && embedded && <EmbedBar view={view} />}
         {view && <ProbeHud />}
+        {view && (presenting || (embedded && hasSteps)) && (
+          <PresentationBar view={view} embedded={embedded} />
+        )}
       </div>
     </main>
   );

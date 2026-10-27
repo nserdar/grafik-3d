@@ -7,6 +7,7 @@ import {
   DEFAULT_RECORD,
   DURATION_LIMITS,
   outputSpec,
+  RECORD_CAMERAS,
   type RecordSettings,
 } from '../record/plan.ts';
 import {
@@ -19,6 +20,7 @@ import {
 } from '../record/recorder.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { useObjects } from '../state/objects.ts';
+import { usePresentation } from '../state/presentation.ts';
 
 const STORAGE_KEY = 'grafik3d.record';
 
@@ -57,6 +59,8 @@ export function RecordPanel({ view, onClose }: { view: SceneView; onClose: () =>
   const [durationText, setDurationText] = useState(String(settings.duration));
   const [status, setStatus] = useState<Status>({ kind: 'setup' });
   const playingCount = useObjects((s) => Object.keys(s.playing).length);
+  // Anahtar kare yolu için en az iki kameralı adım gerekir
+  const stepCameras = usePresentation((s) => s.steps.filter((x) => x.camera).length);
   const ref = useRef<HTMLDivElement>(null);
   const running = status.kind === 'running';
 
@@ -186,14 +190,17 @@ export function RecordPanel({ view, onClose }: { view: SceneView; onClose: () =>
               />
             </label>
             {settings.mode === 'render' && (
-              <label className="bounds-check">
-                <input
-                  type="checkbox"
-                  checked={settings.orbit}
-                  onChange={(e) => update({ orbit: e.target.checked })}
-                />
-                {t.record.orbit}
-              </label>
+              <Segmented
+                label={t.record.camera}
+                value={settings.camera}
+                options={RECORD_CAMERAS.filter((c) => c !== 'steps' || stepCameras >= 2).map(
+                  (c) => [c, t.record.cameras[c]] as const,
+                )}
+                onChange={(camera) => update({ camera })}
+              />
+            )}
+            {settings.mode === 'render' && settings.camera === 'steps' && stepCameras < 2 && (
+              <p className="record-hint">{t.record.needSteps}</p>
             )}
             <label className="bounds-check">
               <input

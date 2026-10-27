@@ -4,6 +4,7 @@ import type { SceneView } from '../scene/SceneView.ts';
 import type { ViewPreset } from '../scene/views.ts';
 import { BoundsPanel } from './BoundsPanel.tsx';
 import { ExportPanel } from './ExportPanel.tsx';
+import { PresentationPanel } from './PresentationPanel.tsx';
 import { RecordPanel } from './RecordPanel.tsx';
 
 const PRESETS = ['top', 'front', 'side', 'iso'] as const satisfies readonly ViewPreset[];
@@ -18,9 +19,9 @@ export function ViewToolbar({ view }: { view: SceneView }) {
     iso: [t.views.iso, t.views.isoTitle],
   } as const;
   // Aynı anda tek açılır panel
-  const [open, setOpen] = useState<'bounds' | 'record' | 'export' | null>(null);
+  const [open, setOpen] = useState<'bounds' | 'record' | 'export' | 'present' | null>(null);
   const close = useCallback(() => setOpen(null), []);
-  const toggle = (panel: 'bounds' | 'record' | 'export') =>
+  const toggle = (panel: 'bounds' | 'record' | 'export' | 'present') =>
     setOpen((o) => (o === panel ? null : panel));
   const boundsOpen = open === 'bounds';
   const recordOpen = open === 'record';
@@ -122,7 +123,37 @@ export function ViewToolbar({ view }: { view: SceneView }) {
           />
         </svg>
       </button>
+      <button
+        type="button"
+        className="view-button present-toggle"
+        aria-expanded={open === 'present'}
+        aria-label={t.present.button}
+        title={t.present.button}
+        onClick={() => toggle('present')}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <rect
+            x="3"
+            y="4"
+            width="18"
+            height="12"
+            rx="2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          />
+          <path
+            d="M12 16v4m-4 0h8M10 8l4 2-4 2z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
       {boundsOpen && <BoundsPanel onClose={close} />}
+      {open === 'present' && <PresentationPanel view={view} onClose={close} />}
       {recordOpen && <RecordPanel view={view} onClose={close} />}
       {open === 'export' && <ExportPanel view={view} onClose={close} />}
     </div>

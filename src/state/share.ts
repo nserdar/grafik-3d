@@ -60,12 +60,16 @@ export interface SharedScene {
   equalScale: boolean;
   /** Kamera konumu ve hedefi (dünya koordinatı); yoksa ana görünüm. */
   camera?: { position: [number, number, number]; target: [number, number, number] };
+  /** Sunum adımları: her biri ayrı bir sahne (satırlar, aralık, kamera). */
+  steps?: SharedStep[];
 }
+
+export type SharedStep = Omit<SharedScene, 'steps'>;
 
 const VERSION = 1;
 const HASH_KEY = 's';
 
-export const LIMITS = { objects: 200, latex: 2000, range: 100 } as const;
+export const LIMITS = { objects: 200, latex: 2000, range: 100, steps: 50 } as const;
 
 const DEFAULT_T: AxisText = ['0', '2\\pi'];
 const DEFAULT_U: AxisText = ['0', '2\\pi'];
@@ -75,8 +79,13 @@ const DEFAULT_AXIS: AxisText = ['-5', '5'];
 const FALLBACK_COLOR = '#0072b2';
 
 /** Kısa anahtarlı biçim: varsayılan değerler yazılmaz, böylece bağlantı kısa kalır. */
-interface Compact {
+interface Compact extends CompactStep {
   v: number;
+  /** Sunum adımları */
+  st?: CompactStep[];
+}
+
+interface CompactStep {
   o: {
     l: string;
     c: string;
@@ -100,8 +109,13 @@ interface Compact {
 }
 
 export function encodeScene(scene: SharedScene): string {
-  const compact: Compact = {
-    v: VERSION,
+  const compact: Compact = { v: VERSION, ...compactStep(scene) };
+  if (scene.steps?.length) compact.st = scene.steps.map(compactStep);
+  return compressToEncodedURIComponent(JSON.stringify(compact));
+}
+
+function compactStep(scene: SharedStep): CompactStep {
+  const compact: CompactStep = {
     o: scene.objects.map((o) => ({
       l: o.latex,
       c: o.color,
@@ -128,7 +142,7 @@ export function encodeScene(scene: SharedScene): string {
       (n) => Math.round(n * 1000) / 1000,
     );
   }
-  return compressToEncodedURIComponent(JSON.stringify(compact));
+  return compact;
 }
 
 /** Bozuk, eski sürüm ya da tanınmayan veride null. */
@@ -142,8 +156,19 @@ export function decodeScene(encoded: string): SharedScene | null {
     return null;
   }
   if (!isRecord(raw) || raw.v !== VERSION || !Array.isArray(raw.o)) return null;
+  const scene: SharedScene = decodeStep(raw);
+  if (Array.isArray(raw.st)) {
+    const steps = raw.st
+      .filter((st): st is Record<string, unknown> => isRecord(st) && Array.isArray(st.o))
+      .slice(0, LIMITS.steps)
+      .map(decodeStep);
+    if (steps.length > 0) scene.steps = steps;
+  }
+  return scene;
+}
 
-  const objects: SharedObject[] = raw.o
+function decodeStep(raw: Record<string, unknown>): SharedStep {
+  const objects: SharedObject[] = (raw.o as unknown[])
     .slice(0, LIMITS.objects)
     .filter(isRecord)
     .map((o) => ({
@@ -163,7 +188,7 @@ export function decodeScene(encoded: string): SharedScene | null {
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
-  const scene: SharedScene = {
+  const scene: SharedStep = {
     objects,
     bounds: {
       x: range(b.x) ?? DEFAULT_AXIS,

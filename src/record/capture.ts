@@ -1,5 +1,6 @@
 import { SRGBColorSpace, WebGLRenderTarget } from 'three';
 import type { SceneView } from '../scene/SceneView.ts';
+import type { CameraPose } from '../scene/views.ts';
 import { labelHeight } from './plan.ts';
 
 /** Filigran metni (sağ alt köşe). */
@@ -35,10 +36,10 @@ export class FrameCapture {
     this.image = this.ctx.createImageData(width, height);
   }
 
-  /** Kareyi çizer: `turn` kamera dönüşü (radyan), `distance` kamera uzaklığı. */
-  capture(turn: number, distance: number) {
+  /** Kareyi `pose` duruşundaki kameradan çizer. */
+  capture(pose: CameraPose) {
     const { width: w, height: h } = this;
-    this.view.renderCapture(this.target, turn, distance, labelHeight(w, h));
+    this.view.renderCapture(this.target, pose, labelHeight(w, h));
     this.view.renderer.readRenderTargetPixels(this.target, 0, 0, w, h, this.pixels);
     // WebGL alt satırdan başlar; tuval üstten.
     const row = w * 4;

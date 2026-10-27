@@ -309,3 +309,28 @@ describe('renk haritası ve curl okları', () => {
     expect(f.curlArrows).toBe(false);
   });
 });
+
+describe('sunum adımları', () => {
+  const step1 = { ...scene, objects: [obj('z=x^2')], camera: undefined };
+  const step2 = { ...scene, objects: [obj('z=-x^2'), obj('a=1')] };
+
+  it('gidiş-dönüş: adımlar sırayla, kendi satırları ve kamerasıyla', () => {
+    const back = decodeScene(encodeScene({ ...scene, steps: [step1, step2] }))!;
+    expect(back.steps).toHaveLength(2);
+    expect(back.steps![0]!.objects.map((o) => o.latex)).toEqual(['z=x^2']);
+    expect(back.steps![0]!.camera).toBeUndefined();
+    expect(back.steps![1]!.objects.map((o) => o.latex)).toEqual(['z=-x^2', 'a=1']);
+    expect(back.steps![1]!.camera?.position[0]).toBeCloseTo(12.346, 3);
+    // Adımlar iç içe adım taşımaz
+    expect('steps' in back.steps![0]!).toBe(false);
+  });
+
+  it('adımsız sahnede alan yok; bozuk adımlar atlanır, sayı sınırlanır', () => {
+    expect(decodeScene(encodeScene(scene))!.steps).toBeUndefined();
+    const compact = (latex: string) => ({ o: [{ l: latex, c: '#0072b2' }] });
+    const many = Array.from({ length: LIMITS.steps + 5 }, (_, i) => compact(`a=${i}`));
+    const back = decodeScene(raw({ v: 1, o: [], st: [5, null, { o: 'x' }, ...many] }))!;
+    expect(back.steps).toHaveLength(LIMITS.steps);
+    expect(back.steps![0]!.objects[0]!.latex).toBe('a=0');
+  });
+});

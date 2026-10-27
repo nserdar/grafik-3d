@@ -1,6 +1,8 @@
 import type { SceneView } from '../scene/SceneView.ts';
 import { setManualClock, tick } from '../state/clock.ts';
 import { useObjects } from '../state/objects.ts';
+import { usePresentation } from '../state/presentation.ts';
+import { keyframePose, type CameraPose } from '../scene/views.ts';
 import { getMeshClient } from '../worker/client.ts';
 import { FrameCapture } from './capture.ts';
 import { createGifSink, createMp4Sink, createRecorderSink, type VideoSink } from './encode.ts';
@@ -115,7 +117,10 @@ async function renderFrames(
   );
   const client = getMeshClient();
   const frames = frameCount(settings);
-  const distance = view.captureDistance(capture.width / capture.height, settings.orbit);
+  const aspect = capture.width / capture.height;
+  const orbit = settings.camera === 'orbit';
+  const distance = view.captureDistance(aspect, orbit);
+  const keyframes = settings.camera === 'steps' ? stepPoses(view, aspect) : null;
   setManualClock(true);
   view.setControlsEnabled(false);
   try {
@@ -127,7 +132,11 @@ async function renderFrames(
         tick(1 / settings.fps);
         await client.idle();
       }
-      capture.capture(turnAt(i, frames, settings.orbit), distance);
+      capture.capture(
+        keyframes
+          ? keyframePose(keyframes, frames > 1 ? i / (frames - 1) : 0)
+          : view.orbitPose(turnAt(i, frames, orbit), distance),
+      );
       await sink.add(i / settings.fps);
       onProgress({ phase: 'recording', fraction: (i + 1) / frames });
     }
@@ -169,7 +178,7 @@ function liveFrames(
         busy = true;
         last = t;
         // Kullanıcı yakınlaştırmış olabilir: uzaklık her karede ekrandan.
-        capture.capture(0, view.captureDistance(aspect, false));
+        capture.capture(view.orbitPose(0, view.captureDistance(aspect, false)));
         sink.add(t).then(
           () => (busy = false),
           (e: unknown) => {
@@ -183,4 +192,25 @@ function liveFrames(
     };
     requestAnimationFrame(loop);
   });
+}
+
+/**
+ * Sunum adımlarının kameraları, video en-boy oranına uyarlanmış: her duruşun uzaklığı
+ * ekrandaki sığdırmadan videodakine geçerken aynı oranda ölçeklenir. Kamerasız adımlar atlanır;
+ * hiç yoksa ekrandaki duruş.
+ */
+export function stepPoses(view: SceneView, aspect: number): CameraPose[] {
+  const now = view.getCamera();
+  const d0 = Math.hypot(...now.position.map((v, i) => v - now.target[i]!));
+  const k = d0 > 0 ? view.captureDistance(aspect, false) / d0 : 1;
+  const poses = usePresentation
+    .getState()
+    .steps.flatMap((s) => (s.camera ? [s.camera] : []))
+    .map(({ position, target }) => ({
+      target,
+      position: position.map(
+        (v, i) => target[i]! + (v - target[i]!) * k,
+      ) as unknown as CameraPose['position'],
+    }));
+  return poses.length > 0 ? poses : [view.orbitPose(0, view.captureDistance(aspect, false))];
 }

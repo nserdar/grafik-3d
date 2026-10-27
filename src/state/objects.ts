@@ -74,8 +74,11 @@ interface ObjectsState {
   setPlaying: (id: string, playing: boolean) => void;
   /** Birden çok satırın LaTeX'ini tek güncellemede değiştirir (saat karesi). */
   setLatex: (latex: Readonly<Record<string, string>>) => void;
-  /** Tüm listeyi değiştirir (paylaşılan bağlantıdan yükleme). */
-  replaceAll: (objects: PortableObject[]) => void;
+  /**
+   * Tüm listeyi değiştirir (paylaşılan bağlantıdan yükleme). `keepIds`: aynı sıradaki satır
+   * kimliğini korur (sunum adımı: sahne aynı satırın yeni ağını eskisinden biçimlendirerek geçer).
+   */
+  replaceAll: (objects: PortableObject[], keepIds?: boolean) => void;
 }
 
 let counter = 0;
@@ -163,13 +166,16 @@ export const useObjects = create<ObjectsState>((set) => ({
       }),
     })),
 
-  replaceAll: (list) =>
-    set({
-      objects: list.length > 0 ? fromPortable(list) : [newObject()],
+  replaceAll: (list, keepIds = false) =>
+    set((s) => ({
+      objects:
+        list.length > 0
+          ? fromPortable(list, keepIds ? s.objects.map((o) => o.id) : [])
+          : [newObject()],
       focusId: null,
-      drawState: {},
+      drawState: keepIds ? s.drawState : {},
       playing: {},
-    }),
+    })),
 }));
 
 function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {
@@ -187,11 +193,18 @@ function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {
   );
 }
 
-/** Paylaşım biçiminden satırlar: yeni kimlikler; kesişim hedefi sıradan kimliğe çevrilir. */
-export function fromPortable(list: readonly PortableObject[]): PlotObject[] {
-  const objects: PlotObject[] = list.map((o) => ({
+/**
+ * Paylaşım biçiminden satırlar: yeni kimlikler (ya da `ids`'teki aynı sıradaki kimlik);
+ * kesişim hedefi sıradan kimliğe çevrilir.
+ */
+export function fromPortable(
+  list: readonly PortableObject[],
+  ids: readonly string[] = [],
+): PlotObject[] {
+  const objects: PlotObject[] = list.map((o, i) => ({
     ...newObject(),
     ...o,
+    ...(ids[i] ? { id: ids[i] } : {}),
     sections: { ...o.sections, intersect: null },
   }));
   list.forEach((o, i) => {

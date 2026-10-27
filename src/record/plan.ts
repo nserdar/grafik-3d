@@ -11,6 +11,8 @@ export type Aspect = '16:9' | '1:1' | '9:16';
 /** Kısa kenarın piksel sayısı (MP4). */
 export type VideoQuality = 720 | 1080;
 export type VideoFormat = 'mp4' | 'gif';
+export type RecordCamera = 'still' | 'orbit' | 'steps';
+export const RECORD_CAMERAS: readonly RecordCamera[] = ['still', 'orbit', 'steps'];
 
 /** GIF küçük kalsın: uzun kenar 480 piksel, 15 kare/sn. */
 export const GIF_LONG_SIDE = 480;
@@ -26,8 +28,11 @@ export interface RecordSettings {
   duration: number;
   /** MP4 kare hızı; GIF'te GIF_FPS. */
   fps: number;
-  /** render kipinde kamera z ekseni etrafında tam tur atar. */
-  orbit: boolean;
+  /**
+   * render kipinde kamera: still sabit, orbit z ekseni etrafında tam tur, steps sunum
+   * adımlarının kameralarından geçen yol (anahtar kareler).
+   */
+  camera: RecordCamera;
   watermark: boolean;
 }
 
@@ -38,7 +43,7 @@ export const DEFAULT_RECORD: RecordSettings = {
   quality: 1080,
   duration: 6,
   fps: 30,
-  orbit: true,
+  camera: 'orbit',
   watermark: true,
 };
 
@@ -94,7 +99,16 @@ export function clampSettings(s: RecordSettings): RecordSettings {
   const [lo, hi] = DURATION_LIMITS;
   const duration = Number.isFinite(s.duration) ? Math.min(hi, Math.max(lo, s.duration)) : 6;
   const format = s.format === 'gif' ? 'gif' : 'mp4';
-  return { ...s, duration, format };
+  // Eski kayıtlı ayar: orbit onay kutusu
+  const legacy = (s as { orbit?: unknown }).orbit;
+  const camera = RECORD_CAMERAS.includes(s.camera)
+    ? s.camera
+    : legacy === false
+      ? 'still'
+      : 'orbit';
+  const out: RecordSettings & { orbit?: unknown } = { ...s, duration, format, camera };
+  delete out.orbit;
+  return out;
 }
 
 /** grafik-3d-20261028-143005.mp4 */

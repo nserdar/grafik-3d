@@ -1,8 +1,11 @@
 import {
+  type BufferAttribute,
   Color,
   DirectionalLight,
   Group,
   HemisphereLight,
+  InstancedMesh,
+  Mesh,
   type Object3D,
   type Intersection,
   PerspectiveCamera,
@@ -39,6 +42,8 @@ import {
   easeInOutCubic,
   fitDistance,
   interpolateDirection,
+  interpolatePose,
+  type CameraPose,
   viewDirection,
   type Dir,
   type ViewPreset,
@@ -48,6 +53,34 @@ const FOV = 40;
 const Z_AXIS = new Vector3(0, 0, 1);
 /** Hazır görünüme geçiş süresi. */
 const VIEW_TRANSITION_MS = 450;
+/** Sunum adımları arası kamera geçişi ve yüzey biçim değişimi. */
+const FLY_MS = 900;
+const MORPH_MS = 700;
+/** allowMorph'tan sonra gelen ağların biçim değiştireceği süre (worker gecikmesi payı). */
+const MORPH_WINDOW_MS = 2000;
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Eski nesne aynı topolojide tek bir ağsa (aynı ızgarada yüzey) şu anki konum ve normalleri;
+ * değilse (grup, örnekli oklar, farklı düğüm sayısı) null.
+ */
+function morphSource(
+  old: Object3D | undefined,
+  data: MeshData,
+): { positions: Float32Array; normals: Float32Array } | null {
+  if (!(old instanceof Mesh) || old instanceof InstancedMesh) return null;
+  if (data.instances || data.extras?.length) return null;
+  const g = old.geometry;
+  const pos = g.getAttribute('position');
+  const nrm = g.getAttribute('normal');
+  if (!pos || !nrm || pos.array.length !== data.positions.length) return null;
+  if ((g.getIndex()?.count ?? -1) !== data.indices.length) return null;
+  return {
+    positions: Float32Array.from(pos.array as Float32Array),
+    normals: Float32Array.from(nrm.array as Float32Array),
+  };
+}
 
 /**
  * three.js sahnesinin sahibi. React'ten bağımsızdır: bir kap elemanına bağlanır,
@@ -70,6 +103,7 @@ export class SceneView {
   private clip: Plane[];
   private frame = 0;
   private animation = 0;
+  private morphUntil = 0;
   private readonly viewListeners = new Set<() => void>();
   private viewportHeight = 1;
   private bottomInset = 0;
@@ -182,12 +216,46 @@ export class SceneView {
 
   /** `id` kimlikli yüzeyi ekler ya da yenisiyle değiştirir. */
   setSurface(id: string, data: MeshData, style: SurfaceStyle) {
+    const from =
+      performance.now() < this.morphUntil ? morphSource(this.objects.get(id), data) : null;
     this.removeObject(id);
     const mesh = createSurface(data, style, this.clip);
     mesh.name = id;
     this.objects.set(id, mesh);
     this.objectGroup.add(mesh);
+    if (from && mesh instanceof Mesh) this.morph(mesh, from);
     this.requestRender();
+  }
+
+  /** Yeni ağın konum ve normallerini eski değerlerden yenisine MORPH_MS boyunca kaydırır. */
+  private morph(mesh: Mesh, from: { positions: Float32Array; normals: Float32Array }) {
+    const pos = mesh.geometry.getAttribute('position') as BufferAttribute;
+    const nrm = mesh.geometry.getAttribute('normal') as BufferAttribute;
+    const toP = Float32Array.from(pos.array as Float32Array);
+    const toN = Float32Array.from(nrm.array as Float32Array);
+    const p = pos.array as Float32Array;
+    const n = nrm.array as Float32Array;
+    // Ara biçim sınır küresinin dışına taşabilir
+    mesh.frustumCulled = false;
+    const start = performance.now();
+    const step = (now: number) => {
+      // Bu sırada yeni bir ağ geldiyse (ya da satır silindiyse) dur
+      if (!mesh.parent) return;
+      const t = easeInOutCubic(Math.min(1, (now - start) / MORPH_MS));
+      for (let i = 0; i < p.length; i++) {
+        p[i] = from.positions[i]! + (toP[i]! - from.positions[i]!) * t;
+        n[i] = from.normals[i]! + (toN[i]! - from.normals[i]!) * t;
+      }
+      pos.needsUpdate = true;
+      nrm.needsUpdate = true;
+      this.requestRender();
+      if (t < 1) requestAnimationFrame(step);
+      else {
+        mesh.frustumCulled = true;
+        mesh.geometry.computeBoundingSphere();
+      }
+    };
+    step(start);
   }
 
   /** Var olan nesnenin görünümünü günceller; nesne yoksa bir şey yapmaz. */
@@ -291,17 +359,65 @@ export class SceneView {
     return offset.length() * (outFit / screenFit);
   }
 
+  /** Ekrandaki bakıştan z ekseni etrafında `turn` radyan dönmüş, hedefe `distance` uzaklıkta duruş. */
+  orbitPose(turn: number, distance: number): CameraPose {
+    const center = this.controls.target;
+    const offset = this.camera.position.clone().sub(center).applyAxisAngle(Z_AXIS, turn);
+    const p = center.clone().addScaledVector(offset.normalize(), distance);
+    return { position: [p.x, p.y, p.z], target: [center.x, center.y, center.z] };
+  }
+
   /**
-   * Sahneyi video karesi olarak `target`'a çizer: kamera ekrandaki bakıştan z ekseni etrafında
-   * `turn` radyan döner, hedefe `distance` uzaklıkta durur. Ana kamera kullanılır (kafa lambası
-   * ona bağlı) ve aynı çağrıda eski haline döner; ekrana yansımaz. `labelHeight`: eksen
+   * Kamerayı verilen duruşa kaydırarak götürür (sunum adımları): yön yörüngede, uzaklık
+   * üstel, hedef doğrusal. Hareket azaltma tercihinde ya da `animate` false ise doğrudan.
+   */
+  flyTo(
+    position: readonly [number, number, number],
+    target: readonly [number, number, number],
+    animate = true,
+  ) {
+    this.stopAnimation();
+    const from = this.getCamera();
+    const to: CameraPose = { position, target };
+    const place = (p: CameraPose) => {
+      this.controls.target.set(...p.target);
+      this.camera.position.set(...p.position);
+      this.controls.update();
+      this.renderer.render(this.scene, this.camera);
+    };
+    if (!animate || reducedMotion() || document.hidden) {
+      place(to);
+      this.emitViewChange();
+      return;
+    }
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / FLY_MS);
+      place(interpolatePose(from, to, easeInOutCubic(t)));
+      this.animation = t < 1 ? requestAnimationFrame(step) : 0;
+      if (t >= 1) this.emitViewChange();
+    };
+    this.animation = requestAnimationFrame(step);
+  }
+
+  /**
+   * Bundan sonra `windowMs` içinde gelen ağlar, aynı topolojideyse (aynı ızgara) eski
+   * hallerinden yenisine biçim değiştirerek geçer. Hareket azaltma tercihinde kapalı.
+   */
+  allowMorph(windowMs = MORPH_WINDOW_MS) {
+    if (reducedMotion()) return;
+    this.morphUntil = performance.now() + windowMs;
+  }
+
+  /**
+   * Sahneyi `pose` duruşundaki kameradan `target`'a çizer (video karesi, PNG). Ana kamera
+   * kullanılır (kafa lambası ona bağlı) ve aynı çağrıda eski haline döner; ekrana yansımaz. `labelHeight`: eksen
    * etiketlerinin hesaplanacağı sanal görüntü yüksekliği (CSS pikseli gibi). `transparent`
    * ise arka plan saydam (PNG için).
    */
   renderCapture(
     target: WebGLRenderTarget,
-    turn: number,
-    distance: number,
+    pose: CameraPose,
     labelHeight: number,
     transparent = false,
   ) {
@@ -312,10 +428,8 @@ export class SceneView {
       aspect: cam.aspect,
       view: cam.view ? { ...cam.view } : null,
     };
-    const center = this.controls.target;
-    const offset = cam.position.clone().sub(center).applyAxisAngle(Z_AXIS, turn);
-    cam.position.copy(center).addScaledVector(offset.normalize(), distance);
-    cam.lookAt(center);
+    cam.position.set(...pose.position);
+    cam.lookAt(...pose.target);
     cam.aspect = target.width / target.height;
     cam.clearViewOffset();
     cam.updateProjectionMatrix();

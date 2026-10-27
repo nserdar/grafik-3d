@@ -53,8 +53,7 @@ export async function renderPng(
   try {
     view.renderCapture(
       target,
-      0,
-      view.captureDistance(width / height, false),
+      view.orbitPose(0, view.captureDistance(width / height, false)),
       // Etiketler ekrandaki görünen alana oranla aynı boyda
       visible.height,
       transparent,

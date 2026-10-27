@@ -1126,3 +1126,113 @@ button,
   opacity: 0.6;
   cursor: progress;
 }
+
+/* Sunum ve gömme */
+.app.chromeless {
+  grid-template-columns: 1fr;
+}
+
+.present-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.present-steps li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 7px;
+}
+
+.present-steps li.active {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.present-go {
+  flex: 1;
+  text-align: left;
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.present-steps li.active .present-go {
+  font-weight: 600;
+}
+
+.present-go:hover,
+.present-icon:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.present-icon {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.present-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.present-code {
+  width: 100%;
+  resize: vertical;
+  font:
+    11px/1.4 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px;
+}
+
+.present-bar {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.present-bar .view-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.present-counter {
+  min-width: 56px;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.embed-bar .view-button {
+  white-space: nowrap;
+}

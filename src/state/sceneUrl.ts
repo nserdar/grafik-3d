@@ -1,5 +1,6 @@
 import type { SceneView } from '../scene/SceneView.ts';
 import { toPortable, useObjects } from './objects.ts';
+import { usePresentation } from './presentation.ts';
 import { useSettings } from './settings.ts';
 import { hashForScene, sceneFromHash, type SharedScene } from './share.ts';
 
@@ -10,6 +11,7 @@ let pendingCamera: SharedScene['camera'];
 export function applySharedScene(scene: SharedScene) {
   useObjects.getState().replaceAll(scene.objects);
   useSettings.getState().load(scene.bounds, scene.equalScale);
+  usePresentation.getState().setSteps(scene.steps ?? []);
   pendingCamera = scene.camera;
 }
 
@@ -29,11 +31,13 @@ export function takePendingCamera(): SharedScene['camera'] {
 
 export function currentScene(view: SceneView | null): SharedScene {
   const { boundsText, equalScale } = useSettings.getState();
+  const { steps } = usePresentation.getState();
   return {
     objects: toPortable(useObjects.getState().objects),
     bounds: boundsText,
     equalScale,
     ...(view ? { camera: view.getCamera() } : {}),
+    ...(steps.length > 0 ? { steps } : {}),
   };
 }
 
@@ -86,6 +90,9 @@ export function startUrlSync(view: SceneView, onExternalLoad: () => void) {
       if (s.boundsText !== prev.boundsText || s.equalScale !== prev.equalScale) schedule();
     }),
     view.onViewChange(schedule),
+    usePresentation.subscribe((s, prev) => {
+      if (s.steps !== prev.steps) schedule();
+    }),
   ];
   window.addEventListener('hashchange', onHashChange);
   activeFlush = write;

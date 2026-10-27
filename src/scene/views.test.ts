@@ -3,6 +3,8 @@ import {
   easeInOutCubic,
   fitDistance,
   interpolateDirection,
+  interpolatePose,
+  keyframePose,
   viewDirection,
   type Dir,
   type ViewPreset,
@@ -122,5 +124,29 @@ describe('easeInOutCubic', () => {
       expect(v).toBeGreaterThanOrEqual(prev);
       prev = v;
     }
+  });
+});
+
+describe('kamera duruşu ara değeri', () => {
+  const a = { position: [10, 0, 0], target: [0, 0, 0] } as const;
+  const b = { position: [0, 2, 0], target: [1, 0, 0] } as const;
+
+  it('uçlarda duruşların kendisi; ortada uzaklık geometrik ortalama', () => {
+    const p0 = interpolatePose(a, b, 0);
+    const p1 = interpolatePose(a, b, 1);
+    p0.position.forEach((v, i) => expect(v).toBeCloseTo(a.position[i]!, 9));
+    p1.position.forEach((v, i) => expect(v).toBeCloseTo(b.position[i]!, 9));
+    const m = interpolatePose(a, b, 0.5);
+    expect(m.target[0]).toBeCloseTo(0.5, 9);
+    const d = Math.hypot(...m.position.map((v, i) => v - m.target[i]!));
+    expect(d).toBeCloseTo(Math.sqrt(10 * Math.hypot(-1, 2)), 9);
+  });
+
+  it('anahtar kareler: f = k/(n−1) tam duruş k', () => {
+    const c = { position: [0, 0, 5], target: [0, 0, 0] } as const;
+    const poses = [a, b, c];
+    keyframePose(poses, 0.5).position.forEach((v, i) => expect(v).toBeCloseTo(b.position[i]!, 9));
+    keyframePose(poses, 1).position.forEach((v, i) => expect(v).toBeCloseTo(c.position[i]!, 6));
+    expect(keyframePose([a], 0.3)).toBe(a);
   });
 });

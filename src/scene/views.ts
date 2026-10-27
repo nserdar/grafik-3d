@@ -75,6 +75,41 @@ export function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
 
+/** Kamera duruşu: konum ve bakılan nokta (dünya koordinatı). */
+export interface CameraPose {
+  position: Dir;
+  target: Dir;
+}
+
+/**
+ * İki duruş arasında: yön yörüngede (interpolateDirection), uzaklık üstel (yakınlaşma hızı
+ * sabit görünür), hedef doğrusal.
+ */
+export function interpolatePose(a: CameraPose, b: CameraPose, t: number): CameraPose {
+  const offA: Dir = [0, 1, 2].map((i) => a.position[i]! - a.target[i]!) as unknown as Dir;
+  const offB: Dir = [0, 1, 2].map((i) => b.position[i]! - b.target[i]!) as unknown as Dir;
+  const dA = Math.hypot(...offA);
+  const dB = Math.hypot(...offB);
+  const dir = interpolateDirection(offA, offB, t);
+  const d = dA > 0 && dB > 0 ? dA * (dB / dA) ** t : dA + (dB - dA) * t;
+  const target = [0, 1, 2].map((i) => a.target[i]! + (b.target[i]! - a.target[i]!) * t);
+  return {
+    position: [target[0]! + dir[0] * d, target[1]! + dir[1] * d, target[2]! + dir[2] * d],
+    target: target as unknown as Dir,
+  };
+}
+
+/**
+ * Anahtar karelerden geçen kamera yolu, f ∈ [0, 1]: duruşlar eşit aralıklı, her parça
+ * yavaş başlayıp yavaş biter (kamera her anahtar karede bir an durur).
+ */
+export function keyframePose(poses: readonly CameraPose[], f: number): CameraPose {
+  if (poses.length === 1) return poses[0]!;
+  const x = Math.min(1, Math.max(0, f)) * (poses.length - 1);
+  const i = Math.min(poses.length - 2, Math.floor(x));
+  return interpolatePose(poses[i]!, poses[i + 1]!, easeInOutCubic(x - i));
+}
+
 /** [yatay açı θ, kutup açısı φ]; φ = 0 tam yukarı (+z). */
 function toSpherical(d: Dir): [number, number] {
   const [x, y, z] = normalize(d);

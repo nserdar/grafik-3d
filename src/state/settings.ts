@@ -52,6 +52,21 @@ export const useSettings = create<SettingsState>((set) => ({
       const pair = boundsText[axis];
       if (axisValid(pair)) bounds[axis] = [evaluateText(pair[0]), evaluateText(pair[1])];
     }
-    set({ boundsText, bounds, equalScale });
+    // Değişmeyen aralık aynı nesne kalsın: sahne kutuyu yeniden kurmasın (kamera yerinde kalır).
+    set((s) => ({
+      boundsText: sameText(s.boundsText, boundsText) ? s.boundsText : boundsText,
+      bounds: sameBounds(s.bounds, bounds) ? s.bounds : bounds,
+      equalScale,
+    }));
   },
 }));
+
+const AXES = ['x', 'y', 'z'] as const;
+
+function sameText(a: BoundsText, b: BoundsText) {
+  return AXES.every((k) => a[k][0] === b[k][0] && a[k][1] === b[k][1]);
+}
+
+function sameBounds(a: Bounds, b: Bounds) {
+  return AXES.every((k) => a[k][0] === b[k][0] && a[k][1] === b[k][1]);
+}

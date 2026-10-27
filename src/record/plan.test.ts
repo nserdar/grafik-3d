@@ -54,4 +54,13 @@ describe('video kare planı', () => {
     expect(outputSpec(DEFAULT_RECORD)).toEqual({ width: 1920, height: 1080, fps: 30 });
     expect(clampSettings({ ...DEFAULT_RECORD, format: 'webp' as never }).format).toBe('mp4');
   });
+
+  it('kamera ayarı: eski orbit onay kutusu taşınır, bilinmeyen değer tura döner', () => {
+    const old = (orbit: boolean) =>
+      clampSettings({ ...DEFAULT_RECORD, camera: undefined, orbit } as never);
+    expect(old(false).camera).toBe('still');
+    expect(old(true).camera).toBe('orbit');
+    expect('orbit' in old(true)).toBe(false);
+    expect(clampSettings({ ...DEFAULT_RECORD, camera: 'steps' }).camera).toBe('steps');
+  });
 });
