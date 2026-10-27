@@ -18,6 +18,8 @@ const NEGATIVE = [0.129, 0.4, 0.675];
 const NEUTRAL = [0.93, 0.93, 0.93];
 const POSITIVE = [0.698, 0.094, 0.169];
 const UNDEFINED_GRAY = 0.25;
+/** Renk ölçeğinin alt ve üst uçta kırptığı oran. */
+const CLIP = 0.02;
 
 const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
@@ -49,8 +51,7 @@ export function sliceMap(
   const values = new Float64Array(count);
   const normal = [0, 0, 0];
   normal[{ x: 0, y: 1, z: 2 }[axis]] = 1;
-  let lo = Infinity;
-  let hi = -Infinity;
+  const finite: number[] = [];
   for (let j = 0; j <= n; j++) {
     for (let i = 0; i <= n; i++) {
       const k = i + j * (n + 1);
@@ -58,16 +59,21 @@ export function sliceMap(
       positions.set(p, 3 * k);
       const v = g(...p);
       values[k] = v;
-      if (Number.isFinite(v)) {
-        lo = Math.min(lo, v);
-        hi = Math.max(hi, v);
-      }
+      if (Number.isFinite(v)) finite.push(v);
     }
   }
-  const range: [number, number] | null = Number.isFinite(lo) ? [lo, hi] : null;
+  // Renk ölçeği yüzdeliklerle kırpılır: tekil noktaların (tel, yük) çevresindeki çok büyük
+  // değerler ölçeği ezmesin; dışarıdakiler uç renge oturur.
+  finite.sort((a, b) => a - b);
+  const quantile = (q: number) =>
+    finite[Math.min(finite.length - 1, Math.floor(q * finite.length))]!;
+  const range: [number, number] | null = finite.length
+    ? [quantile(CLIP), quantile(1 - CLIP)]
+    : null;
+  const [lo, hi] = range ?? [0, 0];
   const colors = new Float32Array(3 * count);
   const gray = srgbToLinear(UNDEFINED_GRAY);
-  const absMax = range ? Math.max(Math.abs(range[0]), Math.abs(range[1])) : 0;
+  const absMax = range ? Math.max(Math.abs(lo), Math.abs(hi)) : 0;
   for (let k = 0; k < count; k++) {
     const v = values[k]!;
     if (!Number.isFinite(v) || !range) {

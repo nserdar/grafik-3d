@@ -34,18 +34,26 @@ export function IntegralPanel({
   result,
   pending,
   charges = false,
+  wires = false,
 }: {
   entry: IntegralEntry;
   result: IntegralResult | undefined;
   pending: boolean;
   /** Alan nokta yüklerinden (charges): Gauss yasası Φ = 4π Q_iç gösterilir. */
   charges?: boolean;
+  /** Alan akım tellerinden (biotsavart): kapalı halkada Ampère yasası ∮B·dl = 4π I_iç. */
+  wires?: boolean;
 }) {
   const t = useT();
   const { field: F, target: S } = entry;
   const rows: [string, Estimate | undefined][] =
     entry.op === 'lineint'
-      ? [[`\\int_{${S}} \\vec{${F}}\\cdot d\\vec r`, result?.value]]
+      ? [
+          [
+            `${result?.closed ? '\\oint' : '\\int'}_{${S}} \\vec{${F}}\\cdot d\\vec r`,
+            result?.value,
+          ],
+        ]
       : entry.op === 'flux'
         ? [[`\\iint_{${S}} \\vec{${F}}\\cdot d\\vec S`, result?.value]]
         : entry.op === 'stokes'
@@ -68,6 +76,14 @@ export function IntegralPanel({
     if (result.singular && !gaussLaw) notes.push(t.integral.singular(F));
   }
   const flux = entry.op === 'gauss' ? result?.lhs : entry.op === 'flux' ? result?.value : undefined;
+  const current =
+    wires &&
+    entry.op === 'lineint' &&
+    result?.closed &&
+    result.value &&
+    Number.isFinite(result.value.value)
+      ? result.value.value / (4 * Math.PI)
+      : null;
   const enclosed =
     charges &&
     flux &&
@@ -92,6 +108,14 @@ export function IntegralPanel({
         </div>
       )}
       {gaussLaw && <div className="integral-note">{t.integral.chargesNote}</div>}
+      {current !== null && (
+        <div className="integral-verdict integral-ok">
+          {t.integral.ampere(formatNumber(current, 4))}
+        </div>
+      )}
+      {wires && entry.op === 'lineint' && result && !result.closed && (
+        <div className="integral-note">{t.integral.openLoop(S)}</div>
+      )}
       {ok !== null && (
         <div className={`integral-verdict ${ok ? 'integral-ok' : 'integral-mismatch'}`}>
           {ok

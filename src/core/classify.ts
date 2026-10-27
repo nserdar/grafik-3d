@@ -32,7 +32,18 @@ export type Entry =
   | { kind: 'surface'; name?: string; comps: Vec3<MathNode>; deps: string[] }
   | { kind: 'curve'; name?: string; comps: Vec3<MathNode>; deps: string[] }
   /** sources: charges(…) ile kurulan alanda nokta yükleri (eşpotansiyel ve alan çizgileri için). */
-  | { kind: 'field'; name?: string; comps: Vec3<MathNode>; deps: string[]; sources?: Source[] }
+  /**
+   * wires: biotsavart(C, I, …) ile kurulan alanda akım taşıyan adlı eğriler. Bu alanın
+   * sembolik bileşenleri yoktur (comps sıfır); değerlendirme sayısaldır (core/biotSavart.ts).
+   */
+  | {
+      kind: 'field';
+      name?: string;
+      comps: Vec3<MathNode>;
+      deps: string[];
+      sources?: Source[];
+      wires?: WireRef[];
+    }
   | { kind: 'point'; name?: string; comps: Vec3<MathNode>; deps: string[] }
   /** <a,b,c> (orijinden) ya da vector(A, B): A'dan B'ye ok. */
   | { kind: 'vector'; name?: string; from: PointRef; to: PointRef; deps: string[] }
@@ -45,6 +56,12 @@ export type Entry =
    * üzerinde integral. Adlar sınıflandırmada değil, liste düzeyinde çözülür.
    */
   | { kind: 'integral'; name?: string; op: IntegralOp; field: string; target: string };
+
+/** Biot–Savart teli: adlı eğri ve akım ifadesi. */
+export interface WireRef {
+  curve: string;
+  current: MathNode;
+}
 
 export type IntegralOp = 'lineint' | 'flux' | 'stokes' | 'gauss';
 export const INTEGRAL_OPS: readonly IntegralOp[] = ['lineint', 'flux', 'stokes', 'gauss'];
@@ -139,6 +156,8 @@ function classifyBare(s: string): Entry {
   if (integral) return integral;
   const charges = classifyCharges(s);
   if (charges) return charges;
+  const wires = classifyWires(s);
+  if (wires) return wires;
   const tuple = splitTuple(s);
   if (tuple) return classifyTuple(tuple);
 
@@ -159,6 +178,8 @@ function classifyNamed(name: string, rhs: string): Entry {
   if (integral) return { ...integral, name };
   const charges = classifyCharges(rhs);
   if (charges) return { ...charges, name };
+  const wires = classifyWires(rhs);
+  if (wires) return { ...wires, name };
   const tuple = splitTuple(rhs);
   if (tuple) return { ...classifyTuple(tuple), name };
 
@@ -253,6 +274,32 @@ function classifyCharges(s: string): Extract<Entry, { kind: 'field' }> | null {
   }
   const comps = coulombField(sources);
   return { kind: 'field', comps, deps: depsOf(comps), sources };
+}
+
+/** biotsavart(C, I, …): adlı eğri–akım çiftleri. Eğriler liste düzeyinde çözülür. */
+function classifyWires(s: string): Extract<Entry, { kind: 'field' }> | null {
+  const call = splitCall(s, ['biotsavart']);
+  if (!call) return null;
+  if (call.args.length < 2 || call.args.length % 2 !== 0) {
+    throw new ParseIssue('arity', 'biotsavart');
+  }
+  const wires: WireRef[] = [];
+  for (let i = 0; i < call.args.length; i += 2) {
+    const curve = call.args[i]!.trim();
+    if (!NAME_RE.test(curve) || !isSingleSymbol(curve) || RESERVED.has(curve)) {
+      throw new ParseIssue('integral-argument', curve);
+    }
+    const current = parseExpression(call.args[i + 1]!);
+    rejectVariables(variablesIn(current), []);
+    wires.push({ curve, current });
+  }
+  const zero = () => new math.ConstantNode(0);
+  return {
+    kind: 'field',
+    comps: [zero(), zero(), zero()],
+    deps: depsOf(wires.map((w) => w.current)),
+    wires,
+  };
 }
 
 function pointRef(arg: string): PointRef {

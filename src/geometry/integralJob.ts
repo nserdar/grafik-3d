@@ -14,6 +14,7 @@ import {
   type VectorFn,
 } from '../core/integrals.ts';
 import type { Vec3 } from '../core/probe.ts';
+import { biotSavart, numericJacobian, type Wire } from '../core/biotSavart.ts';
 
 /**
  * Worker'a giden integral işi: alan bileşenleri (derlenmiş), gerekirse alanın Jacobian'ı
@@ -22,6 +23,8 @@ import type { Vec3 } from '../core/probe.ts';
 export interface IntegralJob {
   op: IntegralOp;
   field: Triple<CompiledSource>;
+  /** Biot–Savart alanı: sembolik bileşen yerine teller (türevler sayısal). */
+  wires?: Wire[];
   jacobian?: Triple<DualSource>;
   /** Eğride t'ye, yüzeyde (u, v)'ye göre 1. dereceden türevli bileşenler. */
   target: Triple<DualSource>;
@@ -40,7 +43,7 @@ export interface IntegralResult {
   /** stokes: ∮ F·dr ve ∬ curl F·dS; gauss: ∯ F·dS ve ∭ div F dV */
   lhs?: Estimate;
   rhs?: Estimate;
-  /** gauss: yüzey kapalı mı */
+  /** gauss: yüzey kapalı mı; lineint: eğri kapalı mı (uçları çakışıyor) */
   closed?: boolean;
   /** gauss: içeride |F| çok büyüyor (tekil nokta olabilir) */
   singular?: boolean;
@@ -52,7 +55,14 @@ const SINGULAR_RATIO = 1e3;
 export function runIntegral(job: IntegralJob): IntegralResult {
   const p = job.params;
   const [fx, fy, fz] = job.field.map((c) => bind(c, p)) as Triple<ReturnType<typeof bind>>;
-  const F: VectorFn = ([x, y, z]) => [fx(x, y, z), fy(x, y, z), fz(x, y, z)];
+  const wireField = job.wires && biotSavart(job.wires);
+  const wout = new Float64Array(3);
+  const F: VectorFn = wireField
+    ? ([x, y, z]) => {
+        wireField(x, y, z, wout);
+        return [wout[0]!, wout[1]!, wout[2]!];
+      }
+    : ([x, y, z]) => [fx(x, y, z), fy(x, y, z), fz(x, y, z)];
   const ds = job.target.map((s) => bindDual(s, p));
 
   if (job.op === 'lineint') {
@@ -67,7 +77,9 @@ export function runIntegral(job: IntegralJob): IntegralResult {
       });
       return { r, dr };
     };
-    return { op: job.op, value: lineIntegral(F, C, job.t!) };
+    const [a, b] = [C(job.t![0]).r, C(job.t![1]).r];
+    const closed = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= job.tolerance;
+    return { op: job.op, value: lineIntegral(F, C, job.t!), closed };
   }
 
   const out = new Float64Array(3);
@@ -87,13 +99,9 @@ export function runIntegral(job: IntegralJob): IntegralResult {
   const v = job.v!;
   if (job.op === 'flux') return { op: job.op, value: surfaceFlux(F, S, u, v) };
 
-  const jds = job.jacobian!.map((s) => bindDual(s, p));
-  const jout = new Float64Array(4);
-  const J = (q: Vec3) =>
-    jds.map((d) => {
-      d(q[0], q[1], q[2], jout);
-      return [jout[1]!, jout[2]!, jout[3]!] as Vec3;
-    });
+  // Biot–Savart'ta türevler merkezi farkla (adım kutu boyunun 1e-5'i).
+  const numeric = wireField && numericJacobian(wireField, 10 * job.tolerance);
+  const J = numeric ? (q: Vec3) => numeric(...q) as Vec3[] : dualJacobian(job.jacobian!, p);
 
   if (job.op === 'stokes') {
     const curl: VectorFn = (q) => {
@@ -150,4 +158,15 @@ function singularInside(
   mags.sort((a, b) => a - b);
   const median = mags[Math.floor(mags.length / 2)]!;
   return mags[mags.length - 1]! > SINGULAR_RATIO * Math.max(median, 1e-12);
+}
+
+/** Türev kaynaklarından Jacobian: J[i][j] = ∂Fᵢ/∂xⱼ. */
+function dualJacobian(src: Triple<DualSource>, p: Params) {
+  const jds = src.map((s) => bindDual(s, p));
+  const out = new Float64Array(4);
+  return (q: Vec3) =>
+    jds.map((d) => {
+      d(q[0], q[1], q[2], out);
+      return [out[1]!, out[2]!, out[3]!] as Vec3;
+    });
 }

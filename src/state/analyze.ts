@@ -3,7 +3,9 @@ import { DEFAULT_BOUNDS, UNIT_SCALE, type Bounds, type Scale } from '../core/bou
 import { classify, type Entry } from '../core/classify.ts';
 import { compile, type Params } from '../core/compile.ts';
 import { expandFunctions, isSurfaceFunction } from '../core/functions.ts';
-import { resolveIntegralRefs, type IntegralRefs } from '../core/integralRefs.ts';
+import { sampleWire, type Wire } from '../core/biotSavart.ts';
+import { resolveIntegralRefs, resolveWireRefs, type IntegralRefs } from '../core/integralRefs.ts';
+import type { Issue } from '../core/issues.ts';
 import { latexToText } from '../core/latex.ts';
 import { parseExpression } from '../core/normalize.ts';
 import {
@@ -51,6 +53,8 @@ export interface ObjectsResolution extends ParamResolution {
   entries: Readonly<Record<string, Entry>>;
   /** Integral satırı → alan ve eğri/yüzey satırları (çözülebilenler). */
   integrals: Readonly<Record<string, IntegralRefs>>;
+  /** Biot–Savart alan satırı → sayısal teller (kırık çizgi + akım). */
+  wires: Readonly<Record<string, Wire[]>>;
 }
 
 let lastObjects: readonly PlotObject[] | null = null;
@@ -61,6 +65,7 @@ let lastResolution: ObjectsResolution = {
   defined: new Set(),
   entries: {},
   integrals: {},
+  wires: {},
 };
 
 /**
@@ -75,12 +80,16 @@ export function resolveObjects(objects: readonly PlotObject[]): ObjectsResolutio
     const params = resolveParams(rows);
     // Açılım hatası (döngü, argüman sayısı) parametre sorunlarından önce gelir.
     const issues = { ...params.issues, ...expanded.issues };
+    const wireRefs = resolveWireRefs(rows, issues);
+    Object.assign(issues, wireRefs.issues);
+    const wires = numericWires(objects, rows, wireRefs.refs, params.values, issues);
     const integrals = resolveIntegralRefs(rows, issues);
     lastResolution = {
       ...params,
       issues: { ...issues, ...integrals.issues },
       entries: expanded.entries,
       integrals: integrals.refs,
+      wires,
     };
     lastObjects = objects;
   }
@@ -152,7 +161,10 @@ export function jobFor(
     job = t ? jobFromEntry(entry, bounds, params, { t, scale }) : null;
   } else if (entry.kind === 'field') {
     const field = fieldOptions(obj.field, values, bounds, chargesOf(entry, values));
-    job = field ? jobFromEntry(entry, bounds, params, { scale, field }) : null;
+    const wires = resolution.wires[obj.id];
+    job = field
+      ? jobFromEntry(entry, bounds, params, { scale, field, ...(wires ? { wires } : {}) })
+      : null;
   } else if (entry.kind === 'surface') {
     const u = rangeOf(obj.uRange, values);
     const v = rangeOf(obj.vRange, values);
@@ -262,6 +274,43 @@ export function chargesOf(entry: Entry, values: Params): ChargePoint[] {
     const p = s.p.map((c) => compile(c, [])(values)) as [number, number, number];
     const q = compile(s.q, [])(values);
     if (p.every(Number.isFinite) && Number.isFinite(q)) out.push({ p, q });
+  }
+  return out;
+}
+
+/**
+ * Biot–Savart alanlarının telleri: eğrinin kendi t aralığında örneklenmiş kırık çizgi ve
+ * akımın değeri. Hesaplanamayan (tanımsız akım, geçersiz aralık) satıra sorun yazılır.
+ */
+function numericWires(
+  objects: readonly PlotObject[],
+  rows: readonly { id: string; entry: Entry }[],
+  refs: Readonly<Record<string, string[]>>,
+  values: Params,
+  issues: Record<string, Issue>,
+): Record<string, Wire[]> {
+  const out: Record<string, Wire[]> = {};
+  const entryById = new Map(rows.map((r) => [r.id, r.entry]));
+  for (const [id, curveIds] of Object.entries(refs)) {
+    const field = entryById.get(id);
+    if (field?.kind !== 'field' || !field.wires || issues[id]) continue;
+    if (field.deps.some((d) => !(d in values))) continue; // tanımsız ad: resolveParams yazdı
+    const wires: Wire[] = [];
+    for (const [i, curveId] of curveIds.entries()) {
+      const curve = entryById.get(curveId);
+      const obj = objects.find((o) => o.id === curveId);
+      const t = obj && rangeOf(obj.tRange, values);
+      const current = compile(field.wires[i]!.current, [])(values);
+      if (curve?.kind !== 'curve' || !t || !Number.isFinite(current)) {
+        issues[id] = { code: 'invalid-value', detail: field.wires[i]!.curve };
+        break;
+      }
+      const fs = curve.comps.map((c) => compile(c, ['t']));
+      wires.push(
+        sampleWire((s) => fs.map((f) => f(s, values)) as [number, number, number], t, current),
+      );
+    }
+    if (!issues[id]) out[id] = wires;
   }
   return out;
 }

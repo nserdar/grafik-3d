@@ -270,6 +270,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             result={drawState?.integral}
             pending={Boolean(drawState?.pending)}
             charges={chargeFieldOf(obj.id, resolution)}
+            wires={wireFieldOf(obj.id, resolution)}
           />
         )}
 
@@ -331,6 +332,13 @@ function chargeFieldOf(id: string, resolution: ReturnType<typeof resolveObjects>
   const refs = resolution.integrals[id];
   const field = refs && resolution.entries[refs.fieldId];
   return field?.kind === 'field' && Boolean(field.sources);
+}
+
+/** Integral satırının alanı akım tellerinden mi (biotsavart)? */
+function wireFieldOf(id: string, resolution: ReturnType<typeof resolveObjects>): boolean {
+  const refs = resolution.integrals[id];
+  const field = refs && resolution.entries[refs.fieldId];
+  return field?.kind === 'field' && Boolean(field.wires);
 }
 
 /** Boyama ayarları olan türler: yüzeyler, f(x, y) tanımı ve eğriler. */

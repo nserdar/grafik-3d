@@ -103,7 +103,8 @@ export function splitCall(
   names: readonly string[],
 ): { name: string; args: string[] } | null {
   const t = s.trim();
-  const m = /^([A-Za-z]+)\s*\(/.exec(t);
+  // Ad: harfle başlar; alt indisli (C_1) ve Unicode harfli adlar da olabilir.
+  const m = /^(\p{L}[\p{L}\w]*)\s*\(/u.exec(t);
   if (!m || !names.includes(m[1]!)) return null;
   const open = m[0].length - 1;
   if (matchingClose(t, open) !== t.length - 1) return null;

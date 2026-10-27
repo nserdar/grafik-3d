@@ -199,7 +199,9 @@ export class FluxSync {
     for (const obj of objects) {
       if (!obj.visible) continue;
       const result = fluxOf(obj, resolution, bounds);
-      const field = result && fieldFunction(entryOf(obj, resolution), resolution.values);
+      const field =
+        result &&
+        fieldFunction(entryOf(obj, resolution), resolution.values, resolution.wires[obj.id]);
       if (!result || !field) continue;
       seen.add(obj.id);
       const old = this.overlays.get(obj.id);

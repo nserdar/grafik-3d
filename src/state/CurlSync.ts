@@ -148,7 +148,9 @@ export class CurlSync {
     for (const obj of objects) {
       if (!obj.visible) continue;
       const probe = curlOf(obj, resolution, bounds);
-      const field = probe && fieldFunction(entryOf(obj, resolution), resolution.values);
+      const field =
+        probe &&
+        fieldFunction(entryOf(obj, resolution), resolution.values, resolution.wires[obj.id]);
       if (!probe || !field) continue;
       seen.add(obj.id);
       const old = this.overlays.get(obj.id);

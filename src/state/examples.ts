@@ -214,6 +214,141 @@ export const EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'wire',
+    title: { tr: 'Düz tel ve Ampère halkası', en: 'Straight wire and Ampère loop' },
+    scene: scene(
+      rows(
+        ['C\\left(t\\right)=\\left(0,0,t\\right)', { t: ['-30', '30'], color: '#e69f00' }],
+        ['I=2', { slider: ['-5', '5'] }],
+        [
+          'B=biotsavart\\left(C,I\\right)',
+          {
+            field: {
+              scale: 'log',
+              density: 7,
+              stream: {
+                ...DEFAULT_STREAM,
+                enabled: true,
+                seeding: 'rake',
+                count: 5,
+                rake: [
+                  [0.6, 0],
+                  [3.6, 0],
+                ],
+              },
+            },
+          },
+        ],
+        ['L\\left(t\\right)=\\left(2\\cos t,2\\sin t,1\\right)', { color: '#cc79a7' }],
+        'lineint\\left(B,L\\right)',
+      ),
+      { x: ['-4', '4'], y: ['-4', '4'], z: ['-4', '4'] },
+      true,
+    ),
+  },
+  {
+    id: 'loop',
+    title: { tr: 'Akım halkası', en: 'Current loop' },
+    scene: scene(
+      rows(
+        ['C\\left(t\\right)=\\left(\\cos t,\\sin t,0\\right)', { color: '#e69f00' }],
+        [
+          'B=biotsavart\\left(C,1\\right)',
+          {
+            color: '#0072b2',
+            field: {
+              arrows: false,
+              colorByMagnitude: false,
+              stream: {
+                ...DEFAULT_STREAM,
+                enabled: true,
+                seeding: 'rake',
+                axis: 'y',
+                count: 10,
+                rake: [
+                  [-2.4, 0],
+                  [2.4, 0],
+                ],
+              },
+            },
+          },
+        ],
+      ),
+      { x: ['-3', '3'], y: ['-3', '3'], z: ['-3', '3'] },
+      true,
+    ),
+  },
+  {
+    id: 'solenoid',
+    title: { tr: 'Solenoid', en: 'Solenoid' },
+    scene: scene(
+      rows(
+        [
+          'C\\left(t\\right)=\\left(\\cos t,\\sin t,\\frac{t}{4\\pi}-2\\right)',
+          { t: ['0', '16\\pi'], color: '#e69f00' },
+        ],
+        [
+          'B=biotsavart\\left(C,1\\right)',
+          {
+            color: '#0072b2',
+            field: {
+              arrows: false,
+              colorByMagnitude: false,
+              stream: {
+                ...DEFAULT_STREAM,
+                enabled: true,
+                seeding: 'rake',
+                axis: 'y',
+                count: 9,
+                rake: [
+                  [-0.8, 0],
+                  [0.8, 0],
+                ],
+              },
+              map: { quantity: 'magnitude', axis: 'y', at: '0' },
+            },
+          },
+        ],
+      ),
+      { x: ['-4', '4'], y: ['-4', '4'], z: ['-4', '4'] },
+      true,
+    ),
+  },
+  {
+    id: 'helmholtz',
+    title: { tr: 'Helmholtz bobini', en: 'Helmholtz coil' },
+    scene: scene(
+      rows(
+        ['C_1\\left(t\\right)=\\left(\\cos t,\\sin t,-0.5\\right)', { color: '#e69f00' }],
+        ['C_2\\left(t\\right)=\\left(\\cos t,\\sin t,0.5\\right)', { color: '#e69f00' }],
+        [
+          'B=biotsavart\\left(C_1,1,C_2,1\\right)',
+          {
+            color: '#0072b2',
+            field: {
+              arrows: false,
+              colorByMagnitude: false,
+              stream: {
+                ...DEFAULT_STREAM,
+                enabled: true,
+                seeding: 'rake',
+                axis: 'y',
+                count: 9,
+                rake: [
+                  [-0.8, 0],
+                  [0.8, 0],
+                ],
+              },
+              map: { quantity: 'magnitude', axis: 'y', at: '0' },
+            },
+          },
+        ],
+      ),
+      { x: ['-2', '2'], y: ['-2', '2'], z: ['-2', '2'] },
+      true,
+    ),
+  },
+  {
     id: 'stokes',
     title: { tr: 'Stokes: aynı sınır, iki yüzey', en: 'Stokes: one boundary, two surfaces' },
     scene: scene(

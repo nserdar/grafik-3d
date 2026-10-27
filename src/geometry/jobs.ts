@@ -4,6 +4,7 @@ import { bind, toSource, type CompiledSource, type Params } from '../core/compil
 import { bindDual, toDualSource, type DualSource } from '../core/dual.ts';
 import { sampleCurve, type Point3 } from './curve.ts';
 import { vectorField, type FieldFn, type FieldOptions } from './field.ts';
+import { biotSavart, numericJacobian, type Wire } from '../core/biotSavart.ts';
 import { coulombPotential } from '../core/charges.ts';
 import { sliceMap } from './sliceMap.ts';
 import { streamlineMesh } from './streamlines.ts';
@@ -62,6 +63,8 @@ export type MeshJob =
       jacobian?: Vec3<DualSource>;
       /** charges alanında potansiyel V ve gradyanı (eşpotansiyeller için). */
       potential?: { f: CompiledSource; df: DualSource };
+      /** Biot–Savart telleri: alan sembolik değil, bunlardan sayısal hesaplanır. */
+      wires?: Wire[];
       bounds: Bounds;
       scale: Scale;
       params: Params;
@@ -102,6 +105,8 @@ export interface JobOptions {
   v?: readonly [number, number];
   scale?: Scale;
   field?: FieldOptions;
+  /** Biot–Savart alanının telleri (çözümlemede örneklenmiş). */
+  wires?: Wire[];
 }
 
 export const DEFAULT_FIELD_OPTIONS: FieldOptions = {
@@ -188,9 +193,11 @@ export function jobFromEntry(
         params,
       };
     case 'field':
+      if (entry.wires && !options.wires) return null;
       return {
         kind: 'field',
         comps: entry.comps.map((c) => toSource(c, ['x', 'y', 'z'])) as Vec3<CompiledSource>,
+        ...(options.wires ? { wires: options.wires } : {}),
         ...(field.equipotential && entry.sources
           ? {
               potential: {
@@ -204,7 +211,7 @@ export function jobFromEntry(
               },
             }
           : {}),
-        ...(field.curlArrows || (field.map && field.map.quantity !== 'magnitude')
+        ...(!entry.wires && (field.curlArrows || (field.map && field.map.quantity !== 'magnitude'))
           ? {
               jacobian: entry.comps.map((c) =>
                 toDualSource(c, ['x', 'y', 'z'], ['x', 'y', 'z'], 1),
@@ -283,12 +290,7 @@ export function runJob(job: MeshJob): MeshData {
       );
     }
     case 'field': {
-      const [fx, fy, fz] = job.comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;
-      const f: FieldFn = (x, y, z, out) => {
-        out[0] = fx(x, y, z);
-        out[1] = fy(x, y, z);
-        out[2] = fz(x, y, z);
-      };
+      const f: FieldFn = job.wires ? biotSavart(job.wires) : compiledField(job.comps, p);
       const mesh: MeshData = vectorField(f, job.bounds, job.scale, job.options);
       const stream = job.options.stream;
       if (stream && stream.seeds.length > 0) {
@@ -301,7 +303,14 @@ export function runJob(job: MeshJob): MeshData {
         mesh.extras = [{ ...extra, role: 'stream', ...(speedRange ? { range: speedRange } : {}) }];
       }
       const extras = mesh.extras ?? [];
-      const jac = job.jacobian && jacobianOf(job.jacobian, p);
+      // Jacobian: sembolik alanda otomatik türev, Biot–Savart'ta merkezi fark.
+      const b = job.bounds;
+      const h = 1e-4 * Math.max(b.x[1] - b.x[0], b.y[1] - b.y[0], b.z[1] - b.z[0]);
+      const jac = job.jacobian
+        ? jacobianOf(job.jacobian, p)
+        : job.wires
+          ? (numericJacobian(f, h) as (x: number, y: number, z: number) => Mat3)
+          : undefined;
       const curl =
         jac &&
         ((x: number, y: number, z: number): [number, number, number] => {
@@ -403,4 +412,14 @@ function jacobianOf(src: Vec3<DualSource>, p: Params) {
       d(x, y, z, out);
       return [out[1]!, out[2]!, out[3]!];
     }) as Mat3;
+}
+
+/** Derlenmiş bileşenlerden alan fonksiyonu. */
+function compiledField(comps: Vec3<CompiledSource>, p: Params): FieldFn {
+  const [fx, fy, fz] = comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;
+  return (x, y, z, out) => {
+    out[0] = fx(x, y, z);
+    out[1] = fy(x, y, z);
+    out[2] = fz(x, y, z);
+  };
 }

@@ -134,6 +134,8 @@ function componentOf(arg: MathNode, i: number, ctx: Context, stack: string[]): M
   if (a.type === 'SymbolNode') {
     const name = (a as SymbolNode).name;
     const field = ctx.fields.get(name);
+    // Biot–Savart alanının sembolik bileşeni yok: div/curl/bileşen sayısal olarak (problarla) incelenir.
+    if (field?.wires) throw new ParseIssue('unsupported', 'biotsavart');
     if (!field) throw new ParseIssue('not-a-field', name);
     if (stack.includes(name)) throw new ParseIssue('cycle', name);
     return new math.ParenthesisNode(expand(field.comps[i]!, ctx, [...stack, name]));
@@ -208,6 +210,10 @@ function expandEntry(entry: Entry, f: (n: MathNode) => MathNode): Entry {
       return { ...entry, expr, deps: depsOf([expr]).filter((d) => !entry.args.includes(d)) };
     }
     case 'field': {
+      if (entry.wires) {
+        const wires = entry.wires.map((w) => ({ ...w, current: f(w.current) }));
+        return { ...entry, wires, deps: depsOf(wires.map((w) => w.current)) };
+      }
       const comps = vec(entry.comps);
       const sources = entry.sources?.map((s) => ({ p: vec(s.p), q: f(s.q) }));
       return { ...entry, comps, deps: depsOf(comps), ...(sources ? { sources } : {}) };

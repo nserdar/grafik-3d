@@ -75,6 +75,8 @@ export const tr = {
     singular: (f: string) =>
       `${f} yüzeyin içinde çok büyüyor ya da tanımsız: teorem alanın bölgenin her yerinde türevli olmasını ister (tekil nokta karşı örneği).`,
     undefinedValue: 'Integrand bir yerde tanımsız; aralıkları ya da alanı denetleyin.',
+    ampere: (i: string) => `Ampère yasası: I_iç = ∮B·dl / 4π = ${i}`,
+    openLoop: (c: string) => `${c} kapalı değil: Ampère yasası kapalı halka ister.`,
     gaussLaw: (q: string) => `Gauss yasası: Q_iç = Φ / 4π = ${q}`,
     chargesNote:
       'Nokta yükleri tekil noktalardır: yük dışında ∇·E = 0, bu yüzden hacim integrali yükleri görmez; akı yalnızca içerideki yüklere bağlıdır (k = 1 birimleri).',

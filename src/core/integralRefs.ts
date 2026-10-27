@@ -64,3 +64,42 @@ export function resolveIntegralRefs(
   }
   return { refs, issues: out };
 }
+
+/**
+ * biotsavart(C, I, …) alanlarındaki eğri adlarını listedeki adlı eğri satırlarına bağlar.
+ * Eğri yoksa tanımsız, türü yanlışsa ya da eğri satırı hatalıysa sorun döner.
+ */
+export function resolveWireRefs(
+  rows: readonly { id: string; entry: Entry }[],
+  issues: Readonly<Record<string, Issue>>,
+): { refs: Record<string, string[]>; issues: Record<string, Issue> } {
+  const byName = new Map<string, { id: string; entry: Entry }[]>();
+  for (const row of rows) {
+    const e = row.entry;
+    const name = 'name' in e ? e.name : undefined;
+    if (name) byName.set(name, [...(byName.get(name) ?? []), row]);
+  }
+  const refs: Record<string, string[]> = {};
+  const out: Record<string, Issue> = {};
+  for (const { id, entry } of rows) {
+    if (entry.kind !== 'field' || !entry.wires) continue;
+    const ids: string[] = [];
+    for (const w of entry.wires) {
+      const found = byName.get(w.curve);
+      let issue: Issue | null = null;
+      if (!found) issue = { code: 'undefined-symbol', detail: w.curve };
+      else if (found.length > 1) issue = { code: 'duplicate-name', detail: w.curve };
+      else if (found[0]!.entry.kind !== 'curve') {
+        issue = { code: 'integral-target', detail: `lineint:${w.curve}` };
+      } else if (issues[found[0]!.id])
+        issue = { code: 'integral-target', detail: `broken:${w.curve}` };
+      if (issue) {
+        out[id] = issue;
+        break;
+      }
+      ids.push(found![0]!.id);
+    }
+    if (!out[id]) refs[id] = ids;
+  }
+  return { refs, issues: out };
+}

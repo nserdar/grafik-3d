@@ -35,11 +35,13 @@ export function integralJob(
   const job: IntegralJob = {
     op: refs.op,
     field: field.comps.map((c) => toSource(c, XYZ)) as Triple<CompiledSource>,
+    ...(resolution.wires[refs.fieldId] ? { wires: resolution.wires[refs.fieldId] } : {}),
     target: target.comps.map((c) => toDualSource(c, vars, vars, 1)) as Triple<DualSource>,
     params: pickParams(values, deps),
     tolerance: 1e-6 * Math.max(...XYZ.map((a) => bounds[a][1] - bounds[a][0])),
   };
-  if (refs.op === 'stokes' || refs.op === 'gauss') {
+  if (field.kind === 'field' && field.wires && !resolution.wires[refs.fieldId]) return null;
+  if ((refs.op === 'stokes' || refs.op === 'gauss') && !(field.kind === 'field' && field.wires)) {
     job.jacobian = field.comps.map((c) => toDualSource(c, XYZ, XYZ, 1)) as Triple<DualSource>;
   }
   if (target.kind === 'curve') {

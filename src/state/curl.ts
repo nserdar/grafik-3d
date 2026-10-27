@@ -37,7 +37,11 @@ export function curlOf(
 ): CurlView | null {
   const s = obj.field.curl;
   if (!s.enabled || resolution.issues[obj.id]) return null;
-  const field = fieldFunction(entryOf(obj, resolution), resolution.values);
+  const field = fieldFunction(
+    entryOf(obj, resolution),
+    resolution.values,
+    resolution.wires[obj.id],
+  );
   if (!field) return null;
   const c = s.center ?? center(bounds);
   const curl = curlFromJacobian(field.jacobian(c));

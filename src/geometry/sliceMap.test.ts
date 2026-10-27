@@ -40,7 +40,11 @@ describe('alan işi: harita ve curl okları', () => {
   it('div haritası: F = (x², y, 0) → div = 2x + 1', () => {
     const m = run('F = (x^2, y, 0)', { map: { quantity: 'div', axis: 'z', at: 0 } });
     const map = m.extras!.find((e) => e.role === 'map')!;
-    expect(map.range).toEqual([-11, 11]); // |2·(−5) + 1| = 9, |2·5 + 1| = 11 → simetrik
+    // div ∈ [−9, 11]; ölçek %2 kırpılır ve sıfıra göre simetrik olur
+    const [lo, hi] = map.range!;
+    expect(lo).toBe(-hi);
+    expect(hi).toBeGreaterThan(10);
+    expect(hi).toBeLessThanOrEqual(11);
   });
 
   it('|curl| haritası: rijit dönmede sabit 2', () => {
@@ -64,4 +68,16 @@ describe('alan işi: harita ve curl okları', () => {
     const job = jobFromEntry(classify('F = (-y, x, 0)'), DEFAULT_BOUNDS, {})!;
     expect('jacobian' in job).toBe(false);
   });
+});
+
+it('tekil değerler renk ölçeğini ezmez (yüzdelik kırpma)', () => {
+  const m = sliceMap(
+    (x, y) => (x === 0 && y === 0 ? 1e20 : x),
+    'z',
+    0,
+    DEFAULT_BOUNDS,
+    'sequential',
+    10,
+  );
+  expect(m.range![1]).toBeLessThanOrEqual(5);
 });

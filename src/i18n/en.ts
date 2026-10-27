@@ -72,6 +72,8 @@ export const en: Messages = {
     singular: (f: string) =>
       `${f} blows up or is undefined inside the surface: the theorem needs the field to be differentiable throughout the region (singular point counterexample).`,
     undefinedValue: 'The integrand is undefined somewhere; check the ranges or the field.',
+    ampere: (i: string) => `Ampère's law: I_enc = ∮B·dl / 4π = ${i}`,
+    openLoop: (c: string) => `${c} is not closed: Ampère's law needs a closed loop.`,
     gaussLaw: (q: string) => `Gauss's law: Q_enc = Φ / 4π = ${q}`,
     chargesNote:
       'Point charges are singular points: ∇·E = 0 away from them, so the volume integral misses them; the flux depends only on the enclosed charges (units with k = 1).',
