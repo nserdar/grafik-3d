@@ -25,7 +25,7 @@ import type { SceneView } from '../scene/SceneView.ts';
 import { entryOf, resolveObjects } from './analyze.ts';
 import { curlOf, type CurlView } from './curl.ts';
 import { fieldFunction } from './flux.ts';
-import { diverging } from './FluxSync.ts';
+import { diverging } from '../geometry/sliceMap.ts';
 import { useObjects } from './objects.ts';
 import { useSettings } from './settings.ts';
 

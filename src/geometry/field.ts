@@ -26,7 +26,13 @@ export interface FieldOptions {
   arrows: boolean;
   /** Akım çizgilerinin tohumları (veri koordinatı); kapalıysa null. */
   stream: { seeds: readonly [number, number, number][] } | null;
+  /** Dilimde renk haritası (div F, |curl F|, |F|); kapalıysa null. */
+  map: { quantity: MapQuantity; axis: Axis; at: number } | null;
+  /** Aynı ızgarada ayrı curl F okları. */
+  curlArrows: boolean;
 }
+
+export type MapQuantity = 'div' | 'curl' | 'magnitude';
 
 /** Satırda saklanan ayarlar (paylaşım bağlantısına da yazılır). */
 export type SliceAxis = 'none' | 'x' | 'y' | 'z';
@@ -43,6 +49,9 @@ export interface FieldSettings {
   stream: StreamSettings;
   flux: FluxSettings;
   curl: CurlSettings;
+  /** Dilim renk haritası: büyüklük ve düzlem. */
+  map: { quantity: 'none' | MapQuantity; axis: Axis; at: string };
+  curlArrows: boolean;
 }
 
 /** Curl probu (çark): eksen sabit bir yönde ya da curl F yönünde. */
@@ -129,6 +138,8 @@ export const DEFAULT_FIELD: FieldSettings = {
   stream: DEFAULT_STREAM,
   flux: DEFAULT_FLUX,
   curl: DEFAULT_CURL,
+  map: { quantity: 'none', axis: 'z', at: '0' },
+  curlArrows: false,
 };
 
 /** Tohum düzleminin iki ekseni (veri ekseni sırası): z = c → (x, y), x = c → (y, z), y = c → (x, z). */

@@ -16,6 +16,8 @@ import {
 } from '../state/analyze.ts';
 import { PLAY_MODES, SPEEDS, type PlayMode } from '../core/animate.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
+import { CURL_ARROW_COLOR } from '../geometry/jobs.ts';
+import { FLUX_COLORS } from '../state/FluxSync.ts';
 import type { ShadingSettings } from '../core/shading.ts';
 import {
   viridisCss,
@@ -226,6 +228,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
           <FieldControls
             value={obj.field}
             magnitude={drawState?.magnitude}
+            mapRange={drawState?.mapRange}
             onChange={(patch) => update(obj.id, { field: { ...obj.field, ...patch } })}
           />
         )}
@@ -375,10 +378,12 @@ const GRADIENT = `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map(viridi
 function FieldControls({
   value,
   magnitude,
+  mapRange,
   onChange,
 }: {
   value: FieldSettings;
   magnitude: readonly [number, number] | undefined;
+  mapRange: readonly [number, number] | undefined;
   onChange: (patch: Partial<FieldSettings>) => void;
 }) {
   const t = useT();
@@ -482,6 +487,72 @@ function FieldControls({
           />
           {t.curl.toggle}
         </label>
+        <label className="field-check">
+          <input
+            type="checkbox"
+            checked={value.curlArrows}
+            onChange={(e) => onChange({ curlArrows: e.target.checked })}
+          />
+          <span className="probe-chip" style={{ background: CURL_ARROW_COLOR }} aria-hidden />
+          {t.field.curlArrows}
+        </label>
+      </div>
+      <div className="field-row">
+        <select
+          aria-label={t.field.map}
+          title={t.field.map}
+          value={value.map.quantity}
+          onChange={(e) =>
+            onChange({
+              map: { ...value.map, quantity: e.target.value as FieldSettings['map']['quantity'] },
+            })
+          }
+        >
+          {(['none', 'div', 'curl', 'magnitude'] as const).map((q) => (
+            <option key={q} value={q}>
+              {t.field.maps[q]}
+            </option>
+          ))}
+        </select>
+        {value.map.quantity !== 'none' && (
+          <>
+            <select
+              aria-label={t.field.mapPlane}
+              title={t.field.mapPlane}
+              value={value.map.axis}
+              onChange={(e) =>
+                onChange({ map: { ...value.map, axis: e.target.value as 'x' | 'y' | 'z' } })
+              }
+            >
+              {(['x', 'y', 'z'] as const).map((a) => (
+                <option key={a} value={a}>
+                  {t.field.slicePlane(a)}
+                </option>
+              ))}
+            </select>
+            <MathField
+              className="range-field"
+              value={value.map.at}
+              label={t.field.mapPlane}
+              onChange={(at) => onChange({ map: { ...value.map, at } })}
+            />
+            {mapRange && (
+              <span className="field-legend" aria-label={t.field.map} title={t.field.map}>
+                {formatNumber(mapRange[0], 3)}
+                <span
+                  className="field-gradient"
+                  style={{
+                    background:
+                      value.map.quantity === 'div'
+                        ? `linear-gradient(to right, ${FLUX_COLORS.negative}, ${FLUX_COLORS.neutral}, ${FLUX_COLORS.positive})`
+                        : GRADIENT,
+                  }}
+                />
+                {formatNumber(mapRange[1], 3)}
+              </span>
+            )}
+          </>
+        )}
       </div>
       {value.stream.enabled && (
         <StreamControls

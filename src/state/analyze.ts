@@ -171,7 +171,22 @@ export function fieldOptions(
     if (!Number.isFinite(at)) return null;
     stream = { seeds: seedPoints(settings.stream, at, bounds) };
   }
-  return { scale, density, colorByMagnitude, slice: sliceOption, arrows, stream };
+  let map: FieldOptions['map'] = null;
+  if (settings.map.quantity !== 'none') {
+    const at = evaluateConstant(settings.map.at, params);
+    if (!Number.isFinite(at)) return null;
+    map = { quantity: settings.map.quantity, axis: settings.map.axis, at };
+  }
+  return {
+    scale,
+    density,
+    colorByMagnitude,
+    slice: sliceOption,
+    arrows,
+    stream,
+    map,
+    curlArrows: settings.curlArrows,
+  };
 }
 
 /**

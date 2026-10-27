@@ -35,6 +35,8 @@ export interface DrawState {
   stale?: true;
   /** Vektör alanında sonlu |F| değerlerinin aralığı (renk ölçeği göstergesi). */
   magnitude?: readonly [number, number];
+  /** Dilim renk haritasının değer aralığı. */
+  mapRange?: readonly [number, number];
 }
 
 interface ObjectsState {
@@ -160,6 +162,8 @@ function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {
     a.failed === b.failed &&
     a.stale === b.stale &&
     a.magnitude?.[0] === b.magnitude?.[0] &&
-    a.magnitude?.[1] === b.magnitude?.[1]
+    a.magnitude?.[1] === b.magnitude?.[1] &&
+    a.mapRange?.[0] === b.mapRange?.[0] &&
+    a.mapRange?.[1] === b.mapRange?.[1]
   );
 }

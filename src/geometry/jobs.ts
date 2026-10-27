@@ -4,6 +4,7 @@ import { bind, toSource, type CompiledSource, type Params } from '../core/compil
 import { bindDual, toDualSource, type DualSource } from '../core/dual.ts';
 import { sampleCurve, type Point3 } from './curve.ts';
 import { vectorField, type FieldFn, type FieldOptions } from './field.ts';
+import { sliceMap } from './sliceMap.ts';
 import { streamlineMesh } from './streamlines.ts';
 import { arrowMesh, pointMesh, segmentMesh } from './markers.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
@@ -56,6 +57,8 @@ export type MeshJob =
   | {
       kind: 'field';
       comps: Vec3<CompiledSource>;
+      /** Jacobian için türev kaynakları (dilim haritası ya da curl okları gerektiğinde). */
+      jacobian?: Vec3<DualSource>;
       bounds: Bounds;
       scale: Scale;
       params: Params;
@@ -105,6 +108,8 @@ export const DEFAULT_FIELD_OPTIONS: FieldOptions = {
   slice: null,
   arrows: true,
   stream: null,
+  map: null,
+  curlArrows: false,
 };
 /** Tüp yarıçapı, görüntü kutusunun en uzun kenarına oranla. */
 const TUBE_RADIUS = 0.006;
@@ -182,6 +187,13 @@ export function jobFromEntry(
       return {
         kind: 'field',
         comps: entry.comps.map((c) => toSource(c, ['x', 'y', 'z'])) as Vec3<CompiledSource>,
+        ...(field.curlArrows || (field.map && field.map.quantity !== 'magnitude')
+          ? {
+              jacobian: entry.comps.map((c) =>
+                toDualSource(c, ['x', 'y', 'z'], ['x', 'y', 'z'], 1),
+              ) as Vec3<DualSource>,
+            }
+          : {}),
         bounds,
         scale,
         params,
@@ -268,8 +280,59 @@ export function runJob(job: MeshJob): MeshData {
           colorBySpeed: job.options.colorByMagnitude,
         });
         const { speedRange, ...extra } = lines;
-        mesh.extra = speedRange ? { ...extra, range: speedRange } : extra;
+        mesh.extras = [{ ...extra, role: 'stream', ...(speedRange ? { range: speedRange } : {}) }];
       }
+      const extras = mesh.extras ?? [];
+      const jac = job.jacobian && jacobianOf(job.jacobian, p);
+      const curl =
+        jac &&
+        ((x: number, y: number, z: number): [number, number, number] => {
+          const J = jac(x, y, z);
+          return [J[2][1] - J[1][2], J[0][2] - J[2][0], J[1][0] - J[0][1]];
+        });
+      if (job.options.curlArrows && curl) {
+        const curlField: FieldFn = (x, y, z, out) => out.set(curl(x, y, z));
+        extras.push({
+          ...vectorField(curlField, job.bounds, job.scale, {
+            ...job.options,
+            arrows: true,
+            colorByMagnitude: false,
+          }),
+          color: CURL_ARROW_COLOR,
+          role: 'curl',
+        });
+      }
+      const map = job.options.map;
+      if (map) {
+        const out = new Float64Array(3);
+        const g =
+          map.quantity === 'magnitude'
+            ? (x: number, y: number, z: number) => (
+                f(x, y, z, out),
+                Math.hypot(out[0]!, out[1]!, out[2]!)
+              )
+            : map.quantity === 'div' && jac
+              ? (x: number, y: number, z: number) => {
+                  const J = jac(x, y, z);
+                  return J[0][0] + J[1][1] + J[2][2];
+                }
+              : curl
+                ? (x: number, y: number, z: number) => Math.hypot(...curl(x, y, z))
+                : null;
+        if (g) {
+          extras.push({
+            ...sliceMap(
+              g,
+              map.axis,
+              map.at,
+              job.bounds,
+              map.quantity === 'div' ? 'diverging' : 'sequential',
+            ),
+            role: 'map',
+          });
+        }
+      }
+      if (extras.length) mesh.extras = extras;
       return mesh;
     }
     case 'curve': {
@@ -284,4 +347,20 @@ export function runJob(job: MeshJob): MeshData {
       return toDataSpace(tubeMesh(pieces, span * TUBE_RADIUS), job.scale);
     }
   }
+}
+
+/** Ayrı curl F ok katmanının rengi (Okabe–Ito kırmızımsı mor). */
+export const CURL_ARROW_COLOR = '#cc79a7';
+
+type Mat3 = [[number, number, number], [number, number, number], [number, number, number]];
+
+/** Türev kaynaklarından Jacobian: J[i][j] = ∂Fᵢ/∂xⱼ. */
+function jacobianOf(src: Vec3<DualSource>, p: Params) {
+  const ds = src.map((s) => bindDual(s, p));
+  const out = new Float64Array(4);
+  return (x: number, y: number, z: number): Mat3 =>
+    ds.map((d) => {
+      d(x, y, z, out);
+      return [out[1]!, out[2]!, out[3]!];
+    }) as Mat3;
 }

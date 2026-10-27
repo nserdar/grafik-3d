@@ -6,6 +6,7 @@ import {
   InstancedBufferAttribute,
   InstancedMesh,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   Plane,
   Vector3,
@@ -39,14 +40,17 @@ export function boxClippingPlanes(b: Bounds): Plane[] {
 }
 
 /**
- * Satırın sahne nesnesi. İkinci ağ (vektör alanında akım çizgileri) varsa ikisi bir grupta;
- * stil güncellemesi (applyStyle) gruptaki tüm ağlara uygulanır.
+ * Satırın sahne nesnesi. Ek ağlar (vektör alanında akım çizgileri, dilim haritası, curl
+ * okları) varsa hepsi bir grupta; stil güncellemesi (applyStyle) gruptaki tüm ağlara uygulanır.
  */
 export function createSurface(data: MeshData, style: SurfaceStyle, clip: Plane[]): Object3D {
   const main = createMesh(data, style, clip);
-  if (!data.extra) return main;
+  if (!data.extras?.length) return main;
   const group = new Group();
-  group.add(main, createMesh(data.extra, { ...style, shading: undefined }, clip));
+  group.add(main);
+  for (const e of data.extras) {
+    group.add(createMesh(e, { ...style, color: e.color ?? style.color, shading: undefined }, clip));
+  }
   group.visible = style.visible;
   main.visible = true;
   return group;
@@ -63,6 +67,23 @@ function createMesh(data: MeshData, style: SurfaceStyle, clip: Plane[]): Mesh {
   geometry.computeBoundingSphere();
 
   const transparent = style.opacity < 1;
+  if (data.unlit) {
+    // Renk haritası: ışıksız, renkler ölçekteki gibi okunur.
+    const flat = new MeshBasicMaterial({
+      vertexColors: true,
+      side: DoubleSide,
+      transparent,
+      opacity: style.opacity,
+      depthWrite: !transparent,
+      clippingPlanes: clip,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+    const mesh = new Mesh(geometry, flat);
+    mesh.userData.ownColors = true;
+    return mesh;
+  }
   const material = new MeshStandardMaterial({
     // Düğüm renkleri (akım çizgileri hıza göre): nesne rengi beyaz kalır, çarpan olmaz.
     vertexColors: data.colors !== undefined,

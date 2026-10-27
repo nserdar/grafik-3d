@@ -14,6 +14,7 @@ import type { FieldEval } from '../core/flux.ts';
 import type { Vec3 } from '../core/probe.ts';
 import type { FluxSettings } from '../geometry/field.ts';
 import { pointMesh } from '../geometry/markers.ts';
+import { diverging } from '../geometry/sliceMap.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 import { pickHandle } from '../scene/pick.ts';
 import type { SceneView } from '../scene/SceneView.ts';
@@ -22,24 +23,8 @@ import { fieldFunction, fluxOf } from './flux.ts';
 import { useObjects } from './objects.ts';
 import { useSettings } from './settings.ts';
 
-/** Kırmızı–beyaz–mavi ıraksak renk ölçeği (sRGB): eksi içeri, artı dışarı akış. */
-const NEGATIVE = [0.129, 0.4, 0.675];
-const NEUTRAL = [0.93, 0.93, 0.93];
-const POSITIVE = [0.698, 0.094, 0.169];
+/** Kırmızı–beyaz–mavi ıraksak renk ölçeği (sliceMap.ts ile aynı): eksi içeri, artı dışarı. */
 export const FLUX_COLORS = { negative: '#2166ac', neutral: '#eeeeee', positive: '#b2182b' };
-
-const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-
-/** t ∈ [−1, 1] → doğrusal RGB */
-export function diverging(t: number): [number, number, number] {
-  const s = Math.min(1, Math.abs(t));
-  const end = t < 0 ? NEGATIVE : POSITIVE;
-  return [0, 1, 2].map((i) => srgbToLinear(NEUTRAL[i]! + s * (end[i]! - NEUTRAL[i]!))) as [
-    number,
-    number,
-    number,
-  ];
-}
 
 /** Küpün bir yüzü kenar başına bu kadar parçaya bölünür (renk geçişi düzgün olsun). */
 const CUBE_DIVISIONS = 16;

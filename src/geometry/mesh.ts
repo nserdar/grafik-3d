@@ -13,10 +13,16 @@ export interface MeshData {
   instances?: InstanceData;
   /** Düğüm başına doğrusal RGB; varsa nesne rengi yerine kullanılır. */
   colors?: Float32Array;
-  /** Aynı nesneyle birlikte çizilen ikinci ağ (vektör alanında akım çizgileri). */
-  extra?: MeshData;
-  /** Renk ölçeğinin değer aralığı (akım çizgilerinde |F|). */
+  /** Aynı nesneyle birlikte çizilen ek ağlar (vektör alanında akım çizgileri, dilim haritası, curl okları). */
+  extras?: MeshData[];
+  /** Ek ağın rolü: renk ölçeği göstergesi hangi değerin olduğunu buradan bilir. */
+  role?: 'stream' | 'map' | 'curl';
+  /** Renk ölçeğinin değer aralığı (akım çizgilerinde |F|, dilim haritasında gösterilen büyüklük). */
   range?: [number, number];
+  /** Nesne rengi yerine bu renk (curl okları gibi ayrı katmanlar). */
+  color?: string;
+  /** Işıksız çiz: renk haritasında renkler gölgelenmeden okunsun. */
+  unlit?: boolean;
 }
 
 /**

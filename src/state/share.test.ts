@@ -286,3 +286,24 @@ describe('curl probu ayarları', () => {
     });
   });
 });
+
+describe('renk haritası ve curl okları', () => {
+  it('gidiş-dönüş; tanınmayan büyüklük varsayılana döner', () => {
+    const field = {
+      ...DEFAULT_FIELD,
+      map: { quantity: 'div' as const, axis: 'x' as const, at: 'a' },
+      curlArrows: true,
+    };
+    const s = { ...scene, objects: [obj('F=(y,x,0)', { field })] };
+    expect(decodeScene(encodeScene(s))!.objects[0]!.field).toEqual(field);
+    const raw = compressToEncodedURIComponent(
+      JSON.stringify({
+        v: 1,
+        o: [{ l: 'F', c: '#000000', f: { map: { quantity: 'rot' }, curlArrows: 1 } }],
+      }),
+    );
+    const f = decodeScene(raw)!.objects[0]!.field;
+    expect(f.map).toEqual(DEFAULT_FIELD.map);
+    expect(f.curlArrows).toBe(false);
+  });
+});

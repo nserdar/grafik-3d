@@ -156,8 +156,14 @@ export class SceneSync {
         k.stale = false;
         this.view.setSurface(id, mesh, this.style(k));
         // Renk ölçeği: okların |F| aralığı, ok yoksa akım çizgilerininki.
-        const magnitude = mesh.instances?.count ? mesh.instances.magnitude : mesh.extra?.range;
-        this.onDrawState(id, magnitude ? { magnitude } : null);
+        const stream = mesh.extras?.find((e) => e.role === 'stream');
+        const map = mesh.extras?.find((e) => e.role === 'map');
+        const magnitude = mesh.instances?.count ? mesh.instances.magnitude : stream?.range;
+        const state = {
+          ...(magnitude ? { magnitude } : {}),
+          ...(map?.range ? { mapRange: map.range } : {}),
+        };
+        this.onDrawState(id, Object.keys(state).length ? state : null);
       },
       () => {
         const k = this.known.get(id);

@@ -177,7 +177,8 @@ describe('iş', () => {
     )!;
     const m = runJob(job);
     expect(m.instances!.count).toBe(0);
-    expect(m.extra!.indices.length).toBeGreaterThan(0);
-    expect(m.extra!.range![0]).toBeCloseTo(2, 3);
+    const lines = m.extras!.find((e) => e.role === 'stream')!;
+    expect(lines.indices.length).toBeGreaterThan(0);
+    expect(lines.range![0]).toBeCloseTo(2, 3);
   });
 });
