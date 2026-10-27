@@ -1,5 +1,5 @@
 import type { SceneView } from '../scene/SceneView.ts';
-import { useObjects } from './objects.ts';
+import { toPortable, useObjects } from './objects.ts';
 import { useSettings } from './settings.ts';
 import { hashForScene, sceneFromHash, type SharedScene } from './share.ts';
 
@@ -30,35 +30,7 @@ export function takePendingCamera(): SharedScene['camera'] {
 export function currentScene(view: SceneView | null): SharedScene {
   const { boundsText, equalScale } = useSettings.getState();
   return {
-    objects: useObjects
-      .getState()
-      .objects.map(
-        ({
-          latex,
-          color,
-          visible,
-          tRange,
-          uRange,
-          vRange,
-          slider,
-          field,
-          shading,
-          animation,
-          probe,
-        }) => ({
-          latex,
-          color,
-          visible,
-          tRange,
-          uRange,
-          vRange,
-          slider,
-          field,
-          shading,
-          animation,
-          probe,
-        }),
-      ),
+    objects: toPortable(useObjects.getState().objects),
     bounds: boundsText,
     equalScale,
     ...(view ? { camera: view.getCamera() } : {}),

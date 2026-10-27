@@ -1,3 +1,4 @@
+import type { MathNode } from 'mathjs';
 import { convertLatexToAsciiMath } from 'mathlive';
 import { DEFAULT_BOUNDS, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
 import { classify, type Entry } from '../core/classify.ts';
@@ -13,6 +14,7 @@ import {
 } from '../core/integralRefs.ts';
 import type { Issue } from '../core/issues.ts';
 import { latexToText } from '../core/latex.ts';
+import { math } from '../core/math.ts';
 import { parseExpression } from '../core/normalize.ts';
 import {
   pickParams,
@@ -37,6 +39,7 @@ import {
   PARTICLE_STEPS,
   type FieldSpec,
   type MeshJob,
+  type SectionOptions,
 } from '../geometry/jobs.ts';
 import type { PlotObject } from './objects.ts';
 
@@ -199,6 +202,7 @@ export function jobFor(
   } else {
     job = jobFromEntry(entry, bounds, params);
   }
+  if (job) job = withSections(job, obj, resolution, scale);
   return job && quality === 'draft' ? draftJob(job) : job;
 }
 
@@ -413,4 +417,56 @@ function constantFields(
     out[id!] = { kind: 'field', ...(e.name ? { name: e.name } : {}), comps: e.comps, deps: e.deps };
   }
   return out;
+}
+
+/** Yüzeyin örtük fonksiyonu G = 0: açık yüzeyde eksen − f, örtükte F, f(x, y) tanımında z − f. */
+export function implicitOf(entry: Entry | undefined): MathNode | null {
+  if (!entry) return null;
+  if (entry.kind === 'implicit') return entry.expr;
+  if (entry.kind === 'explicit' || isSurfaceFunction(entry)) {
+    const axis = entry.kind === 'explicit' ? entry.axis : 'z';
+    const expr = (entry as Extract<Entry, { kind: 'explicit' | 'function' }>).expr;
+    return new math.OperatorNode('-', 'subtract', [
+      new math.SymbolNode(axis),
+      new math.ParenthesisNode(expr),
+    ]);
+  }
+  return null;
+}
+
+/** Yüzey ve eğri işlerine kesit/kesişim/izdüşüm ekleri; ayar yoksa iş değişmez. */
+function withSections(
+  job: MeshJob,
+  obj: PlotObject,
+  resolution: ObjectsResolution,
+  scale: Scale,
+): MeshJob {
+  if (
+    job.kind !== 'explicit' &&
+    job.kind !== 'implicit' &&
+    job.kind !== 'surface' &&
+    job.kind !== 'curve'
+  ) {
+    return job;
+  }
+  const s = obj.sections;
+  const surface = job.kind !== 'curve';
+  const sections: SectionOptions = { scale };
+  let params = job.params;
+  if (surface && s.slice !== 'none') {
+    const at = evaluateConstant(s.sliceAt, resolution.values);
+    if (Number.isFinite(at)) sections.slice = { axis: s.slice, at, plane: s.plane };
+  }
+  if (surface && s.intersect && s.intersect !== obj.id && !resolution.issues[s.intersect]) {
+    const target = resolution.entries[s.intersect];
+    const g = implicitOf(target);
+    const deps = target && 'deps' in target ? target.deps : [];
+    if (g && deps.every((d) => d in resolution.values)) {
+      sections.intersect = toSource(g, ['x', 'y', 'z']);
+      params = { ...params, ...pickParams(resolution.values, deps) };
+    }
+  }
+  if (s.projection.length) sections.projection = [...s.projection];
+  if (!sections.slice && !sections.intersect && !sections.projection) return job;
+  return { ...job, params, sections };
 }

@@ -2,6 +2,7 @@ import { compressToEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ANIMATION } from '../core/animate.ts';
 import { DEFAULT_PROBE } from '../core/probe.ts';
+import { DEFAULT_SECTIONS } from '../core/sections.ts';
 import { DEFAULT_SHADING } from '../core/shading.ts';
 import { DEFAULT_FIELD } from '../geometry/field.ts';
 import {
@@ -26,6 +27,7 @@ const obj = (latex: string, patch: Partial<SharedObject> = {}): SharedObject => 
   shading: DEFAULT_SHADING,
   animation: DEFAULT_ANIMATION,
   probe: DEFAULT_PROBE,
+  sections: DEFAULT_SECTIONS,
   ...patch,
 });
 

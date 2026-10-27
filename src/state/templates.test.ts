@@ -7,13 +7,13 @@ import { curlOf } from './curl.ts';
 import { EXAMPLES } from './examples.ts';
 import { fluxOf } from './flux.ts';
 import { integralJob } from './IntegralSync.ts';
-import { newObject } from './objects.ts';
+import { fromPortable } from './objects.ts';
 
 const { PI } = Math;
 
 function load(id: string) {
   const ex = EXAMPLES.find((e) => e.id === id)!;
-  const objects = ex.scene.objects.map((o) => ({ ...newObject(), ...o }));
+  const objects = fromPortable(ex.scene.objects);
   const b = ex.scene.bounds;
   const bounds = {
     x: b.x.map(evaluateText) as [number, number],

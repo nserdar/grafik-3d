@@ -4,7 +4,7 @@ import { evaluateText } from '../core/boundsText.ts';
 import { runJob } from '../geometry/jobs.ts';
 import { entryOf, jobFor, resolveObjects } from './analyze.ts';
 import { EXAMPLES } from './examples.ts';
-import { newObject } from './objects.ts';
+import { fromPortable } from './objects.ts';
 import { decodeScene, encodeScene } from './share.ts';
 
 describe('örnek galerisi', () => {
@@ -14,7 +14,7 @@ describe('örnek galerisi', () => {
   });
 
   it.each(EXAMPLES.map((e) => [e.id, e] as const))('%s: hatasız çözülür ve çizilir', (_, ex) => {
-    const objects = ex.scene.objects.map((o) => ({ ...newObject(), ...o }));
+    const objects = fromPortable(ex.scene.objects);
     const resolution = resolveObjects(objects);
     const bounds = {
       x: ex.scene.bounds.x.map(evaluateText) as [number, number],

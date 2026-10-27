@@ -8,6 +8,7 @@ import { biotSavart, numericJacobian, type Wire } from '../core/biotSavart.ts';
 import { coulombPotential } from '../core/charges.ts';
 import { sliceMap } from './sliceMap.ts';
 import { streamlineMesh } from './streamlines.ts';
+import { zeroSet } from './contour.ts';
 import { arrowMesh, mergeMeshes, pointMesh, segmentMesh } from './markers.ts';
 import { boris, flowPath, rk4Drift } from '../core/boris.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
@@ -24,6 +25,8 @@ import { tubeMesh } from './tube.ts';
 export type MeshJob =
   | {
       kind: 'explicit';
+      /** Kesit, kesişim, izdüşüm ekleri. */
+      sections?: SectionOptions;
       axis: Axis;
       f: CompiledSource;
       bounds: Bounds;
@@ -32,6 +35,8 @@ export type MeshJob =
     }
   | {
       kind: 'implicit';
+      /** Kesit, kesişim, izdüşüm ekleri. */
+      sections?: SectionOptions;
       f: CompiledSource;
       /** ∇f için otomatik türev kaynağı: kesin normaller. */
       df: DualSource;
@@ -41,6 +46,8 @@ export type MeshJob =
     }
   | {
       kind: 'surface';
+      /** Kesit, kesişim, izdüşüm ekleri. */
+      sections?: SectionOptions;
       comps: Vec3<CompiledSource>;
       u: readonly [number, number];
       v: readonly [number, number];
@@ -89,6 +96,8 @@ export type MeshJob =
     }
   | {
       kind: 'curve';
+      /** Kesit, kesişim, izdüşüm ekleri. */
+      sections?: SectionOptions;
       comps: Vec3<CompiledSource>;
       t: readonly [number, number];
       bounds: Bounds;
@@ -114,6 +123,20 @@ export const DEFAULT_T_RANGE = [0, 2 * Math.PI] as const;
  */
 export const DEFAULT_U_RANGE = [0, 2 * Math.PI] as const;
 export const DEFAULT_V_RANGE = [0, Math.PI] as const;
+
+/**
+ * Yüzey/eğri ekleri: düzlemle kesit çizgisi (ve düzlemin kendisi), başka bir yüzeyle
+ * kesişim eğrisi (onun örtük fonksiyonu G = 0), koordinat düzlemlerine izdüşüm (gölge).
+ */
+export interface SectionOptions {
+  slice?: { axis: Axis; at: number; plane: boolean };
+  /** Kesişilen yüzeyin örtük fonksiyonu G(x, y, z) (açık yüzeyde z − f(x, y)). */
+  intersect?: CompiledSource;
+  /** İzdüşüm düzlemlerinin normal eksenleri: 'z' → xy düzlemi (kutunun tabanı). */
+  projection?: Axis[];
+  /** Çizgi tüpleri ekranda yuvarlak olsun diye dünya ölçeği. */
+  scale: Scale;
+}
 
 /** Worker'a giden alan tanımı: sembolik bileşenler ya da Biot–Savart telleri. */
 export type FieldSpec = { comps: Vec3<CompiledSource> } | { wires: Wire[] };
@@ -273,8 +296,15 @@ export function draftJob(job: MeshJob): MeshJob {
   }
 }
 
-/** Worker'da (ya da testte): işi çalıştırıp ağı üretir. */
+/** Worker'da (ya da testte): işi çalıştırıp ağı üretir; varsa kesit/kesişim/izdüşüm ekleri. */
 export function runJob(job: MeshJob): MeshData {
+  const mesh = buildMesh(job);
+  return 'sections' in job && job.sections
+    ? addSections(mesh, job.bounds, job.sections, 'params' in job ? job.params : {})
+    : mesh;
+}
+
+function buildMesh(job: MeshJob): MeshData {
   const p = 'params' in job ? job.params : {};
   switch (job.kind) {
     case 'explicit': {
@@ -504,4 +534,85 @@ function compiledField(comps: Vec3<CompiledSource>, p: Params): FieldFn {
 /** Alan tanımından değerlendirici. */
 function fieldOf(spec: FieldSpec, p: Params): FieldFn {
   return 'wires' in spec ? biotSavart(spec.wires) : compiledField(spec.comps, p);
+}
+
+const AXIS_INDEX = { x: 0, y: 1, z: 2 } as const;
+export const SECTION_COLORS = { slice: '#f0e442', intersection: '#d55e00', projection: '#888888' };
+
+/** Ana ağa ek katmanlar (veri koordinatında). */
+function addSections(mesh: MeshData, bounds: Bounds, s: SectionOptions, p: Params): MeshData {
+  const extras = [...(mesh.extras ?? [])];
+  const world = scaleBounds(bounds, s.scale);
+  const span = Math.max(world.x[1] - world.x[0], world.y[1] - world.y[0], world.z[1] - world.z[0]);
+  const count = mesh.positions.length / 3;
+  const tubes = (lines: Point3[][], color: string, role: MeshData['role']) => {
+    if (!lines.length) return;
+    const k = s.scale;
+    const w = lines.map((l) => l.map((q) => [q[0] * k[0], q[1] * k[1], q[2] * k[2]] as Point3));
+    extras.push({ ...toDataSpace(tubeMesh(w, span * 0.004, 8), k), color, role });
+  };
+
+  if (s.slice && count > 0) {
+    const i = AXIS_INDEX[s.slice.axis];
+    const values = new Float64Array(count);
+    for (let v = 0; v < count; v++) values[v] = mesh.positions[3 * v + i]! - s.slice.at;
+    tubes(zeroSet(mesh, values), SECTION_COLORS.slice, 'section');
+    if (s.slice.plane) extras.push(slicePlane(s.slice.axis, s.slice.at, bounds));
+  }
+  if (s.intersect && count > 0) {
+    const G = bind(s.intersect, p);
+    const values = new Float64Array(count);
+    for (let v = 0; v < count; v++) {
+      values[v] = G(mesh.positions[3 * v]!, mesh.positions[3 * v + 1]!, mesh.positions[3 * v + 2]!);
+    }
+    tubes(zeroSet(mesh, values), SECTION_COLORS.intersection, 'intersection');
+  }
+  for (const axis of s.projection ?? []) {
+    if (count === 0) continue;
+    // Kutunun tabanına (eksenin alt sınırına) yassı kopya: gölge gibi
+    const i = AXIS_INDEX[axis];
+    const positions = Float32Array.from(mesh.positions);
+    const at = bounds[axis][0] + 1e-3 * (bounds[axis][1] - bounds[axis][0]);
+    for (let v = 0; v < count; v++) positions[3 * v + i] = at;
+    const normals = new Float32Array(mesh.normals.length);
+    for (let v = 0; v < count; v++) normals[3 * v + i] = 1;
+    extras.push({
+      positions,
+      normals,
+      indices: Uint32Array.from(mesh.indices),
+      color: SECTION_COLORS.projection,
+      opacity: 0.35,
+      role: 'projection',
+    });
+  }
+  return extras.length ? { ...mesh, extras } : mesh;
+}
+
+/** Kesit düzlemi: kutunun içinde yarı saydam kare. */
+function slicePlane(axis: Axis, at: number, b: Bounds): MeshData {
+  const i = AXIS_INDEX[axis];
+  const [a1, a2] = ([0, 1, 2] as const).filter((j) => j !== i);
+  const names = ['x', 'y', 'z'] as const;
+  const corner = (u: 0 | 1, v: 0 | 1) => {
+    const q = [0, 0, 0];
+    q[i] = at;
+    q[a1!] = b[names[a1!]][u];
+    q[a2!] = b[names[a2!]][v];
+    return q;
+  };
+  const normal = [0, 0, 0];
+  normal[i] = 1;
+  return {
+    positions: Float32Array.from([
+      ...corner(0, 0),
+      ...corner(1, 0),
+      ...corner(1, 1),
+      ...corner(0, 1),
+    ]),
+    normals: Float32Array.from([...normal, ...normal, ...normal, ...normal]),
+    indices: Uint32Array.from([0, 1, 2, 0, 2, 3]),
+    color: SECTION_COLORS.projection,
+    opacity: 0.18,
+    role: 'section',
+  };
 }

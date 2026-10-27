@@ -7,6 +7,7 @@ import {
   type PlayMode,
 } from '../core/animate.ts';
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
+import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import {
   DEFAULT_CURL,
@@ -47,6 +48,8 @@ export interface SharedObject {
   shading: ShadingSettings;
   animation: AnimationSettings;
   probe: ProbeSettings;
+  /** Kesişim hedefi satır sırasıyla (kimlikler bağlantıdan yüklemede yenilenir). */
+  sections: SectionSettings<number>;
 }
 
 export type AxisText = readonly [string, string];
@@ -111,6 +114,7 @@ export function encodeScene(scene: SharedScene): string {
       ...diff('g', o.shading, DEFAULT_SHADING),
       ...diff('a', o.animation, DEFAULT_ANIMATION),
       ...probeCompact(o.probe),
+      ...diff('k', o.sections, DEFAULT_SECTIONS as SectionSettings<number>),
     })),
   };
   const b: Compact['b'] = {};
@@ -155,6 +159,7 @@ export function decodeScene(encoded: string): SharedScene | null {
       shading: shadingSettings(o.g),
       animation: animationSettings(o.a),
       probe: probeSettings(o.p),
+      sections: sectionSettings(o.k),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -226,6 +231,28 @@ function probeSettings(v: unknown): ProbeSettings {
     t,
     frame: v.f === 'b' ? 'bishop' : 'frenet',
     along: v.l === 1,
+  };
+}
+
+const SLICES = ['none', 'x', 'y', 'z'] as const;
+
+function sectionSettings(v: unknown): SectionSettings<number> {
+  const d = DEFAULT_SECTIONS as SectionSettings<number>;
+  if (!isRecord(v)) return d;
+  const axes = ['x', 'y', 'z'] as const;
+  return {
+    slice: SLICES.includes(v.slice as 'x') ? (v.slice as SectionSettings['slice']) : d.slice,
+    sliceAt: text(v.sliceAt, LIMITS.range) ?? d.sliceAt,
+    plane: typeof v.plane === 'boolean' ? v.plane : d.plane,
+    intersect:
+      Number.isInteger(v.intersect) &&
+      (v.intersect as number) >= 0 &&
+      (v.intersect as number) < LIMITS.objects
+        ? (v.intersect as number)
+        : null,
+    projection: Array.isArray(v.projection)
+      ? axes.filter((a) => (v.projection as unknown[]).includes(a))
+      : [],
   };
 }
 

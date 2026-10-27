@@ -115,6 +115,17 @@ export const en: Messages = {
     modes: { loop: 'Loop', once: 'Once', bounce: 'Back and forth' },
   },
 
+  sections: {
+    slice: 'Slice plane',
+    noSlice: 'No slice',
+    slicePlane: (axis: string) => `${axis} = c slice`,
+    plane: 'Show plane',
+    intersect: 'Intersection curve',
+    noIntersect: 'No intersection',
+    intersectRow: (row: number) => `Intersect with row ${row}`,
+    projection: 'Projection:',
+  },
+
   shading: {
     color: 'Color',
     solid: 'Solid color',

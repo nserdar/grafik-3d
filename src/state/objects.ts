@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
+import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import { DEFAULT_FIELD, type FieldSettings } from '../geometry/field.ts';
 import type { IntegralResult } from '../geometry/integralJob.ts';
@@ -28,7 +29,14 @@ export interface PlotObject {
   animation: AnimationSettings;
   /** Yüzey probu: nokta, teğet düzlem, yönlü türev. */
   probe: ProbeSettings;
+  /** Kesit, kesişim (satır kimliği), izdüşüm. */
+  sections: SectionSettings;
 }
+
+/** Paylaşım/örnek biçimi: kesişim hedefi satır sırasıyla. */
+export type PortableObject = Omit<PlotObject, 'id' | 'sections'> & {
+  sections: SectionSettings<number>;
+};
 
 export interface DrawState {
   /** Worker'da hesaplanamadı. */
@@ -67,7 +75,7 @@ interface ObjectsState {
   /** Birden çok satırın LaTeX'ini tek güncellemede değiştirir (saat karesi). */
   setLatex: (latex: Readonly<Record<string, string>>) => void;
   /** Tüm listeyi değiştirir (paylaşılan bağlantıdan yükleme). */
-  replaceAll: (objects: Omit<PlotObject, 'id'>[]) => void;
+  replaceAll: (objects: PortableObject[]) => void;
 }
 
 let counter = 0;
@@ -87,6 +95,7 @@ export function newObject(latex = ''): PlotObject {
     shading: DEFAULT_SHADING,
     animation: DEFAULT_ANIMATION,
     probe: DEFAULT_PROBE,
+    sections: DEFAULT_SECTIONS,
   };
 }
 
@@ -156,7 +165,7 @@ export const useObjects = create<ObjectsState>((set) => ({
 
   replaceAll: (list) =>
     set({
-      objects: list.length > 0 ? list.map((o) => ({ ...newObject(), ...o })) : [newObject()],
+      objects: list.length > 0 ? fromPortable(list) : [newObject()],
       focusId: null,
       drawState: {},
       playing: {},
@@ -176,4 +185,33 @@ function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {
     JSON.stringify(a.integral) === JSON.stringify(b.integral) &&
     JSON.stringify(a.particle) === JSON.stringify(b.particle)
   );
+}
+
+/** Paylaşım biçiminden satırlar: yeni kimlikler; kesişim hedefi sıradan kimliğe çevrilir. */
+export function fromPortable(list: readonly PortableObject[]): PlotObject[] {
+  const objects: PlotObject[] = list.map((o) => ({
+    ...newObject(),
+    ...o,
+    sections: { ...o.sections, intersect: null },
+  }));
+  list.forEach((o, i) => {
+    const target = o.sections.intersect === null ? undefined : objects[o.sections.intersect];
+    if (target && target !== objects[i]) objects[i]!.sections.intersect = target.id;
+  });
+  return objects;
+}
+
+/** Satırlardan paylaşım biçimi: kesişim hedefi kimlikten sıraya. */
+export function toPortable(objects: readonly PlotObject[]): PortableObject[] {
+  return objects.map((obj) => {
+    const { sections } = obj;
+    const index =
+      sections.intersect === null ? -1 : objects.findIndex((x) => x.id === sections.intersect);
+    const portable: Partial<PlotObject> = { ...obj };
+    delete portable.id;
+    return {
+      ...(portable as Omit<PlotObject, 'id'>),
+      sections: { ...sections, intersect: index < 0 ? null : index },
+    };
+  });
 }

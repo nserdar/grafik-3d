@@ -117,6 +117,17 @@ export const tr = {
     modes: { loop: 'Döngü', once: 'Bir kez', bounce: 'İleri-geri' },
   },
 
+  sections: {
+    slice: 'Kesit düzlemi',
+    noSlice: 'Kesit yok',
+    slicePlane: (axis: string) => `${axis} = c kesiti`,
+    plane: 'Düzlemi göster',
+    intersect: 'Kesişim eğrisi',
+    noIntersect: 'Kesişim yok',
+    intersectRow: (row: number) => `Satır ${row} ile kesişim`,
+    projection: 'İzdüşüm:',
+  },
+
   shading: {
     color: 'Renk',
     solid: 'Düz renk',

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GROUP_MS, redo, startHistory, undo, useHistory } from './history.ts';
-import { newObject, useObjects } from './objects.ts';
+import { newObject, toPortable, useObjects } from './objects.ts';
 import { useSettings } from './settings.ts';
 
 let t = 0;
@@ -91,7 +91,7 @@ describe('geri al / yinele', () => {
 
 describe('aynı anda gelen güncellemeler', () => {
   it('liste ve aralık birlikte değişince (örnek yükleme) tek adım', async () => {
-    useObjects.getState().replaceAll([{ ...newObject('z=y^2') }]);
+    useObjects.getState().replaceAll(toPortable([newObject('z=y^2')]));
     useSettings.getState().setEqualScale(true);
     await Promise.resolve();
     undo();

@@ -1,5 +1,6 @@
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
 import { DEFAULT_PROBE } from '../core/probe.ts';
+import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import {
   DEFAULT_CURL,
@@ -25,6 +26,7 @@ export interface Example {
 
 interface ObjectPatch {
   color?: string;
+  sections?: Partial<SectionSettings<number>>;
   t?: [string, string];
   u?: [string, string];
   v?: [string, string];
@@ -50,6 +52,7 @@ function rows(...items: (string | [string, ObjectPatch])[]): SharedObject[] {
       shading: { ...DEFAULT_SHADING, ...p.shading },
       animation: { ...DEFAULT_ANIMATION, ...p.animation },
       probe: DEFAULT_PROBE,
+      sections: { ...DEFAULT_SECTIONS, ...p.sections },
     };
   });
 }
@@ -130,7 +133,17 @@ export const EXAMPLES: readonly Example[] = [
     id: 'sphere-plane',
     group: 'surfaces',
     title: { tr: 'Küre ve düzlem', en: 'Sphere and plane' },
-    scene: scene(rows('x^2+y^2+z^2=9', 'z=\\frac{x}{2}+1'), {}, true),
+    scene: scene(
+      rows(
+        [
+          'x^2+y^2+z^2=9',
+          { sections: { intersect: 1, projection: ['z'] }, shading: { opacity: 0.7 } },
+        ],
+        'z=\\frac{x}{2}+1',
+      ),
+      {},
+      true,
+    ),
   },
   {
     id: 'hyperboloid',
