@@ -42,7 +42,28 @@ export interface FieldSettings {
   arrows: boolean;
   stream: StreamSettings;
   flux: FluxSettings;
+  curl: CurlSettings;
 }
+
+/** Curl probu (çark): eksen sabit bir yönde ya da curl F yönünde. */
+export interface CurlSettings {
+  enabled: boolean;
+  center: [number, number, number] | null;
+  /** Çark ekseni: koordinat ekseni, curl F yönü (en hızlı dönüş) ya da serbest yön. */
+  axis: 'x' | 'y' | 'z' | 'curl' | [number, number, number];
+  /** Halka (ve çark) yarıçapı. */
+  radius: number;
+  /** Çarkı ω hızıyla döndür. */
+  spin: boolean;
+}
+
+export const DEFAULT_CURL: CurlSettings = {
+  enabled: false,
+  center: null,
+  axis: 'z',
+  radius: 1,
+  spin: true,
+};
 
 /** Diverjans probu: kapalı yüzeyden akı. */
 export interface FluxSettings {
@@ -107,6 +128,7 @@ export const DEFAULT_FIELD: FieldSettings = {
   arrows: true,
   stream: DEFAULT_STREAM,
   flux: DEFAULT_FLUX,
+  curl: DEFAULT_CURL,
 };
 
 /** Tohum düzleminin iki ekseni (veri ekseni sırası): z = c → (x, y), x = c → (y, z), y = c → (x, z). */

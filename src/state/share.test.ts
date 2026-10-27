@@ -262,3 +262,27 @@ describe('diverjans probu ayarları', () => {
     });
   });
 });
+
+describe('curl probu ayarları', () => {
+  it('gidiş-dönüş (serbest eksen); bozuk değerler varsayılana döner', () => {
+    const curl = {
+      enabled: true,
+      center: [1, 0, 0] as [number, number, number],
+      axis: [0, 0.6, 0.8] as [number, number, number],
+      radius: 0.4,
+      spin: false,
+    };
+    const s = { ...scene, objects: [obj('F=(y,x,0)', { field: { ...DEFAULT_FIELD, curl } })] };
+    expect(decodeScene(encodeScene(s))!.objects[0]!.field.curl).toEqual(curl);
+    const raw = compressToEncodedURIComponent(
+      JSON.stringify({
+        v: 1,
+        o: [{ l: 'F', c: '#000000', f: { curl: { enabled: true, axis: [0, 0, 0], radius: 'x' } } }],
+      }),
+    );
+    expect(decodeScene(raw)!.objects[0]!.field.curl).toEqual({
+      ...DEFAULT_FIELD.curl,
+      enabled: true,
+    });
+  });
+});

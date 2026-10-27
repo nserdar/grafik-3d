@@ -20,6 +20,7 @@ import type { ShadingSettings } from '../core/shading.ts';
 import {
   viridisCss,
   type FieldScale,
+  type CurlSettings,
   type FieldSettings,
   type FluxSettings,
   type Seeding,
@@ -473,6 +474,14 @@ function FieldControls({
           />
           {t.flux.toggle}
         </label>
+        <label className="field-check">
+          <input
+            type="checkbox"
+            checked={value.curl.enabled}
+            onChange={(e) => onChange({ curl: { ...value.curl, enabled: e.target.checked } })}
+          />
+          {t.curl.toggle}
+        </label>
       </div>
       {value.stream.enabled && (
         <StreamControls
@@ -484,6 +493,12 @@ function FieldControls({
         <FluxControls
           value={value.flux}
           onChange={(patch) => onChange({ flux: { ...value.flux, ...patch } })}
+        />
+      )}
+      {value.curl.enabled && (
+        <CurlControls
+          value={value.curl}
+          onChange={(patch) => onChange({ curl: { ...value.curl, ...patch } })}
         />
       )}
     </div>
@@ -534,6 +549,58 @@ function FluxControls({
           </option>
         ))}
       </select>
+    </div>
+  );
+}
+
+/** Curl probu: eksen, halka yarıçapı, döndürme. */
+function CurlControls({
+  value,
+  onChange,
+}: {
+  value: CurlSettings;
+  onChange: (patch: Partial<CurlSettings>) => void;
+}) {
+  const t = useT();
+  const axis = Array.isArray(value.axis) ? 'custom' : value.axis;
+  return (
+    <div className="field-row stream-row">
+      <select
+        aria-label={t.curl.axis}
+        title={t.curl.axis}
+        value={axis}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v !== 'custom') onChange({ axis: v as 'x' | 'y' | 'z' | 'curl' });
+        }}
+      >
+        {(['x', 'y', 'z', 'curl'] as const).map((a) => (
+          <option key={a} value={a}>
+            {t.curl.axes[a]}
+          </option>
+        ))}
+        {axis === 'custom' && <option value="custom">{t.curl.axes.custom}</option>}
+      </select>
+      <input
+        type="range"
+        className="flux-size"
+        min={0.05}
+        max={3}
+        step={0.05}
+        value={value.radius}
+        aria-label={t.curl.radius}
+        title={t.curl.radius}
+        onChange={(e) => onChange({ radius: Number(e.target.value) })}
+      />
+      <span className="flux-size-value">{formatNumber(value.radius, 2)}</span>
+      <label className="field-check">
+        <input
+          type="checkbox"
+          checked={value.spin}
+          onChange={(e) => onChange({ spin: e.target.checked })}
+        />
+        {t.curl.spin}
+      </label>
     </div>
   );
 }

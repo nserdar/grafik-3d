@@ -9,6 +9,7 @@ import { useSettings } from '../state/settings.ts';
 import { startClock } from '../state/clock.ts';
 import { onHistoryKey, startHistory } from '../state/history.ts';
 import { ProbeSync } from '../state/ProbeSync.ts';
+import { CurlSync } from '../state/CurlSync.ts';
 import { FluxSync } from '../state/FluxSync.ts';
 import { StreamSync } from '../state/StreamSync.ts';
 import { SceneSync } from '../state/SceneSync.ts';
@@ -70,6 +71,7 @@ export function App() {
     const probes = new ProbeSync(view);
     const streams = new StreamSync(view);
     const fluxes = new FluxSync(view);
+    const curls = new CurlSync(view);
 
     const unsubscribeObjects = store.subscribe((s, prev) => {
       if (
@@ -94,6 +96,7 @@ export function App() {
       probes.dispose();
       streams.dispose();
       fluxes.dispose();
+      curls.dispose();
       sync.dispose();
     };
   }, [view]);

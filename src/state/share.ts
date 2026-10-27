@@ -9,6 +9,7 @@ import {
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import {
+  DEFAULT_CURL,
   DEFAULT_FIELD,
   DEFAULT_FLUX,
   DEFAULT_STREAM,
@@ -18,6 +19,7 @@ import {
   MIN_DENSITY,
   MIN_SEEDS,
   type FieldScale,
+  type CurlSettings,
   type FieldSettings,
   type FluxSettings,
   type Seeding,
@@ -267,6 +269,29 @@ function fieldSettings(v: unknown): FieldSettings {
     arrows: typeof f.arrows === 'boolean' ? f.arrows : DEFAULT_FIELD.arrows,
     stream: streamSettings(f.stream),
     flux: fluxSettings(f.flux),
+    curl: curlSettings(f.curl),
+  };
+}
+
+function curlSettings(v: unknown): CurlSettings {
+  const d = DEFAULT_CURL;
+  if (!isRecord(v)) return d;
+  const vec = (x: unknown) =>
+    Array.isArray(x) && x.length === 3 && x.every(isFiniteNumber)
+      ? (x as [number, number, number])
+      : null;
+  const axis = vec(v.axis);
+  return {
+    enabled: v.enabled === true,
+    center: vec(v.center),
+    axis:
+      axis && Math.hypot(...axis) > 0
+        ? axis
+        : ['x', 'y', 'z', 'curl'].includes(v.axis as string)
+          ? (v.axis as 'x')
+          : d.axis,
+    radius: isFiniteNumber(v.radius) && v.radius > 0 && v.radius <= 1e6 ? v.radius : d.radius,
+    spin: typeof v.spin === 'boolean' ? v.spin : d.spin,
   };
 }
 

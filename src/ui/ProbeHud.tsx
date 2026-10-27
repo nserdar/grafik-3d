@@ -5,6 +5,8 @@ import { useT } from '../i18n/index.ts';
 import { PROBE_COLORS } from '../scene/probeMeshes.ts';
 import { resolveObjects } from '../state/analyze.ts';
 import { useObjects } from '../state/objects.ts';
+import { curlOf, type CurlView } from '../state/curl.ts';
+import { CURL_COLORS } from '../state/CurlSync.ts';
 import { fluxOf, type FluxView } from '../state/flux.ts';
 import { FLUX_COLORS } from '../state/FluxSync.ts';
 import { probeOf, type AnyProbe, type CurveView } from '../state/probe.ts';
@@ -24,7 +26,10 @@ export function ProbeHud() {
   const fluxes = objects
     .map((obj, index) => ({ obj, index, flux: fluxOf(obj, resolution, bounds) }))
     .filter((p): p is { obj: (typeof objects)[number]; index: number; flux: FluxView } => !!p.flux);
-  if (probes.length === 0 && fluxes.length === 0) return null;
+  const curls = objects
+    .map((obj, index) => ({ obj, index, curl: curlOf(obj, resolution, bounds) }))
+    .filter((p): p is { obj: (typeof objects)[number]; index: number; curl: CurlView } => !!p.curl);
+  if (probes.length === 0 && fluxes.length === 0 && curls.length === 0) return null;
 
   return (
     <div className="probe-hud" aria-live="polite">
@@ -40,7 +45,15 @@ export function ProbeHud() {
           <FluxRows flux={flux} />
         </section>
       ))}
-      <p className="probe-hint">{fluxes.length && !probes.length ? t.flux.hint : t.probe.hint}</p>
+      {curls.map(({ obj, index, curl }) => (
+        <section key={`${obj.id}-curl`} aria-label={t.curl.title(index + 1)}>
+          <h2>{t.curl.title(index + 1)}</h2>
+          <CurlRows curl={curl} />
+        </section>
+      ))}
+      <p className="probe-hint">
+        {probes.length ? t.probe.hint : fluxes.length ? t.flux.hint : t.curl.hint}
+      </p>
     </div>
   );
 }
@@ -78,6 +91,42 @@ function SurfaceRows({ probe }: { probe: Probe }) {
         style={{ borderColor: PROBE_COLORS.plane }}
         dangerouslySetInnerHTML={{ __html: convertLatexToMarkup(tangentPlaneLatex(probe)) }}
       />
+    </>
+  );
+}
+
+/** Curl F, çark ekseni ve ω; halka sirkülasyonu Γ ve Γ/(πr²) → (curl F)·n. */
+function CurlRows({ curl }: { curl: CurlView }) {
+  const t = useT();
+  return (
+    <>
+      <dl>
+        <Row color={CURL_COLORS.center} label={t.flux.center} value={vec(curl.center)} />
+        <Row color={PROBE_COLORS.circle} label="curl F" value={vec(curl.curl)} />
+        <Row color={CURL_COLORS.axle} label="n" value={vec(curl.axis)} />
+        <Row color={CURL_COLORS.axle} label="(curl F)·n" value={n3(curl.normalCurl)} />
+        <Row
+          color={CURL_COLORS.paddle}
+          label="ω"
+          value={`${n3(curl.omega)} rad/s  ${curl.omega > 0 ? '↺' : curl.omega < 0 ? '↻' : ''}`}
+        />
+        <Row
+          color={FLUX_COLORS.positive}
+          label="Γ"
+          value={`${n3(curl.circulation)}  πr² = ${n3(curl.area)}`}
+        />
+        <Row color={FLUX_COLORS.positive} label="Γ/πr²" value={n3(curl.circulation / curl.area)} />
+      </dl>
+      <div className="flux-legend">
+        <span>{t.curl.against}</span>
+        <span
+          className="field-gradient"
+          style={{
+            background: `linear-gradient(to right, ${FLUX_COLORS.negative}, ${FLUX_COLORS.neutral}, ${FLUX_COLORS.positive})`,
+          }}
+        />
+        <span>{t.curl.along}</span>
+      </div>
     </>
   );
 }

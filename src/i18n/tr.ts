@@ -55,6 +55,18 @@ export const tr = {
     hint: 'Sarı merkezi sürükleyin; boyutu küçültünce Φ/V → div F.',
   },
 
+  curl: {
+    toggle: 'Curl probu (çark)',
+    title: (row: number) => `Curl · satır ${row}`,
+    axis: 'Çark ekseni',
+    axes: { x: 'x ekseni', y: 'y ekseni', z: 'z ekseni', curl: 'curl F yönü', custom: 'Serbest' },
+    radius: 'Halka yarıçapı',
+    spin: 'Döndür',
+    along: 'halka yönünde',
+    against: 'ters',
+    hint: 'Sarı merkezi ve pembe eksen ucunu sürükleyin; halka küçülünce Γ/πr² → (curl F)·n.',
+  },
+
   examples: {
     button: 'Örnekler',
     hint: 'Seçilen örnek listenin yerini alır; geri al ile dönebilirsiniz.',

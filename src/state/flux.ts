@@ -20,6 +20,8 @@ interface CompiledField {
   f: FieldEval;
   /** i'inci bileşenin xᵢ'ye göre türevi (merkezde). */
   partials: (p: Vec3) => Vec3;
+  /** J[i][j] = ∂Fᵢ/∂xⱼ */
+  jacobian: (p: Vec3) => Vec3[];
 }
 
 const cache = new WeakMap<Entry, CompiledField>();
@@ -47,6 +49,11 @@ export function fieldFunction(entry: Entry, values: Params): CompiledField | nul
         ds[i]!(...p, out);
         return out[1 + i]!;
       }) as Vec3,
+    jacobian: (p) =>
+      [0, 1, 2].map((i) => {
+        ds[i]!(...p, out);
+        return [out[1]!, out[2]!, out[3]!] as Vec3;
+      }),
   };
   cache.set(entry, compiled);
   return compiled;

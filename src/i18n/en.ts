@@ -52,6 +52,18 @@ export const en: Messages = {
     hint: 'Drag the yellow center; shrink the size and Φ/V → div F.',
   },
 
+  curl: {
+    toggle: 'Curl probe (paddle wheel)',
+    title: (row: number) => `Curl · row ${row}`,
+    axis: 'Wheel axis',
+    axes: { x: 'x axis', y: 'y axis', z: 'z axis', curl: 'along curl F', custom: 'Free' },
+    radius: 'Loop radius',
+    spin: 'Spin',
+    along: 'along the loop',
+    against: 'against',
+    hint: 'Drag the yellow center and pink axis tip; shrink the loop and Γ/πr² → (curl F)·n.',
+  },
+
   examples: {
     button: 'Examples',
     hint: 'The example replaces the list; use undo to go back.',
