@@ -6,7 +6,7 @@ import {
   clampSettings,
   DEFAULT_RECORD,
   DURATION_LIMITS,
-  frameSize,
+  outputSpec,
   type RecordSettings,
 } from '../record/plan.ts';
 import {
@@ -115,7 +115,7 @@ export function RecordPanel({ view, onClose }: { view: SceneView; onClose: () =>
     }
   };
 
-  const size = frameSize(settings.aspect, settings.quality);
+  const size = outputSpec(settings);
   const progress = status.kind === 'running' ? status.progress : null;
 
   return (
@@ -149,14 +149,25 @@ export function RecordPanel({ view, onClose }: { view: SceneView; onClose: () =>
               onChange={(aspect) => update({ aspect })}
             />
             <Segmented
-              label={t.record.quality}
-              value={String(settings.quality)}
+              label={t.record.format}
+              value={settings.format}
               options={[
-                ['720', '720p'],
-                ['1080', '1080p'],
+                ['mp4', 'MP4'],
+                ['gif', 'GIF'],
               ]}
-              onChange={(q) => update({ quality: Number(q) as 720 | 1080 })}
+              onChange={(format) => update({ format })}
             />
+            {settings.format === 'mp4' && (
+              <Segmented
+                label={t.record.quality}
+                value={String(settings.quality)}
+                options={[
+                  ['720', '720p'],
+                  ['1080', '1080p'],
+                ]}
+                onChange={(q) => update({ quality: Number(q) as 720 | 1080 })}
+              />
+            )}
             <label className="record-row">
               <span>{t.record.duration}</span>
               <input
@@ -277,7 +288,8 @@ function DoneView({
   );
   const canShare =
     typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
-  const [w, h] = useVideoSize(url);
+  const gif = result.blob.type === 'image/gif';
+  const [w, h] = useMediaSize(url, gif);
   const bytes = result.blob.size;
   const sizeText =
     bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
@@ -292,7 +304,11 @@ function DoneView({
 
   return (
     <>
-      <video className="record-preview" src={url} controls muted loop playsInline autoPlay />
+      {gif ? (
+        <img className="record-preview" src={url} alt={result.fileName} />
+      ) : (
+        <video className="record-preview" src={url} controls muted loop playsInline autoPlay />
+      )}
       <p className="record-hint">
         {result.fileName}
         <br />
@@ -325,10 +341,16 @@ function DoneView({
   );
 }
 
-/** Videonun gerçek piksel boyutu (yüklenince). */
-function useVideoSize(url: string): [number, number] {
+/** Videonun ya da GIF'in gerçek piksel boyutu (yüklenince). */
+function useMediaSize(url: string, image: boolean): [number, number] {
   const [size, setSize] = useState<[number, number]>([0, 0]);
   useEffect(() => {
+    if (image) {
+      const img = new Image();
+      img.onload = () => setSize([img.naturalWidth, img.naturalHeight]);
+      img.src = url;
+      return () => void (img.onload = null);
+    }
     const v = document.createElement('video');
     v.onloadedmetadata = () => setSize([v.videoWidth, v.videoHeight]);
     v.src = url;
@@ -336,7 +358,7 @@ function useVideoSize(url: string): [number, number] {
       v.onloadedmetadata = null;
       v.removeAttribute('src');
     };
-  }, [url]);
+  }, [url, image]);
   return size;
 }
 

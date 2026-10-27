@@ -1,9 +1,11 @@
+import type { GifRequest, GifResponse } from './gif.worker.ts';
+
 /**
  * Kareleri video dosyasına yazan uç. `add(t)` tuvalin o anki halini t saniyesindeki kare
  * olarak ekler; dönen söz kodlayıcı yeni kare almaya hazır olunca çözülür (geri basınç).
  */
 export interface VideoSink {
-  readonly kind: 'webcodecs' | 'mediarecorder';
+  readonly kind: 'webcodecs' | 'mediarecorder' | 'gif';
   readonly mimeType: string;
   readonly extension: string;
   /** Kareler gerçek zamanlı mı eklenmeli (MediaRecorder zaman damgası olarak saati kullanır)? */
@@ -124,5 +126,56 @@ export function createRecorderSink(canvas: HTMLCanvasElement, fps: number): Vide
       return new Blob(chunks, { type });
     },
     cancel: stop,
+  };
+}
+
+/** Kodlanmayı bekleyen en fazla kare: worker geride kalınca `add` bekler (bellek sınırı). */
+const GIF_IN_FLIGHT = 4;
+
+/**
+ * GIF: kareler worker'da (gif.worker.ts) paletlenip yazılır. Kare süreleri zaman
+ * damgalarından gelir; gerçek zamanlı ekleme gerekmez.
+ */
+export function createGifSink(canvas: HTMLCanvasElement, fps: number): VideoSink {
+  const worker = new Worker(new URL('./gif.worker.ts', import.meta.url), { type: 'module' });
+  const ctx = canvas.getContext('2d')!;
+  const { width, height } = canvas;
+  let inFlight = 0;
+  let waiting: (() => void) | null = null;
+  let done: ((bytes: Uint8Array) => void) | null = null;
+  let failed: ((e: unknown) => void) | null = null;
+  worker.onmessage = (e: MessageEvent<GifResponse>) => {
+    if (e.data.type === 'ack') {
+      inFlight--;
+      waiting?.();
+      waiting = null;
+    } else {
+      done?.(e.data.bytes);
+    }
+  };
+  worker.onerror = (e) => failed?.(new Error(e.message));
+  const post = (m: GifRequest, transfer: Transferable[] = []) => worker.postMessage(m, transfer);
+  post({ type: 'start', width, height });
+  return {
+    kind: 'gif',
+    mimeType: 'image/gif',
+    extension: 'gif',
+    realtime: false,
+    async add(t) {
+      const rgba = ctx.getImageData(0, 0, width, height).data;
+      inFlight++;
+      post({ type: 'frame', rgba, t }, [rgba.buffer]);
+      if (inFlight >= GIF_IN_FLIGHT) await new Promise<void>((r) => (waiting = r));
+    },
+    async finish() {
+      const bytes = await new Promise<Uint8Array>((resolve, reject) => {
+        done = resolve;
+        failed = reject;
+        post({ type: 'finish', lastDelay: 1 / fps });
+      });
+      worker.terminate();
+      return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/gif' });
+    },
+    cancel: async () => worker.terminate(),
   };
 }

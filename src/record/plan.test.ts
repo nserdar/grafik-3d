@@ -5,6 +5,7 @@ import {
   frameCount,
   frameSize,
   labelHeight,
+  outputSpec,
   turnAt,
   videoFileName,
 } from './plan.ts';
@@ -43,5 +44,14 @@ describe('video kare planı', () => {
     expect(videoFileName(new Date(2026, 9, 28, 14, 30, 5), 'mp4')).toBe(
       'grafik-3d-20261028-143005.mp4',
     );
+  });
+
+  it('GIF: uzun kenar 480, 15 fps; MP4 kaliteye göre', () => {
+    const gif = { ...DEFAULT_RECORD, format: 'gif' as const };
+    expect(outputSpec({ ...gif, aspect: '16:9' })).toEqual({ width: 480, height: 270, fps: 15 });
+    expect(outputSpec({ ...gif, aspect: '9:16' })).toEqual({ width: 270, height: 480, fps: 15 });
+    expect(outputSpec({ ...gif, aspect: '1:1' })).toEqual({ width: 480, height: 480, fps: 15 });
+    expect(outputSpec(DEFAULT_RECORD)).toEqual({ width: 1920, height: 1080, fps: 30 });
+    expect(clampSettings({ ...DEFAULT_RECORD, format: 'webp' as never }).format).toBe('mp4');
   });
 });

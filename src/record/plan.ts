@@ -8,15 +8,23 @@
  */
 export type RecordMode = 'render' | 'live';
 export type Aspect = '16:9' | '1:1' | '9:16';
-/** Kısa kenarın piksel sayısı. */
+/** Kısa kenarın piksel sayısı (MP4). */
 export type VideoQuality = 720 | 1080;
+export type VideoFormat = 'mp4' | 'gif';
+
+/** GIF küçük kalsın: uzun kenar 480 piksel, 15 kare/sn. */
+export const GIF_LONG_SIDE = 480;
+export const GIF_FPS = 15;
 
 export interface RecordSettings {
   mode: RecordMode;
+  format: VideoFormat;
   aspect: Aspect;
+  /** Yalnızca MP4'te; GIF'in boyutu sabit (GIF_LONG_SIDE). */
   quality: VideoQuality;
   /** Saniye. */
   duration: number;
+  /** MP4 kare hızı; GIF'te GIF_FPS. */
   fps: number;
   /** render kipinde kamera z ekseni etrafında tam tur atar. */
   orbit: boolean;
@@ -25,6 +33,7 @@ export interface RecordSettings {
 
 export const DEFAULT_RECORD: RecordSettings = {
   mode: 'render',
+  format: 'mp4',
   aspect: '16:9',
   quality: 1080,
   duration: 6,
@@ -50,6 +59,19 @@ export function frameSize(
     : { width: quality, height: even((quality * b) / a) };
 }
 
+/** Biçime göre çıktı boyutu ve kare hızı. */
+export function outputSpec(s: RecordSettings): { width: number; height: number; fps: number } {
+  if (s.format === 'gif') {
+    const [a, b] = s.aspect.split(':').map(Number) as [number, number];
+    const even = (n: number) => 2 * Math.round(n / 2);
+    const short = even((GIF_LONG_SIDE * Math.min(a, b)) / Math.max(a, b));
+    return a >= b
+      ? { width: GIF_LONG_SIDE, height: short, fps: GIF_FPS }
+      : { width: short, height: GIF_LONG_SIDE, fps: GIF_FPS };
+  }
+  return { ...frameSize(s.aspect, s.quality), fps: s.fps };
+}
+
 export function frameCount(settings: Pick<RecordSettings, 'duration' | 'fps'>): number {
   return Math.max(1, Math.round(settings.duration * settings.fps));
 }
@@ -71,7 +93,8 @@ export function labelHeight(width: number, height: number): number {
 export function clampSettings(s: RecordSettings): RecordSettings {
   const [lo, hi] = DURATION_LIMITS;
   const duration = Number.isFinite(s.duration) ? Math.min(hi, Math.max(lo, s.duration)) : 6;
-  return { ...s, duration };
+  const format = s.format === 'gif' ? 'gif' : 'mp4';
+  return { ...s, duration, format };
 }
 
 /** grafik-3d-20261028-143005.mp4 */

@@ -190,8 +190,8 @@ export const en: Messages = {
   },
 
   record: {
-    button: 'Record video',
-    title: 'Video recording',
+    button: 'Record video or GIF',
+    title: 'Video and GIF recording',
     mode: 'Mode',
     render: 'Frame by frame',
     renderHint:
@@ -199,6 +199,7 @@ export const en: Messages = {
     live: 'Live',
     liveHint:
       'After a 3-second countdown, whatever is on screen is recorded; you can rotate the scene.',
+    format: 'Format',
     aspect: 'Aspect',
     quality: 'Quality',
     duration: 'Duration (s)',

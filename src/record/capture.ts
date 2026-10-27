@@ -29,7 +29,8 @@ export class FrameCapture {
     this.canvas = document.createElement('canvas');
     this.canvas.width = width;
     this.canvas.height = height;
-    this.ctx = this.canvas.getContext('2d', { alpha: false })!;
+    // Pikseller her karede yazılıp (GIF'te) okunur: CPU tuvali daha hızlı.
+    this.ctx = this.canvas.getContext('2d', { alpha: false, willReadFrequently: true })!;
     this.pixels = new Uint8Array(width * height * 4);
     this.image = this.ctx.createImageData(width, height);
   }
@@ -51,7 +52,8 @@ export class FrameCapture {
 
   private drawWatermark() {
     const { ctx, width: w, height: h } = this;
-    const size = Math.round(Math.min(w, h) * 0.028);
+    // Küçük GIF'te de okunsun: en az 11 piksel.
+    const size = Math.max(11, Math.round(Math.min(w, h) * 0.028));
     const pad = Math.round(size * 0.9);
     ctx.save();
     ctx.font = `600 ${size}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`;

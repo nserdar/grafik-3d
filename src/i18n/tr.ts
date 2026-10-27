@@ -196,14 +196,15 @@ export const tr = {
   },
 
   record: {
-    button: 'Video kaydet',
-    title: 'Video kaydı',
+    button: 'Video ya da GIF kaydet',
+    title: 'Video ve GIF kaydı',
     mode: 'Kip',
     render: 'Kare kare',
     renderHint:
       'Akıcı ve tam çözünürlüklü: oynatılan kaydırıcılar ve kamera turu kareler hâlinde çizilir.',
     live: 'Canlı',
     liveHint: '3 saniyelik geri sayımdan sonra ekranda olan kaydedilir; sahneyi döndürebilirsiniz.',
+    format: 'Biçim',
     aspect: 'Oran',
     quality: 'Kalite',
     duration: 'Süre (sn)',

@@ -3,11 +3,11 @@ import { setManualClock, tick } from '../state/clock.ts';
 import { useObjects } from '../state/objects.ts';
 import { getMeshClient } from '../worker/client.ts';
 import { FrameCapture } from './capture.ts';
-import { createMp4Sink, createRecorderSink, type VideoSink } from './encode.ts';
+import { createGifSink, createMp4Sink, createRecorderSink, type VideoSink } from './encode.ts';
 import {
   COUNTDOWN_SECONDS,
   frameCount,
-  frameSize,
+  outputSpec,
   turnAt,
   videoFileName,
   type RecordSettings,
@@ -65,14 +65,17 @@ export async function record(
   control: RecordControl,
   onProgress: (p: RecordProgress) => void,
 ): Promise<RecordResult> {
-  const { width, height } = frameSize(settings.aspect, settings.quality);
+  const { width, height, fps } = outputSpec(settings);
+  // Bundan sonra settings.fps biçimin gerçek kare hızıdır (GIF'te 15).
+  settings = { ...settings, fps };
   const capture = new FrameCapture(view, width, height, settings.watermark);
   let sink: VideoSink | null = null;
   try {
     if (settings.mode === 'live') await countdown(control, onProgress);
     sink =
-      (await createMp4Sink(capture.canvas, settings.fps)) ??
-      createRecorderSink(capture.canvas, settings.fps);
+      settings.format === 'gif'
+        ? createGifSink(capture.canvas, fps)
+        : ((await createMp4Sink(capture.canvas, fps)) ?? createRecorderSink(capture.canvas, fps));
     if (!sink) throw new RecordUnsupported();
     if (settings.mode === 'render')
       await renderFrames(view, settings, capture, sink, control, onProgress);
@@ -150,6 +153,8 @@ function liveFrames(
   return new Promise((resolve, reject) => {
     let busy = false;
     let failed = false;
+    // Ekran 120 Hz olabilir: kareler en fazla seçilen kare hızında alınır.
+    let last = -Infinity;
     const loop = (now: number) => {
       if (failed) return;
       const t = (now - start) / 1000;
@@ -160,8 +165,9 @@ function liveFrames(
         return;
       }
       // Kodlayıcı yetişemezse kare atlanır (zaman damgaları gerçek kalır).
-      if (!busy) {
+      if (!busy && t - last >= 0.9 / settings.fps) {
         busy = true;
+        last = t;
         // Kullanıcı yakınlaştırmış olabilir: uzaklık her karede ekrandan.
         capture.capture(0, view.captureDistance(aspect, false));
         sink.add(t).then(
