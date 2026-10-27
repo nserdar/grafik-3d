@@ -3,7 +3,8 @@ import type { Axis, Entry, Vec3 } from '../core/classify.ts';
 import { bind, toSource, type CompiledSource, type Params } from '../core/compile.ts';
 import { bindDual, toDualSource, type DualSource } from '../core/dual.ts';
 import { sampleCurve, type Point3 } from './curve.ts';
-import { vectorField, type FieldOptions } from './field.ts';
+import { vectorField, type FieldFn, type FieldOptions } from './field.ts';
+import { streamlineMesh } from './streamlines.ts';
 import { arrowMesh, pointMesh, segmentMesh } from './markers.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
 import { implicitSurface } from './implicit.ts';
@@ -102,6 +103,8 @@ export const DEFAULT_FIELD_OPTIONS: FieldOptions = {
   density: 8,
   colorByMagnitude: true,
   slice: null,
+  arrows: true,
+  stream: null,
 };
 /** Tüp yarıçapı, görüntü kutusunun en uzun kenarına oranla. */
 const TUBE_RADIUS = 0.006;
@@ -252,16 +255,22 @@ export function runJob(job: MeshJob): MeshData {
     }
     case 'field': {
       const [fx, fy, fz] = job.comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;
-      return vectorField(
-        (x, y, z, out) => {
-          out[0] = fx(x, y, z);
-          out[1] = fy(x, y, z);
-          out[2] = fz(x, y, z);
-        },
-        job.bounds,
-        job.scale,
-        job.options,
-      );
+      const f: FieldFn = (x, y, z, out) => {
+        out[0] = fx(x, y, z);
+        out[1] = fy(x, y, z);
+        out[2] = fz(x, y, z);
+      };
+      const mesh: MeshData = vectorField(f, job.bounds, job.scale, job.options);
+      const stream = job.options.stream;
+      if (stream && stream.seeds.length > 0) {
+        const lines = streamlineMesh(f, job.bounds, job.scale, {
+          seeds: stream.seeds,
+          colorBySpeed: job.options.colorByMagnitude,
+        });
+        const { speedRange, ...extra } = lines;
+        mesh.extra = speedRange ? { ...extra, range: speedRange } : extra;
+      }
+      return mesh;
     }
     case 'curve': {
       const [fx, fy, fz] = job.comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;

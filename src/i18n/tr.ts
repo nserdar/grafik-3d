@@ -76,6 +76,15 @@ export const tr = {
     slicePlane: (axis: string) => `${axis} =`,
     sliceAt: (axis: string) => `Dilim konumu (${axis})`,
     magnitude: 'Büyüklük ölçeği',
+    arrows: 'Oklar',
+    streamlines: 'Akım çizgileri',
+    seeding: 'Tohumlama',
+    seedings: { plane: 'Düzlemde ızgara', rake: 'Tırmık', click: 'Tıklayarak' },
+    seedPlane: 'Tohum düzlemi',
+    seedCount: 'Tohum sayısı',
+    rakeHint: 'Mavi uçları sahnede sürükleyin.',
+    clickHint: (n: number) => `Düzleme tıklayarak tohum ekleyin (${n} tohum).`,
+    clearSeeds: 'Temizle',
   },
 
   language: {

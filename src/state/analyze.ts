@@ -1,5 +1,5 @@
 import { convertLatexToAsciiMath } from 'mathlive';
-import { UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
+import { DEFAULT_BOUNDS, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
 import { classify, type Entry } from '../core/classify.ts';
 import { compile, type Params } from '../core/compile.ts';
 import { expandFunctions, isSurfaceFunction } from '../core/functions.ts';
@@ -13,7 +13,7 @@ import {
   type Point,
 } from '../core/params.ts';
 import { preprocess } from '../core/text.ts';
-import type { FieldOptions, FieldSettings } from '../geometry/field.ts';
+import { seedPoints, type FieldOptions, type FieldSettings } from '../geometry/field.ts';
 import { draftJob, jobFromEntry, markerJob, type MeshJob } from '../geometry/jobs.ts';
 import type { PlotObject } from './objects.ts';
 
@@ -137,7 +137,7 @@ export function jobFor(
     const t = rangeOf(obj.tRange, values);
     job = t ? jobFromEntry(entry, bounds, params, { t, scale }) : null;
   } else if (entry.kind === 'field') {
-    const field = fieldOptions(obj.field, values);
+    const field = fieldOptions(obj.field, values, bounds);
     job = field ? jobFromEntry(entry, bounds, params, { scale, field }) : null;
   } else if (entry.kind === 'surface') {
     const u = rangeOf(obj.uRange, values);
@@ -149,14 +149,29 @@ export function jobFor(
   return job && quality === 'draft' ? draftJob(job) : job;
 }
 
-/** Satır ayarlarından iş seçenekleri; dilim konumu hesaplanamıyorsa null. */
-export function fieldOptions(settings: FieldSettings, params: Params): FieldOptions | null {
-  const { scale, density, colorByMagnitude, slice } = settings;
-  if (slice === 'none') return { scale, density, colorByMagnitude, slice: null };
-  const at = evaluateConstant(settings.sliceAt, params);
-  return Number.isFinite(at)
-    ? { scale, density, colorByMagnitude, slice: { axis: slice, at } }
-    : null;
+/**
+ * Satır ayarlarından iş seçenekleri: dilim konumu ve akım çizgisi tohumları burada
+ * hesaplanır. Dilim ya da tohum düzlemi konumu sayı değilse null.
+ */
+export function fieldOptions(
+  settings: FieldSettings,
+  params: Params,
+  bounds: Bounds = DEFAULT_BOUNDS,
+): FieldOptions | null {
+  const { scale, density, colorByMagnitude, slice, arrows } = settings;
+  let sliceOption: FieldOptions['slice'] = null;
+  if (slice !== 'none') {
+    const at = evaluateConstant(settings.sliceAt, params);
+    if (!Number.isFinite(at)) return null;
+    sliceOption = { axis: slice, at };
+  }
+  let stream: FieldOptions['stream'] = null;
+  if (settings.stream.enabled) {
+    const at = evaluateConstant(settings.stream.at, params);
+    if (!Number.isFinite(at)) return null;
+    stream = { seeds: seedPoints(settings.stream, at, bounds) };
+  }
+  return { scale, density, colorByMagnitude, slice: sliceOption, arrows, stream };
 }
 
 /**

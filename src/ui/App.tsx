@@ -9,6 +9,7 @@ import { useSettings } from '../state/settings.ts';
 import { startClock } from '../state/clock.ts';
 import { onHistoryKey, startHistory } from '../state/history.ts';
 import { ProbeSync } from '../state/ProbeSync.ts';
+import { StreamSync } from '../state/StreamSync.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
 import { ObjectPanel } from './ObjectPanel.tsx';
@@ -66,6 +67,7 @@ export function App() {
     const urlSync = startUrlSync(view, applyPendingCamera);
     const stopClock = startClock();
     const probes = new ProbeSync(view);
+    const streams = new StreamSync(view);
 
     const unsubscribeObjects = store.subscribe((s, prev) => {
       if (
@@ -88,6 +90,7 @@ export function App() {
       urlSync.stop();
       stopClock();
       probes.dispose();
+      streams.dispose();
       sync.dispose();
     };
   }, [view]);

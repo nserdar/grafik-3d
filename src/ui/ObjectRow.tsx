@@ -21,7 +21,9 @@ import {
   viridisCss,
   type FieldScale,
   type FieldSettings,
+  type Seeding,
   type SliceAxis,
+  type StreamSettings,
 } from '../geometry/field.ts';
 import { symbolicLatex, usesVectorCalculus } from '../core/symbolic.ts';
 import type { Point } from '../core/params.ts';
@@ -445,7 +447,107 @@ function FieldControls({
           </span>
         )}
       </div>
+      <div className="field-row">
+        <label className="field-check">
+          <input
+            type="checkbox"
+            checked={value.arrows}
+            onChange={(e) => onChange({ arrows: e.target.checked })}
+          />
+          {t.field.arrows}
+        </label>
+        <label className="field-check">
+          <input
+            type="checkbox"
+            checked={value.stream.enabled}
+            onChange={(e) => onChange({ stream: { ...value.stream, enabled: e.target.checked } })}
+          />
+          {t.field.streamlines}
+        </label>
+      </div>
+      {value.stream.enabled && (
+        <StreamControls
+          value={value.stream}
+          onChange={(patch) => onChange({ stream: { ...value.stream, ...patch } })}
+        />
+      )}
     </div>
+  );
+}
+
+const SEED_COUNTS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16];
+
+/** Akım çizgisi tohumlama: kip, düzlem, sayı; tıklama kipinde tohum sayısı ve temizle. */
+function StreamControls({
+  value,
+  onChange,
+}: {
+  value: StreamSettings;
+  onChange: (patch: Partial<StreamSettings>) => void;
+}) {
+  const t = useT();
+  const counts = SEED_COUNTS.includes(value.count) ? SEED_COUNTS : [...SEED_COUNTS, value.count];
+  return (
+    <>
+      <div className="field-row stream-row">
+        <select
+          aria-label={t.field.seeding}
+          title={t.field.seeding}
+          value={value.seeding}
+          onChange={(e) => onChange({ seeding: e.target.value as Seeding })}
+        >
+          {(['plane', 'rake', 'click'] as const).map((m) => (
+            <option key={m} value={m}>
+              {t.field.seedings[m]}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={t.field.seedPlane}
+          title={t.field.seedPlane}
+          value={value.axis}
+          onChange={(e) => onChange({ axis: e.target.value as 'x' | 'y' | 'z' })}
+        >
+          {(['x', 'y', 'z'] as const).map((a) => (
+            <option key={a} value={a}>
+              {t.field.slicePlane(a)}
+            </option>
+          ))}
+        </select>
+        <MathField
+          className="range-field"
+          value={value.at}
+          label={t.field.seedPlane}
+          onChange={(at) => onChange({ at })}
+        />
+        {value.seeding !== 'click' && (
+          <select
+            aria-label={t.field.seedCount}
+            title={t.field.seedCount}
+            value={value.count}
+            onChange={(e) => onChange({ count: Number(e.target.value) })}
+          >
+            {counts.map((n) => (
+              <option key={n} value={n}>
+                {value.seeding === 'plane' ? `${n}×${n}` : n}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      {value.seeding !== 'plane' && (
+        <div className="field-row stream-row">
+          <span className="stream-hint">
+            {value.seeding === 'rake' ? t.field.rakeHint : t.field.clickHint(value.points.length)}
+          </span>
+          {value.seeding === 'click' && value.points.length > 0 && (
+            <button type="button" className="text-button" onClick={() => onChange({ points: [] })}>
+              {t.field.clearSeeds}
+            </button>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 

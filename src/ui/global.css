@@ -597,6 +597,24 @@ math-field::part(menu-toggle) {
   font-size: 12px;
 }
 
+.stream-row {
+  margin-left: 20px;
+}
+
+.stream-hint {
+  color: var(--muted);
+}
+
+.text-button {
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+
 .field-check {
   display: inline-flex;
   align-items: center;

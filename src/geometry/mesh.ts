@@ -11,6 +11,12 @@ export interface MeshData {
   params?: Float32Array;
   /** Varsa ağ tek bir örnektir; sahne bu matrislerle çoğaltarak çizer (vektör alanı). */
   instances?: InstanceData;
+  /** Düğüm başına doğrusal RGB; varsa nesne rengi yerine kullanılır. */
+  colors?: Float32Array;
+  /** Aynı nesneyle birlikte çizilen ikinci ağ (vektör alanında akım çizgileri). */
+  extra?: MeshData;
+  /** Renk ölçeğinin değer aralığı (akım çizgilerinde |F|). */
+  range?: [number, number];
 }
 
 /**

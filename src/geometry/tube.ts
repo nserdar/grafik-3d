@@ -21,13 +21,22 @@ const normalize = (a: Vec): Vec => scale(a, 1 / Math.hypot(...a));
  * sıfır olduğu yerlerde (düz kısımlar, büküm noktaları) bozulmaz ve tüpü burmaz.
  * Uçlar düz kapakla kapatılır.
  */
-export function tubeMesh(pieces: Point3[][], radius: number, sides = 10): MeshData {
+export function tubeMesh(
+  pieces: Point3[][],
+  radius: number,
+  sides = 10,
+  values?: number[][],
+): MeshData & { scalars?: Float32Array } {
   const pos: number[] = [];
   const nrm: number[] = [];
   const idx: number[] = [];
+  // İsteğe bağlı: nokta başına değer (ör. hız) düğümlere aktarılır; renk için.
+  const sca: number[] = [];
 
-  for (const raw of pieces) {
-    const pts = dedupe(raw, radius * 1e-3);
+  for (const [pieceIndex, raw] of pieces.entries()) {
+    const kept = dedupe(raw, radius * 1e-3);
+    const pts = kept.map((i) => raw[i]!) as Vec[];
+    const val = values ? kept.map((i) => values[pieceIndex]![i]!) : null;
     if (pts.length < 2) continue;
     const tangents = pts.map((_, i) =>
       normalize(sub(pts[Math.min(i + 1, pts.length - 1)]!, pts[Math.max(i - 1, 0)]!)),
@@ -54,6 +63,7 @@ export function tubeMesh(pieces: Point3[][], radius: number, sides = 10): MeshDa
         const p = pts[i]!;
         pos.push(p[0] + radius * n[0], p[1] + radius * n[1], p[2] + radius * n[2]);
         nrm.push(...n);
+        if (val) sca.push(val[i]!);
       }
     }
     for (let i = 0; i < pts.length - 1; i++) {
@@ -68,6 +78,7 @@ export function tubeMesh(pieces: Point3[][], radius: number, sides = 10): MeshDa
     }
 
     cap(pos, nrm, idx, pts[0]!, scale(tangents[0]!, -1), ringStart, sides, true);
+    if (val) for (let k = 0; k <= sides; k++) sca.push(val[0]!);
     cap(
       pos,
       nrm,
@@ -78,16 +89,18 @@ export function tubeMesh(pieces: Point3[][], radius: number, sides = 10): MeshDa
       sides,
       false,
     );
+    if (val) for (let k = 0; k <= sides; k++) sca.push(val[val.length - 1]!);
   }
 
-  return {
+  const mesh: MeshData & { scalars?: Float32Array } = {
     positions: Float32Array.from(pos),
     normals: Float32Array.from(nrm),
     indices: Uint32Array.from(idx),
   };
+  if (values) mesh.scalars = Float32Array.from(sca);
+  return mesh;
 }
 
-/** Çift yansıma: r vektörünü (x0, t0) çerçevesinden (x1, t1) çerçevesine taşır. */
 /** Uç kapağı: merkez noktası + halka, normal `outward` yönünde. */
 function cap(
   pos: number[],
@@ -115,12 +128,15 @@ function cap(
   }
 }
 
-/** Ardışık, birbirine çok yakın noktaları atar (sıfır uzunluklu parçalar teğeti bozar). */
-function dedupe(pts: Point3[], eps: number): Vec[] {
-  const out: Vec[] = [];
-  for (const p of pts) {
-    const last = out[out.length - 1];
-    if (!last || Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]) > eps) out.push(p);
+/**
+ * Ardışık, birbirine çok yakın noktaları atar (sıfır uzunluklu parçalar teğeti bozar).
+ * Kalan noktaların sırasını (indislerini) döndürür.
+ */
+function dedupe(pts: Point3[], eps: number): number[] {
+  const out: number[] = [];
+  for (const [i, p] of pts.entries()) {
+    const last = out.length ? pts[out[out.length - 1]!]! : null;
+    if (!last || Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]) > eps) out.push(i);
   }
   return out;
 }

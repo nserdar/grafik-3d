@@ -22,6 +22,10 @@ export interface FieldOptions {
   colorByMagnitude: boolean;
   /** Yalnızca bu düzlemde örnekle (ör. z = 0). */
   slice: { axis: Axis; at: number } | null;
+  /** Okları çiz (akım çizgileri tek başına da gösterilebilir). */
+  arrows: boolean;
+  /** Akım çizgilerinin tohumları (veri koordinatı); kapalıysa null. */
+  stream: { seeds: readonly [number, number, number][] } | null;
 }
 
 /** Satırda saklanan ayarlar (paylaşım bağlantısına da yazılır). */
@@ -35,7 +39,43 @@ export interface FieldSettings {
   /** Dilim düzlemi: yalnızca ekseni = sliceAt düzleminde oklar. */
   slice: SliceAxis;
   sliceAt: string;
+  arrows: boolean;
+  stream: StreamSettings;
 }
+
+/** Akım çizgisi tohumlama: düzlemde ızgara, tırmık (doğru parçası) ya da tıklanan noktalar. */
+export type Seeding = 'plane' | 'rake' | 'click';
+
+export interface StreamSettings {
+  enabled: boolean;
+  seeding: Seeding;
+  /** Tohum düzlemi: ekseni = at (tırmık ve tıklama da bu düzlemde). */
+  axis: Axis;
+  at: string;
+  /** Düzlemde kenar başına, tırmıkta toplam tohum sayısı. */
+  count: number;
+  /** Tırmığın uçları, düzlemin iki ekseninde (z = c için (x, y)). */
+  rake: [[number, number], [number, number]];
+  /** Tıklanan tohumlar, düzlem koordinatında. */
+  points: [number, number][];
+}
+
+export const DEFAULT_STREAM: StreamSettings = {
+  enabled: false,
+  seeding: 'plane',
+  axis: 'z',
+  at: '0',
+  count: 5,
+  rake: [
+    [-3, -3],
+    [3, 3],
+  ],
+  points: [],
+};
+
+export const MIN_SEEDS = 1;
+export const MAX_SEEDS = 24;
+export const MAX_CLICK_SEEDS = 50;
 
 export const DEFAULT_FIELD: FieldSettings = {
   scale: 'linear',
@@ -43,7 +83,68 @@ export const DEFAULT_FIELD: FieldSettings = {
   colorByMagnitude: true,
   slice: 'none',
   sliceAt: '0',
+  arrows: true,
+  stream: DEFAULT_STREAM,
 };
+
+/** Tohum düzleminin iki ekseni (veri ekseni sırası): z = c → (x, y), x = c → (y, z), y = c → (x, z). */
+export function planeAxes(axis: Axis): [0 | 1 | 2, 0 | 1 | 2] {
+  return axis === 'x' ? [1, 2] : axis === 'y' ? [0, 2] : [0, 1];
+}
+
+const AXIS_INDEX = { x: 0, y: 1, z: 2 } as const;
+
+/** Düzlem koordinatından (u, v) uzay noktası. */
+export function planePoint(
+  axis: Axis,
+  at: number,
+  uv: readonly [number, number],
+): [number, number, number] {
+  const p: [number, number, number] = [0, 0, 0];
+  const [a, b] = planeAxes(axis);
+  p[AXIS_INDEX[axis]] = at;
+  p[a] = uv[0];
+  p[b] = uv[1];
+  return p;
+}
+
+/** Ayarlara göre tohum noktaları (veri koordinatı); `at` düzlemin konumu. */
+export function seedPoints(
+  s: StreamSettings,
+  at: number,
+  bounds: Bounds,
+): [number, number, number][] {
+  const n = Math.round(Math.min(MAX_SEEDS, Math.max(MIN_SEEDS, s.count)));
+  const [a, b] = planeAxes(s.axis);
+  const names = ['x', 'y', 'z'] as const;
+  switch (s.seeding) {
+    case 'plane': {
+      const [u0, u1] = bounds[names[a]];
+      const [v0, v1] = bounds[names[b]];
+      const out: [number, number, number][] = [];
+      for (let j = 0; j < n; j++) {
+        for (let i = 0; i < n; i++) {
+          out.push(
+            planePoint(s.axis, at, [
+              u0 + ((i + 0.5) * (u1 - u0)) / n,
+              v0 + ((j + 0.5) * (v1 - v0)) / n,
+            ]),
+          );
+        }
+      }
+      return out;
+    }
+    case 'rake': {
+      const [[pu, pv], [qu, qv]] = s.rake;
+      return Array.from({ length: n }, (_, i) => {
+        const t = n === 1 ? 0.5 : i / (n - 1);
+        return planePoint(s.axis, at, [pu + t * (qu - pu), pv + t * (qv - pv)]);
+      });
+    }
+    case 'click':
+      return s.points.slice(0, MAX_CLICK_SEEDS).map((uv) => planePoint(s.axis, at, uv));
+  }
+}
 
 export interface InstanceData {
   /** 16 × count, sütun düzeninde 4×4 matrisler (three.js Matrix4 düzeni). */
@@ -102,7 +203,7 @@ export function vectorField(
   if (slice && !(slice.at >= bounds[slice.axis][0] && slice.at <= bounds[slice.axis][1])) {
     return { ...unitArrow(), instances: emptyInstances(scale) };
   }
-  const points = samplePoints(bounds, options);
+  const points = options.arrows ? samplePoints(bounds, options) : new Float64Array();
   const count = points.length / 3;
 
   // Değerler ve büyüklükler

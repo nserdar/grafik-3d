@@ -2,6 +2,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   DoubleSide,
+  Group,
   InstancedBufferAttribute,
   InstancedMesh,
   Mesh,
@@ -37,18 +38,35 @@ export function boxClippingPlanes(b: Bounds): Plane[] {
   ];
 }
 
-export function createSurface(data: MeshData, style: SurfaceStyle, clip: Plane[]): Mesh {
+/**
+ * Satırın sahne nesnesi. İkinci ağ (vektör alanında akım çizgileri) varsa ikisi bir grupta;
+ * stil güncellemesi (applyStyle) gruptaki tüm ağlara uygulanır.
+ */
+export function createSurface(data: MeshData, style: SurfaceStyle, clip: Plane[]): Object3D {
+  const main = createMesh(data, style, clip);
+  if (!data.extra) return main;
+  const group = new Group();
+  group.add(main, createMesh(data.extra, { ...style, shading: undefined }, clip));
+  group.visible = style.visible;
+  main.visible = true;
+  return group;
+}
+
+function createMesh(data: MeshData, style: SurfaceStyle, clip: Plane[]): Mesh {
   if (data.instances) return createInstanced(data, data.instances, style, clip);
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
   geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
   geometry.setIndex(new BufferAttribute(data.indices, 1));
   if (data.params) geometry.setAttribute('aParam', new BufferAttribute(data.params, 2));
+  if (data.colors) geometry.setAttribute('color', new BufferAttribute(data.colors, 3));
   geometry.computeBoundingSphere();
 
   const transparent = style.opacity < 1;
   const material = new MeshStandardMaterial({
-    color: style.color,
+    // Düğüm renkleri (akım çizgileri hıza göre): nesne rengi beyaz kalır, çarpan olmaz.
+    vertexColors: data.colors !== undefined,
+    color: data.colors ? '#ffffff' : style.color,
     side: DoubleSide,
     roughness: 0.6,
     metalness: 0,
@@ -66,6 +84,7 @@ export function createSurface(data: MeshData, style: SurfaceStyle, clip: Plane[]
   material.userData.extent = extentOf(data.positions);
   if (style.shading) installShading(material, style.shading);
   const mesh = new Mesh(geometry, material);
+  mesh.userData.ownColors = data.colors !== undefined;
   mesh.visible = style.visible;
   return mesh;
 }
@@ -103,8 +122,14 @@ function createInstanced(
   return mesh;
 }
 
-/** Ağı yeniden kurmadan rengi, saydamlığı ve görünürlüğü günceller. */
-export function applyStyle(mesh: Mesh, style: SurfaceStyle) {
+/** Ağı yeniden kurmadan rengi, saydamlığı ve görünürlüğü günceller (gruptaysa hepsine). */
+export function applyStyle(obj: Object3D, style: SurfaceStyle) {
+  if (!(obj instanceof Mesh)) {
+    for (const child of obj.children) applyStyle(child, { ...style, visible: true });
+    obj.visible = style.visible;
+    return;
+  }
+  const mesh = obj;
   const m = mesh.material as MeshStandardMaterial;
   const transparent = style.opacity < 1;
   if (!mesh.userData.ownColors) m.color.set(style.color);

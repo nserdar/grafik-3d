@@ -200,3 +200,35 @@ describe('prob ayarları', () => {
     });
   });
 });
+
+describe('akım çizgisi ayarları', () => {
+  it('gidiş-dönüş; bozuk değerler varsayılana döner', () => {
+    const stream = {
+      ...DEFAULT_FIELD.stream,
+      enabled: true,
+      seeding: 'click' as const,
+      axis: 'y' as const,
+      at: 'a',
+      points: [[1, 2]] as [number, number][],
+    };
+    const field = { ...DEFAULT_FIELD, arrows: false, stream };
+    const s = { ...scene, objects: [obj('F=(y,x,0)', { field })] };
+    expect(decodeScene(encodeScene(s))!.objects[0]!.field).toEqual(field);
+    const raw = compressToEncodedURIComponent(
+      JSON.stringify({
+        v: 1,
+        o: [
+          {
+            l: 'F',
+            c: '#000000',
+            f: { stream: { enabled: true, seeding: 'x', count: 999, points: [[1], 'a'] } },
+          },
+        ],
+      }),
+    );
+    expect(decodeScene(raw)!.objects[0]!.field.stream).toEqual({
+      ...DEFAULT_FIELD.stream,
+      enabled: true,
+    });
+  });
+});

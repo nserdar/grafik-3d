@@ -3,7 +3,6 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
-  Mesh,
   type Object3D,
   type Intersection,
   PerspectiveCamera,
@@ -192,7 +191,7 @@ export class SceneView {
   /** Var olan nesnenin görünümünü günceller; nesne yoksa bir şey yapmaz. */
   setStyle(id: string, style: SurfaceStyle) {
     const obj = this.objects.get(id);
-    if (!(obj instanceof Mesh)) return;
+    if (!obj) return;
     applyStyle(obj, style);
     this.requestRender();
   }

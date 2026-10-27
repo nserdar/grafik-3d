@@ -10,11 +10,17 @@ import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import {
   DEFAULT_FIELD,
+  DEFAULT_STREAM,
+  MAX_CLICK_SEEDS,
   MAX_DENSITY,
+  MAX_SEEDS,
   MIN_DENSITY,
+  MIN_SEEDS,
   type FieldScale,
   type FieldSettings,
+  type Seeding,
   type SliceAxis,
+  type StreamSettings,
 } from '../geometry/field.ts';
 
 /**
@@ -178,7 +184,8 @@ export function hashForScene(scene: SharedScene): string {
 function diff<K extends string, T extends object>(key: K, value: T, defaults: T) {
   const out: Partial<T> = {};
   for (const k of Object.keys(defaults) as (keyof T)[]) {
-    if (value[k] !== defaults[k]) out[k] = value[k];
+    // İç içe ayarlar (akım çizgileri) değerce karşılaştırılır.
+    if (JSON.stringify(value[k]) !== JSON.stringify(defaults[k])) out[k] = value[k];
   }
   return (Object.keys(out).length > 0 ? { [key]: out } : {}) as Partial<Record<K, Partial<T>>>;
 }
@@ -255,6 +262,43 @@ function fieldSettings(v: unknown): FieldSettings {
       typeof f.colorByMagnitude === 'boolean' ? f.colorByMagnitude : DEFAULT_FIELD.colorByMagnitude,
     slice: pick(f.slice, SLICE_AXES, DEFAULT_FIELD.slice),
     sliceAt: text(f.sliceAt, LIMITS.range) ?? DEFAULT_FIELD.sliceAt,
+    arrows: typeof f.arrows === 'boolean' ? f.arrows : DEFAULT_FIELD.arrows,
+    stream: streamSettings(f.stream),
+  };
+}
+
+const SEEDINGS: readonly Seeding[] = ['plane', 'rake', 'click'];
+const AXES3 = ['x', 'y', 'z'] as const;
+
+/** (u, v) çifti: iki sonlu sayı. */
+function pair(v: unknown): [number, number] | null {
+  return Array.isArray(v) && v.length === 2 && v.every(isFiniteNumber)
+    ? [v[0] as number, v[1] as number]
+    : null;
+}
+
+function streamSettings(v: unknown): StreamSettings {
+  const d = DEFAULT_STREAM;
+  if (!isRecord(v)) return d;
+  const rake = Array.isArray(v.rake) && v.rake.length === 2 ? v.rake.map(pair) : null;
+  return {
+    enabled: v.enabled === true,
+    seeding: SEEDINGS.includes(v.seeding as Seeding) ? (v.seeding as Seeding) : d.seeding,
+    axis: AXES3.includes(v.axis as 'x') ? (v.axis as 'x' | 'y' | 'z') : d.axis,
+    at: text(v.at, LIMITS.range) ?? d.at,
+    count:
+      Number.isInteger(v.count) &&
+      (v.count as number) >= MIN_SEEDS &&
+      (v.count as number) <= MAX_SEEDS
+        ? (v.count as number)
+        : d.count,
+    rake: rake && rake[0] && rake[1] ? [rake[0], rake[1]] : d.rake,
+    points: Array.isArray(v.points)
+      ? v.points
+          .slice(0, MAX_CLICK_SEEDS)
+          .map(pair)
+          .filter((p): p is [number, number] => p !== null)
+      : [],
   };
 }
 

@@ -1,6 +1,7 @@
 import { BufferGeometry, Plane, Vector3, type Group, type Mesh, type Object3D } from 'three';
 import { scaleBounds } from '../core/bounds.ts';
 import { normalizeAngle, type Vec3 } from '../core/probe.ts';
+import { pickHandle } from '../scene/pick.ts';
 import { buildCurveProbe, buildProbe, type ProbeHandle } from '../scene/probeMeshes.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { entryOf, rangeOf, resolveObjects } from './analyze.ts';
@@ -11,9 +12,6 @@ import { useSettings } from './settings.ts';
 /** Bu kadar pikselden az kayan basış tıklamadır: prob tıklanan noktaya taşınır. */
 const CLICK_SLOP = 5;
 const CLICK_MS = 500;
-/** Tutamak yakalama yarıçapı (ekran pikseli). */
-const PICK_PX_MOUSE = 14;
-const PICK_PX_TOUCH = 24;
 /** Eğride imlece en yakın noktayı ararken örnek sayısı. */
 const CURVE_SAMPLES = 800;
 
@@ -125,35 +123,20 @@ export class ProbeSync {
     return at;
   }
 
-  /**
-   * Ekranda (x, y)'ye en yakın tutamak. Seçim ekran uzayında yapılır: tutamaklar uzaktan
-   * birkaç piksel kalsa da parmakla yakalanabilsin. Önde olan (kameraya yakın) tercih edilir.
-   */
+  /** Ekranda (x, y)'ye en yakın prob tutamağı (nokta ya da yön ucu). */
   private handleAt(
     x: number,
     y: number,
     pointerType: string,
   ): { id: string; handle: ProbeHandle } | null {
-    const radius = pointerType === 'mouse' ? PICK_PX_MOUSE : PICK_PX_TOUCH;
-    const rect = this.view.renderer.domElement.getBoundingClientRect();
-    let best: { id: string; handle: ProbeHandle; d: number } | null = null;
-    for (const [id, group] of this.overlays) {
+    const handles: Object3D[] = [];
+    for (const group of this.overlays.values()) {
       group.traverse((o) => {
-        const handle = o.userData.probeHandle as ProbeHandle | undefined;
-        if (!handle) return;
-        const geometry = (o as Mesh).geometry;
-        geometry.computeBoundingSphere();
-        const p = geometry.boundingSphere!.center.clone().project(this.view.camera);
-        if (p.z > 1) return; // kameranın arkasında
-        const sx = rect.left + ((p.x + 1) / 2) * rect.width;
-        const sy = rect.top + ((1 - p.y) / 2) * rect.height;
-        const d = Math.hypot(sx - x, sy - y);
-        if (d <= radius && (!best || d < best.d)) best = { id, handle, d };
+        if (o.userData.probeHandle) handles.push(o);
       });
     }
-    // `best` geri çağrıda atanır; TypeScript bunu izleyemez.
-    const found = best as { id: string; handle: ProbeHandle } | null;
-    return found ? { id: found.id, handle: found.handle } : null;
+    const hit = pickHandle(this.view, handles, x, y, pointerType);
+    return hit ? { id: hit.parent!.name, handle: hit.userData.probeHandle as ProbeHandle } : null;
   }
 
   private onPointerDown = (e: PointerEvent) => {
