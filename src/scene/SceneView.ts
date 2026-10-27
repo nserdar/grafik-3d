@@ -207,6 +207,21 @@ export class SceneView {
     this.requestRender();
   }
 
+  /** Ekranda görünen satır nesneleri (dışa aktarım için), anahtar satır kimliği. */
+  visibleObjects(): [string, Object3D][] {
+    return [...this.objects].filter(([, o]) => o.visible);
+  }
+
+  /** Görüntü kutusu dünya koordinatında (nesneler bu kutuda kesilir). */
+  worldBounds(): Bounds {
+    return scaleBounds(this.bounds, this.scale);
+  }
+
+  /** Görünen alanın boyutu (CSS piksel; telefonda panelin üstü). */
+  visibleSize(): { width: number; height: number } {
+    return { width: this.container.clientWidth, height: this.visibleHeight };
+  }
+
   /** Satırın sahnedeki nesnesi (ışın izleme için). */
   getObject(id: string): Object3D | undefined {
     return this.objects.get(id);
@@ -280,9 +295,16 @@ export class SceneView {
    * Sahneyi video karesi olarak `target`'a çizer: kamera ekrandaki bakıştan z ekseni etrafında
    * `turn` radyan döner, hedefe `distance` uzaklıkta durur. Ana kamera kullanılır (kafa lambası
    * ona bağlı) ve aynı çağrıda eski haline döner; ekrana yansımaz. `labelHeight`: eksen
-   * etiketlerinin hesaplanacağı sanal görüntü yüksekliği (CSS pikseli gibi).
+   * etiketlerinin hesaplanacağı sanal görüntü yüksekliği (CSS pikseli gibi). `transparent`
+   * ise arka plan saydam (PNG için).
    */
-  renderCapture(target: WebGLRenderTarget, turn: number, distance: number, labelHeight: number) {
+  renderCapture(
+    target: WebGLRenderTarget,
+    turn: number,
+    distance: number,
+    labelHeight: number,
+    transparent = false,
+  ) {
     const cam = this.camera;
     const saved = {
       position: cam.position.clone(),
@@ -301,9 +323,21 @@ export class SceneView {
       if (o instanceof Sprite) updateLabelScale(o, labelHeight, FOV);
     });
 
+    // Saydam arka plan (PNG): sahne arka planı kaldırılır, temizleme rengi saydam.
+    const background = this.scene.background;
+    const clearColor = this.renderer.getClearColor(new Color());
+    const clearAlpha = this.renderer.getClearAlpha();
+    if (transparent) {
+      this.scene.background = null;
+      this.renderer.setClearColor(0x000000, 0);
+    }
     this.renderer.setRenderTarget(target);
     this.renderer.render(this.scene, cam);
     this.renderer.setRenderTarget(null);
+    if (transparent) {
+      this.scene.background = background;
+      this.renderer.setClearColor(clearColor, clearAlpha);
+    }
 
     cam.position.copy(saved.position);
     cam.quaternion.copy(saved.quaternion);

@@ -195,6 +195,27 @@ export const tr = {
     close: 'Kapat',
   },
 
+  export: {
+    button: 'Dışa aktar',
+    title: 'Dışa aktar',
+    image: 'Görüntü (PNG)',
+    scale: 'Büyütme',
+    transparent: 'Saydam arka plan',
+    downloadPng: 'PNG indir',
+    model: '3B model',
+    format: 'Biçim',
+    sizeMm: 'Boyut (mm)',
+    thicknessMm: 'Kalınlık (mm)',
+    thicknessHint: 'Açık yüzeyler bu kalınlıkta katılaşır (3B baskı); 0 kapatır.',
+    modelHint: 'Görünen satırlar, kutuda kırpılarak ve ekrandaki ölçekle aktarılır.',
+    downloadModel: 'Modeli indir',
+    working: 'Hazırlanıyor…',
+    empty: 'Aktarılacak görünür yüzey yok.',
+    summary: (parts: number, triangles: string) => `${parts} parça · ${triangles} üçgen`,
+    rowName: (n: number) => `satır ${n}`,
+    failed: (msg: string) => `Dışa aktarma başarısız: ${msg}`,
+  },
+
   record: {
     button: 'Video ya da GIF kaydet',
     title: 'Video ve GIF kaydı',

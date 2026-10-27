@@ -1115,3 +1115,14 @@ button,
     animation: none;
   }
 }
+
+.export-section {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.record-start:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

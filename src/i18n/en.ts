@@ -189,6 +189,29 @@ export const en: Messages = {
     close: 'Close',
   },
 
+  export: {
+    button: 'Export',
+    title: 'Export',
+    image: 'Image (PNG)',
+    scale: 'Scale',
+    transparent: 'Transparent background',
+    downloadPng: 'Download PNG',
+    model: '3D model',
+    format: 'Format',
+    sizeMm: 'Size (mm)',
+    thicknessMm: 'Thickness (mm)',
+    thicknessHint:
+      'Open surfaces are made solid with this thickness (3D printing); 0 turns it off.',
+    modelHint: 'Visible rows are exported clipped to the box, at the on-screen scale.',
+    downloadModel: 'Download model',
+    working: 'Preparing…',
+    empty: 'No visible surface to export.',
+    summary: (parts, triangles) =>
+      `${parts} part${parts === 1 ? '' : 's'} · ${triangles} triangles`,
+    rowName: (n) => `row ${n}`,
+    failed: (msg) => `Export failed: ${msg}`,
+  },
+
   record: {
     button: 'Record video or GIF',
     title: 'Video and GIF recording',

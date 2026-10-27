@@ -362,7 +362,8 @@ function useMediaSize(url: string, image: boolean): [number, number] {
   return size;
 }
 
-function Segmented<V extends string>({
+/** Bölmeli seçici (düğme grubu, tek seçim). */
+export function Segmented<V extends string>({
   label,
   value,
   options,

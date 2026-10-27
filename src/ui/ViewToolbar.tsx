@@ -3,6 +3,7 @@ import { useT } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import type { ViewPreset } from '../scene/views.ts';
 import { BoundsPanel } from './BoundsPanel.tsx';
+import { ExportPanel } from './ExportPanel.tsx';
 import { RecordPanel } from './RecordPanel.tsx';
 
 const PRESETS = ['top', 'front', 'side', 'iso'] as const satisfies readonly ViewPreset[];
@@ -16,10 +17,13 @@ export function ViewToolbar({ view }: { view: SceneView }) {
     side: [t.views.side, t.views.sideTitle],
     iso: [t.views.iso, t.views.isoTitle],
   } as const;
-  const [boundsOpen, setBoundsOpen] = useState(false);
-  const closeBounds = useCallback(() => setBoundsOpen(false), []);
-  const [recordOpen, setRecordOpen] = useState(false);
-  const closeRecord = useCallback(() => setRecordOpen(false), []);
+  // Aynı anda tek açılır panel
+  const [open, setOpen] = useState<'bounds' | 'record' | 'export' | null>(null);
+  const close = useCallback(() => setOpen(null), []);
+  const toggle = (panel: 'bounds' | 'record' | 'export') =>
+    setOpen((o) => (o === panel ? null : panel));
+  const boundsOpen = open === 'bounds';
+  const recordOpen = open === 'record';
 
   return (
     <div className="view-toolbar" role="toolbar" aria-label={t.views.toolbar}>
@@ -59,10 +63,7 @@ export function ViewToolbar({ view }: { view: SceneView }) {
         aria-expanded={boundsOpen}
         aria-label={t.bounds.title}
         title={t.bounds.title}
-        onClick={() => {
-          setRecordOpen(false);
-          setBoundsOpen((o) => !o);
-        }}
+        onClick={() => toggle('bounds')}
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path
@@ -80,10 +81,7 @@ export function ViewToolbar({ view }: { view: SceneView }) {
         aria-expanded={recordOpen}
         aria-label={t.record.button}
         title={t.record.button}
-        onClick={() => {
-          setBoundsOpen(false);
-          setRecordOpen((o) => !o);
-        }}
+        onClick={() => toggle('record')}
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <rect
@@ -105,8 +103,28 @@ export function ViewToolbar({ view }: { view: SceneView }) {
           />
         </svg>
       </button>
-      {boundsOpen && <BoundsPanel onClose={closeBounds} />}
-      {recordOpen && <RecordPanel view={view} onClose={closeRecord} />}
+      <button
+        type="button"
+        className="view-button export-toggle"
+        aria-expanded={open === 'export'}
+        aria-label={t.export.button}
+        title={t.export.button}
+        onClick={() => toggle('export')}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path
+            d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19h14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+      {boundsOpen && <BoundsPanel onClose={close} />}
+      {recordOpen && <RecordPanel view={view} onClose={close} />}
+      {open === 'export' && <ExportPanel view={view} onClose={close} />}
     </div>
   );
 }
