@@ -244,6 +244,10 @@ function shadingSettings(v: unknown): ShadingSettings {
     colorMode: g.colorMode === 'height' ? 'height' : 'solid',
     contours: bool(g.contours, DEFAULT_SHADING.contours),
     grid: bool(g.grid, DEFAULT_SHADING.grid),
+    opacity:
+      isFiniteNumber(g.opacity) && g.opacity >= 0.1 && g.opacity <= 1
+        ? g.opacity
+        : DEFAULT_SHADING.opacity,
   };
 }
 
@@ -272,6 +276,19 @@ function fieldSettings(v: unknown): FieldSettings {
     curl: curlSettings(f.curl),
     map: mapSettings(f.map),
     curlArrows: f.curlArrows === true,
+    equipotential: equipotentialSettings(f.equipotential),
+  };
+}
+
+function equipotentialSettings(v: unknown): FieldSettings['equipotential'] {
+  const d = DEFAULT_FIELD.equipotential;
+  if (!isRecord(v)) return d;
+  return {
+    enabled: v.enabled === true,
+    count:
+      Number.isInteger(v.count) && (v.count as number) >= 1 && (v.count as number) <= 6
+        ? (v.count as number)
+        : d.count,
   };
 }
 
@@ -332,7 +349,7 @@ function fluxSettings(v: unknown): FluxSettings {
   };
 }
 
-const SEEDINGS: readonly Seeding[] = ['plane', 'rake', 'click'];
+const SEEDINGS: readonly Seeding[] = ['plane', 'rake', 'click', 'charges'];
 const AXES3 = ['x', 'y', 'z'] as const;
 
 /** (u, v) çifti: iki sonlu sayı. */

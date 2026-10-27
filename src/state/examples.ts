@@ -1,7 +1,7 @@
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
 import { DEFAULT_PROBE } from '../core/probe.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
-import { DEFAULT_FIELD, type FieldSettings } from '../geometry/field.ts';
+import { DEFAULT_FIELD, DEFAULT_STREAM, type FieldSettings } from '../geometry/field.ts';
 import { OBJECT_COLORS } from '../scene/objects.ts';
 import type { SharedObject, SharedScene } from './share.ts';
 
@@ -16,6 +16,7 @@ export interface Example {
 }
 
 interface ObjectPatch {
+  color?: string;
   t?: [string, string];
   u?: [string, string];
   v?: [string, string];
@@ -31,7 +32,7 @@ function rows(...items: (string | [string, ObjectPatch])[]): SharedObject[] {
     const [latex, p] = typeof item === 'string' ? [item, {}] : item;
     return {
       latex,
-      color: OBJECT_COLORS[i % OBJECT_COLORS.length]!,
+      color: p.color ?? OBJECT_COLORS[i % OBJECT_COLORS.length]!,
       visible: true,
       tRange: p.t ?? ['0', '2\\pi'],
       uRange: p.u ?? ['0', '2\\pi'],
@@ -172,6 +173,44 @@ export const EXAMPLES: readonly Example[] = [
         ['f\\left(x,y\\right)=3e^{-\\frac{x^2+y^2}{6}}', { shading: { colorMode: 'height' } }],
         ['\\nabla f', { field: { slice: 'z', sliceAt: '0', density: 12 } }],
       ),
+    ),
+  },
+  {
+    id: 'charges',
+    title: { tr: 'Nokta yükleri (şablon)', en: 'Point charges (template)' },
+    scene: scene(
+      rows(
+        ['A=\\left(-1.5,0,0\\right)', { color: '#d55e00' }],
+        ['B=\\left(1.5,0,0\\right)', { color: '#0072b2' }],
+        ['q_1=2', { slider: ['-5', '5'] }],
+        ['q_2=-1', { slider: ['-5', '5'] }],
+        [
+          'E=charges\\left(A,q_1,B,q_2\\right)',
+          {
+            field: {
+              arrows: false,
+              // Hız yüklerin yanında çok büyüdüğünden renk ölçeği bilgi vermez: düz renk.
+              colorByMagnitude: false,
+              stream: { ...DEFAULT_STREAM, enabled: true, seeding: 'charges', count: 16 },
+              equipotential: { enabled: true, count: 3 },
+            },
+          },
+        ],
+        ['g=-1.5', { slider: ['-4', '4'] }],
+        ['R=1', { slider: ['0.2', '3'] }],
+        [
+          'G\\left(u,v\\right)=\\left(g+R\\sin u\\cos v,R\\sin u\\sin v,R\\cos u\\right)',
+          {
+            u: ['0', '\\pi'],
+            v: ['0', '2\\pi'],
+            shading: { opacity: 0.3, grid: true },
+            color: '#009e73',
+          },
+        ],
+        'gauss\\left(E,G\\right)',
+      ),
+      { x: ['-4', '4'], y: ['-4', '4'], z: ['-4', '4'] },
+      true,
     ),
   },
   {

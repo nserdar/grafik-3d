@@ -3,7 +3,7 @@ import { DEFAULT_BOUNDS } from './bounds.ts';
 import { classify } from './classify.ts';
 import { DEFAULT_SHADING, paramStep, resolveShading } from './shading.ts';
 
-const all = { colorMode: 'height', contours: true, grid: true } as const;
+const all = { colorMode: 'height', contours: true, grid: true, opacity: 1 } as const;
 
 describe('resolveShading', () => {
   it('açık yüzey: yükseklik ekseni, kontur adımı, yükseklik ekseni dışında ızgara', () => {

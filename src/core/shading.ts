@@ -13,9 +13,16 @@ export interface ShadingSettings {
   contours: boolean;
   /** Yüzey üzerinde ızgara çizgileri: açık yüzeyde x/y, örtükte x/y/z, parametrikte u/v. */
   grid: boolean;
+  /** Opaklık (0.1–1): içindekini göstermesi gereken yüzeyler (Gauss küresi) için. */
+  opacity: number;
 }
 
-export const DEFAULT_SHADING: ShadingSettings = { colorMode: 'solid', contours: false, grid: true };
+export const DEFAULT_SHADING: ShadingSettings = {
+  colorMode: 'solid',
+  contours: false,
+  grid: true,
+  opacity: 1,
+};
 
 export interface ResolvedShading {
   /** Yükseklik ekseni (0 = x, 1 = y, 2 = z): renk ve kontur bu eksene göre. */

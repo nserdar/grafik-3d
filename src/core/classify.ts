@@ -1,10 +1,12 @@
 import type { FunctionNode, MathNode, SymbolNode } from 'mathjs';
 import { ParseIssue, type Issue } from './issues.ts';
+import { coulombField, type Source } from './charges.ts';
 import { math } from './math.ts';
 import {
   isUserCallName,
   normalizeCondition,
   parseExpression,
+  pointComponent,
   vectorOperatorComponent,
 } from './normalize.ts';
 import {
@@ -29,7 +31,8 @@ export type Entry =
   | { kind: 'implicit'; expr: MathNode; deps: string[] }
   | { kind: 'surface'; name?: string; comps: Vec3<MathNode>; deps: string[] }
   | { kind: 'curve'; name?: string; comps: Vec3<MathNode>; deps: string[] }
-  | { kind: 'field'; name?: string; comps: Vec3<MathNode>; deps: string[] }
+  /** sources: charges(…) ile kurulan alanda nokta yükleri (eşpotansiyel ve alan çizgileri için). */
+  | { kind: 'field'; name?: string; comps: Vec3<MathNode>; deps: string[]; sources?: Source[] }
   | { kind: 'point'; name?: string; comps: Vec3<MathNode>; deps: string[] }
   /** <a,b,c> (orijinden) ya da vector(A, B): A'dan B'ye ok. */
   | { kind: 'vector'; name?: string; from: PointRef; to: PointRef; deps: string[] }
@@ -134,6 +137,8 @@ function classifyBare(s: string): Entry {
   if (call) return call;
   const integral = classifyIntegral(s);
   if (integral) return integral;
+  const charges = classifyCharges(s);
+  if (charges) return charges;
   const tuple = splitTuple(s);
   if (tuple) return classifyTuple(tuple);
 
@@ -152,6 +157,8 @@ function classifyNamed(name: string, rhs: string): Entry {
   if (call) return { ...call, name };
   const integral = classifyIntegral(rhs);
   if (integral) return { ...integral, name };
+  const charges = classifyCharges(rhs);
+  if (charges) return { ...charges, name };
   const tuple = splitTuple(rhs);
   if (tuple) return { ...classifyTuple(tuple), name };
 
@@ -223,6 +230,29 @@ function classifyIntegral(s: string): Extract<Entry, { kind: 'integral' }> | nul
     }
   }
   return { kind: 'integral', op: call.name as IntegralOp, field: field!, target: target! };
+}
+
+/**
+ * charges(A, q₁, B, q₂, …): nokta–yük çiftleri. Nokta adlı (A) ya da üçlü; yük sabit ya da
+ * parametre ifadesi. Adlı noktanın koordinatları liste düzeyinde açılır.
+ */
+function classifyCharges(s: string): Extract<Entry, { kind: 'field' }> | null {
+  const call = splitCall(s, ['charges']);
+  if (!call) return null;
+  if (call.args.length < 2 || call.args.length % 2 !== 0) throw new ParseIssue('arity', 'charges');
+  const sources: Source[] = [];
+  for (let i = 0; i < call.args.length; i += 2) {
+    const ref = pointRef(call.args[i]!);
+    const q = parseExpression(call.args[i + 1]!);
+    rejectVariables(variablesIn(q), []);
+    const p =
+      'name' in ref
+        ? ([0, 1, 2].map((k) => pointComponent(ref.name, k)) as Vec3<MathNode>)
+        : ref.tuple;
+    sources.push({ p, q });
+  }
+  const comps = coulombField(sources);
+  return { kind: 'field', comps, deps: depsOf(comps), sources };
 }
 
 function pointRef(arg: string): PointRef {

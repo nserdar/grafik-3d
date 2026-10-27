@@ -24,6 +24,7 @@ export const KEYWORDS = [
   'flux',
   'stokes',
   'gauss',
+  'charges',
 ];
 
 /** Üs alabilen fonksiyon adları: sin²x → (sin(x))^2 */

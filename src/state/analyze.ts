@@ -14,7 +14,14 @@ import {
   type Point,
 } from '../core/params.ts';
 import { preprocess } from '../core/text.ts';
-import { seedPoints, type FieldOptions, type FieldSettings } from '../geometry/field.ts';
+import {
+  chargeSeeds,
+  equipotentialLevels,
+  seedPoints,
+  type ChargePoint,
+  type FieldOptions,
+  type FieldSettings,
+} from '../geometry/field.ts';
 import { draftJob, jobFromEntry, markerJob, type MeshJob } from '../geometry/jobs.ts';
 import type { PlotObject } from './objects.ts';
 
@@ -144,7 +151,7 @@ export function jobFor(
     const t = rangeOf(obj.tRange, values);
     job = t ? jobFromEntry(entry, bounds, params, { t, scale }) : null;
   } else if (entry.kind === 'field') {
-    const field = fieldOptions(obj.field, values, bounds);
+    const field = fieldOptions(obj.field, values, bounds, chargesOf(entry, values));
     job = field ? jobFromEntry(entry, bounds, params, { scale, field }) : null;
   } else if (entry.kind === 'surface') {
     const u = rangeOf(obj.uRange, values);
@@ -164,6 +171,7 @@ export function fieldOptions(
   settings: FieldSettings,
   params: Params,
   bounds: Bounds = DEFAULT_BOUNDS,
+  charges: readonly ChargePoint[] = [],
 ): FieldOptions | null {
   const { scale, density, colorByMagnitude, slice, arrows } = settings;
   let sliceOption: FieldOptions['slice'] = null;
@@ -173,7 +181,11 @@ export function fieldOptions(
     sliceOption = { axis: slice, at };
   }
   let stream: FieldOptions['stream'] = null;
-  if (settings.stream.enabled) {
+  if (settings.stream.enabled && settings.stream.seeding === 'charges') {
+    // Akıya orantılı: yüklerden çıkan çizgiler, yüklere varınca durur.
+    const { seeds, radius } = chargeSeeds(charges, settings.stream.count, bounds);
+    stream = { seeds, sinks: charges.map((c) => c.p), sinkRadius: radius / 2 };
+  } else if (settings.stream.enabled) {
     const at = evaluateConstant(settings.stream.at, params);
     if (!Number.isFinite(at)) return null;
     stream = { seeds: seedPoints(settings.stream, at, bounds) };
@@ -193,6 +205,10 @@ export function fieldOptions(
     stream,
     map,
     curlArrows: settings.curlArrows,
+    equipotential:
+      settings.equipotential.enabled && charges.length
+        ? { levels: equipotentialLevels(charges, settings.equipotential.count, bounds) }
+        : null,
   };
 }
 
@@ -236,4 +252,16 @@ export function sliderOf(obj: PlotObject, entry: Entry, values: Params) {
   max = Math.max(max, value);
   const eq = obj.latex.indexOf('=');
   return { name: entry.name, nameLatex: obj.latex.slice(0, eq), value, min, max };
+}
+
+/** charges(…) alanının yükleri, sayısal; konumu ya da yükü hesaplanamayan yük atlanır. */
+export function chargesOf(entry: Entry, values: Params): ChargePoint[] {
+  if (entry.kind !== 'field' || !entry.sources) return [];
+  const out: ChargePoint[] = [];
+  for (const s of entry.sources) {
+    const p = s.p.map((c) => compile(c, [])(values)) as [number, number, number];
+    const q = compile(s.q, [])(values);
+    if (p.every(Number.isFinite) && Number.isFinite(q)) out.push({ p, q });
+  }
+  return out;
 }

@@ -23,6 +23,8 @@ interface Known {
   color: string;
   visible: boolean;
   shading: ResolvedShading | null;
+  /** Satırın kendi opaklığı (yüzey ayarı). */
+  opacity: number;
 }
 
 /**
@@ -64,14 +66,22 @@ export class SceneSync {
         color: obj.color,
         visible: obj.visible,
         shading: null,
+        opacity: 1,
       };
       const job = jobFor(obj, bounds, resolution, 'full', scale);
       const jobKey = job ? JSON.stringify(job) : null;
       const shading = shadingFor(obj, resolution, bounds);
-      const next: Known = { ...prev, color: obj.color, visible: obj.visible, shading };
+      const next: Known = {
+        ...prev,
+        color: obj.color,
+        visible: obj.visible,
+        shading,
+        opacity: obj.shading.opacity,
+      };
       const restyle =
         prev.color !== next.color ||
         prev.visible !== next.visible ||
+        prev.opacity !== next.opacity ||
         JSON.stringify(prev.shading) !== JSON.stringify(shading);
       this.known.set(obj.id, next);
 
@@ -118,7 +128,7 @@ export class SceneSync {
   private style(k: Known): SurfaceStyle {
     return {
       color: k.color,
-      opacity: k.stale ? STALE_OPACITY : 1,
+      opacity: (k.stale ? STALE_OPACITY : 1) * k.opacity,
       visible: k.visible,
       ...(k.shading ? { shading: k.shading } : {}),
     };

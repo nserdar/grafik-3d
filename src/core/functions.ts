@@ -2,7 +2,14 @@ import type { ConstantNode, FunctionNode, MathNode, SymbolNode } from 'mathjs';
 import { depsOf, depsOfRefs, type Entry, type PointRef, type Vec3 } from './classify.ts';
 import { ParseIssue, type Issue } from './issues.ts';
 import { math } from './math.ts';
-import { COMPONENT, FUNCTIONS, isUserCall, PARTIAL, vectorOperatorComponent } from './normalize.ts';
+import {
+  COMPONENT,
+  FUNCTIONS,
+  isUserCall,
+  PARTIAL,
+  POINT_COMPONENT,
+  vectorOperatorComponent,
+} from './normalize.ts';
 
 type FunctionEntry = Extract<Entry, { kind: 'function' }>;
 type FieldEntry = Extract<Entry, { kind: 'field' }>;
@@ -11,6 +18,8 @@ type FieldEntry = Extract<Entry, { kind: 'field' }>;
 interface Context {
   functions: Map<string, FunctionEntry>;
   fields: Map<string, FieldEntry>;
+  /** Adlı noktalar: charges(A, q) içindeki koordinatlar için. */
+  points: Map<string, Extract<Entry, { kind: 'point' }>>;
 }
 
 /**
@@ -39,7 +48,18 @@ export function expandFunctions(rows: readonly { id: string; entry: Entry }[]): 
     if (name) count.set(name, (count.get(name) ?? 0) + 1);
   }
   // Aynı adla iki tanım: hiçbiri kullanılmaz (çift tanım hatası resolveParams'ta).
-  const ctx: Context = { functions: new Map(), fields: new Map() };
+  const ctx: Context = { functions: new Map(), fields: new Map(), points: new Map() };
+  const pointCount = new Map<string, number>();
+  for (const { entry } of rows) {
+    if (entry.kind === 'point' && entry.name) {
+      pointCount.set(entry.name, (pointCount.get(entry.name) ?? 0) + 1);
+    }
+  }
+  for (const { entry } of rows) {
+    if (entry.kind === 'point' && entry.name && pointCount.get(entry.name) === 1) {
+      ctx.points.set(entry.name, entry);
+    }
+  }
   for (const { entry } of rows) {
     const name = nameOf(entry);
     if (!name || count.get(name) !== 1) continue;
@@ -69,6 +89,13 @@ function expand(node: MathNode, ctx: Context, stack: string[]): MathNode {
     const name = fn.fn.name;
     if (name === COMPONENT) {
       return componentOf(fn.args[0]!, (fn.args[1] as ConstantNode).value as number, ctx, stack);
+    }
+    if (name === POINT_COMPONENT) {
+      const pname = (fn.args[0] as SymbolNode).name;
+      const point = ctx.points.get(pname);
+      if (!point) throw new ParseIssue('invalid-point', pname);
+      const i = (fn.args[1] as ConstantNode).value as number;
+      return new math.ParenthesisNode(expand(point.comps[i]!, ctx, stack));
     }
     if (name === PARTIAL) {
       return derivativeOf(fn.args[0]!, (fn.args[1] as SymbolNode).name, ctx, stack);
@@ -180,9 +207,13 @@ function expandEntry(entry: Entry, f: (n: MathNode) => MathNode): Entry {
       const expr = f(entry.expr);
       return { ...entry, expr, deps: depsOf([expr]).filter((d) => !entry.args.includes(d)) };
     }
+    case 'field': {
+      const comps = vec(entry.comps);
+      const sources = entry.sources?.map((s) => ({ p: vec(s.p), q: f(s.q) }));
+      return { ...entry, comps, deps: depsOf(comps), ...(sources ? { sources } : {}) };
+    }
     case 'surface':
     case 'curve':
-    case 'field':
     case 'point': {
       const comps = vec(entry.comps);
       return { ...entry, comps, deps: depsOf(comps) };

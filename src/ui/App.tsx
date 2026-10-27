@@ -12,6 +12,7 @@ import { ProbeSync } from '../state/ProbeSync.ts';
 import { CurlSync } from '../state/CurlSync.ts';
 import { FluxSync } from '../state/FluxSync.ts';
 import { IntegralSync } from '../state/IntegralSync.ts';
+import { PointDragSync } from '../state/PointDragSync.ts';
 import { StreamSync } from '../state/StreamSync.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
@@ -73,6 +74,7 @@ export function App() {
     const streams = new StreamSync(view);
     const fluxes = new FluxSync(view);
     const curls = new CurlSync(view);
+    const pointDrags = new PointDragSync(view);
     const integrals = new IntegralSync(getMeshClient(), () => view.getBounds());
 
     const unsubscribeObjects = store.subscribe((s, prev) => {
@@ -99,6 +101,7 @@ export function App() {
       streams.dispose();
       fluxes.dispose();
       curls.dispose();
+      pointDrags.dispose();
       integrals.dispose();
       sync.dispose();
     };

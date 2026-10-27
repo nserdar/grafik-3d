@@ -54,6 +54,10 @@ export const FUNCTIONS: Record<string, readonly [number, number]> = {
 /** ∂e/∂v ve F'nin i'inci bileşeni için iç düğüm adları (kullanıcı yazamaz). */
 export const PARTIAL = '$d';
 export const COMPONENT = '$c';
+/** Adlı noktanın i'inci koordinatı (charges(A, q) gibi): liste düzeyinde açılır. */
+export const POINT_COMPONENT = '$p';
+export const pointComponent = (name: string, i: number): MathNode =>
+  new math.FunctionNode(POINT_COMPONENT, [new math.SymbolNode(name), new math.ConstantNode(i)]);
 const AXIS_NAMES = ['x', 'y', 'z'] as const;
 
 export const partial = (e: MathNode, v: string): MathNode =>

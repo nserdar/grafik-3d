@@ -33,10 +33,13 @@ export function IntegralPanel({
   entry,
   result,
   pending,
+  charges = false,
 }: {
   entry: IntegralEntry;
   result: IntegralResult | undefined;
   pending: boolean;
+  /** Alan nokta yüklerinden (charges): Gauss yasası Φ = 4π Q_iç gösterilir. */
+  charges?: boolean;
 }) {
   const t = useT();
   const { field: F, target: S } = entry;
@@ -55,13 +58,23 @@ export function IntegralPanel({
               [`\\iiint_{V} \\nabla\\cdot\\vec{${F}}\\,dV`, result?.rhs],
             ];
 
-  const both = result?.lhs && result.rhs;
+  // Nokta yükleri tekil olduğundan hacim tarafı karşılaştırılmaz; Gauss yasası gösterilir.
+  const gaussLaw = charges && entry.op === 'gauss';
+  const both = result?.lhs && result.rhs && !gaussLaw;
   const ok = both ? agrees(result.lhs!, result.rhs!) : null;
   const notes: string[] = [];
   if (entry.op === 'gauss' && result) {
     if (result.closed === false) notes.push(t.integral.notClosed(S));
-    if (result.singular) notes.push(t.integral.singular(F));
+    if (result.singular && !gaussLaw) notes.push(t.integral.singular(F));
   }
+  const flux = entry.op === 'gauss' ? result?.lhs : entry.op === 'flux' ? result?.value : undefined;
+  const enclosed =
+    charges &&
+    flux &&
+    Number.isFinite(flux.value) &&
+    (entry.op === 'flux' ? false : result?.closed !== false)
+      ? flux.value / (4 * Math.PI)
+      : null;
   if (result && rows.some(([, e]) => e && !Number.isFinite(e.value)))
     notes.push(t.integral.undefinedValue);
 
@@ -73,6 +86,12 @@ export function IntegralPanel({
           <span className="integral-value">= {pending && !result ? '…' : show(value)}</span>
         </div>
       ))}
+      {enclosed !== null && (
+        <div className="integral-verdict integral-ok">
+          {t.integral.gaussLaw(formatNumber(enclosed, 4))}
+        </div>
+      )}
+      {gaussLaw && <div className="integral-note">{t.integral.chargesNote}</div>}
       {ok !== null && (
         <div className={`integral-verdict ${ok ? 'integral-ok' : 'integral-mismatch'}`}>
           {ok

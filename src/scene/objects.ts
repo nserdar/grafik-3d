@@ -49,7 +49,14 @@ export function createSurface(data: MeshData, style: SurfaceStyle, clip: Plane[]
   const group = new Group();
   group.add(main);
   for (const e of data.extras) {
-    group.add(createMesh(e, { ...style, color: e.color ?? style.color, shading: undefined }, clip));
+    const opacity = Math.min(style.opacity, e.opacity ?? 1);
+    const mesh = createMesh(
+      e,
+      { ...style, opacity, color: e.color ?? style.color, shading: undefined },
+      clip,
+    );
+    if (e.opacity !== undefined) mesh.userData.fixedOpacity = e.opacity;
+    group.add(mesh);
   }
   group.visible = style.visible;
   main.visible = true;
@@ -151,6 +158,10 @@ export function applyStyle(obj: Object3D, style: SurfaceStyle) {
     return;
   }
   const mesh = obj;
+  // Sabit saydam katman (eşpotansiyel): soluk durumda daha da soluk, ama asla daha opak değil.
+  if (mesh.userData.fixedOpacity !== undefined) {
+    style = { ...style, opacity: Math.min(style.opacity, mesh.userData.fixedOpacity as number) };
+  }
   const m = mesh.material as MeshStandardMaterial;
   const transparent = style.opacity < 1;
   if (!mesh.userData.ownColors) m.color.set(style.color);

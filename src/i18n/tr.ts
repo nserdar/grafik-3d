@@ -75,6 +75,9 @@ export const tr = {
     singular: (f: string) =>
       `${f} yüzeyin içinde çok büyüyor ya da tanımsız: teorem alanın bölgenin her yerinde türevli olmasını ister (tekil nokta karşı örneği).`,
     undefinedValue: 'Integrand bir yerde tanımsız; aralıkları ya da alanı denetleyin.',
+    gaussLaw: (q: string) => `Gauss yasası: Q_iç = Φ / 4π = ${q}`,
+    chargesNote:
+      'Nokta yükleri tekil noktalardır: yük dışında ∇·E = 0, bu yüzden hacim integrali yükleri görmez; akı yalnızca içerideki yüklere bağlıdır (k = 1 birimleri).',
   },
 
   examples: {
@@ -101,6 +104,7 @@ export const tr = {
     height: 'Yüksekliğe göre',
     contours: 'Kontur',
     grid: 'Izgara',
+    opacity: 'Opaklık',
   },
 
   field: {
@@ -127,7 +131,15 @@ export const tr = {
     mapPlane: 'Harita düzlemi',
     streamlines: 'Akım çizgileri',
     seeding: 'Tohumlama',
-    seedings: { plane: 'Düzlemde ızgara', rake: 'Tırmık', click: 'Tıklayarak' },
+    seedings: {
+      plane: 'Düzlemde ızgara',
+      rake: 'Tırmık',
+      click: 'Tıklayarak',
+      charges: 'Yüklerden (akıya orantılı)',
+    },
+    chargesHint: 'En büyük yükten bu sayıda, diğerlerinden |q| ile orantılı çizgi çıkar.',
+    equipotential: 'Eşpotansiyel yüzeyler',
+    equipotentialCount: 'Her işaret için düzey sayısı',
     seedPlane: 'Tohum düzlemi',
     seedCount: 'Tohum sayısı',
     rakeHint: 'Mavi uçları sahnede sürükleyin.',

@@ -4,6 +4,7 @@ import { bind, toSource, type CompiledSource, type Params } from '../core/compil
 import { bindDual, toDualSource, type DualSource } from '../core/dual.ts';
 import { sampleCurve, type Point3 } from './curve.ts';
 import { vectorField, type FieldFn, type FieldOptions } from './field.ts';
+import { coulombPotential } from '../core/charges.ts';
 import { sliceMap } from './sliceMap.ts';
 import { streamlineMesh } from './streamlines.ts';
 import { arrowMesh, pointMesh, segmentMesh } from './markers.ts';
@@ -59,6 +60,8 @@ export type MeshJob =
       comps: Vec3<CompiledSource>;
       /** Jacobian için türev kaynakları (dilim haritası ya da curl okları gerektiğinde). */
       jacobian?: Vec3<DualSource>;
+      /** charges alanında potansiyel V ve gradyanı (eşpotansiyeller için). */
+      potential?: { f: CompiledSource; df: DualSource };
       bounds: Bounds;
       scale: Scale;
       params: Params;
@@ -110,6 +113,7 @@ export const DEFAULT_FIELD_OPTIONS: FieldOptions = {
   stream: null,
   map: null,
   curlArrows: false,
+  equipotential: null,
 };
 /** Tüp yarıçapı, görüntü kutusunun en uzun kenarına oranla. */
 const TUBE_RADIUS = 0.006;
@@ -187,6 +191,19 @@ export function jobFromEntry(
       return {
         kind: 'field',
         comps: entry.comps.map((c) => toSource(c, ['x', 'y', 'z'])) as Vec3<CompiledSource>,
+        ...(field.equipotential && entry.sources
+          ? {
+              potential: {
+                f: toSource(coulombPotential(entry.sources), ['x', 'y', 'z']),
+                df: toDualSource(
+                  coulombPotential(entry.sources),
+                  ['x', 'y', 'z'],
+                  ['x', 'y', 'z'],
+                  1,
+                ),
+              },
+            }
+          : {}),
         ...(field.curlArrows || (field.map && field.map.quantity !== 'magnitude')
           ? {
               jacobian: entry.comps.map((c) =>
@@ -277,6 +294,7 @@ export function runJob(job: MeshJob): MeshData {
       if (stream && stream.seeds.length > 0) {
         const lines = streamlineMesh(f, job.bounds, job.scale, {
           seeds: stream.seeds,
+          ...(stream.sinks ? { sinks: stream.sinks, sinkRadius: stream.sinkRadius ?? 0 } : {}),
           colorBySpeed: job.options.colorByMagnitude,
         });
         const { speedRange, ...extra } = lines;
@@ -332,6 +350,25 @@ export function runJob(job: MeshJob): MeshData {
           });
         }
       }
+      const eq = job.options.equipotential;
+      if (eq && job.potential) {
+        const V = bind(job.potential.f, p);
+        const dV = bindDual(job.potential.df, p);
+        for (const c of eq.levels) {
+          const surface = implicitSurface(
+            (x, y, z) => V(x, y, z) - c,
+            job.bounds,
+            EQUIPOTENTIAL_RESOLUTION,
+            (x, y, z, out) => dV(x, y, z, out) - c,
+          );
+          extras.push({
+            ...surface,
+            role: 'equipotential',
+            color: c > 0 ? '#d55e00' : '#0072b2',
+            opacity: 0.3,
+          });
+        }
+      }
       if (extras.length) mesh.extras = extras;
       return mesh;
     }
@@ -348,6 +385,9 @@ export function runJob(job: MeshJob): MeshData {
     }
   }
 }
+
+/** Eşpotansiyel yüzeylerin çözünürlüğü (kenar başına): birkaç düzey birlikte çizilir. */
+const EQUIPOTENTIAL_RESOLUTION = 48;
 
 /** Ayrı curl F ok katmanının rengi (Okabe–Ito kırmızımsı mor). */
 export const CURL_ARROW_COLOR = '#cc79a7';

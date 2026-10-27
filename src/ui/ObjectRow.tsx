@@ -230,6 +230,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             value={obj.field}
             magnitude={drawState?.magnitude}
             mapRange={drawState?.mapRange}
+            charges={entry.kind === 'field' && Boolean(entry.sources)}
             onChange={(patch) => update(obj.id, { field: { ...obj.field, ...patch } })}
           />
         )}
@@ -268,6 +269,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             entry={entry}
             result={drawState?.integral}
             pending={Boolean(drawState?.pending)}
+            charges={chargeFieldOf(obj.id, resolution)}
           />
         )}
 
@@ -324,6 +326,13 @@ const PauseIcon = () => (
   </svg>
 );
 
+/** Integral satırının alanı nokta yüklerinden mi kurulmuş (charges)? */
+function chargeFieldOf(id: string, resolution: ReturnType<typeof resolveObjects>): boolean {
+  const refs = resolution.integrals[id];
+  const field = refs && resolution.entries[refs.fieldId];
+  return field?.kind === 'field' && Boolean(field.sources);
+}
+
 /** Boyama ayarları olan türler: yüzeyler, f(x, y) tanımı ve eğriler. */
 function shadable(entry: Entry): boolean {
   if (entry.kind === 'function') return isSurfaceFunction(entry);
@@ -373,6 +382,19 @@ function ShadingControls({
             />
             {t.shading.grid}
           </label>
+          <label className="field-check">
+            {t.shading.opacity}
+            <input
+              type="range"
+              className="flux-size"
+              min={0.1}
+              max={1}
+              step={0.05}
+              value={value.opacity}
+              aria-label={t.shading.opacity}
+              onChange={(e) => onChange({ opacity: Number(e.target.value) })}
+            />
+          </label>
         </>
       )}
     </div>
@@ -388,11 +410,14 @@ function FieldControls({
   value,
   magnitude,
   mapRange,
+  charges,
   onChange,
 }: {
   value: FieldSettings;
   magnitude: readonly [number, number] | undefined;
   mapRange: readonly [number, number] | undefined;
+  /** Alan nokta yüklerinden kurulmuş: yük tohumlaması ve eşpotansiyeller sunulur. */
+  charges: boolean;
   onChange: (patch: Partial<FieldSettings>) => void;
 }) {
   const t = useT();
@@ -566,8 +591,41 @@ function FieldControls({
       {value.stream.enabled && (
         <StreamControls
           value={value.stream}
+          charges={charges}
           onChange={(patch) => onChange({ stream: { ...value.stream, ...patch } })}
         />
+      )}
+      {charges && (
+        <div className="field-row">
+          <label className="field-check">
+            <input
+              type="checkbox"
+              checked={value.equipotential.enabled}
+              onChange={(e) =>
+                onChange({ equipotential: { ...value.equipotential, enabled: e.target.checked } })
+              }
+            />
+            {t.field.equipotential}
+          </label>
+          {value.equipotential.enabled && (
+            <select
+              aria-label={t.field.equipotentialCount}
+              title={t.field.equipotentialCount}
+              value={value.equipotential.count}
+              onChange={(e) =>
+                onChange({
+                  equipotential: { ...value.equipotential, count: Number(e.target.value) },
+                })
+              }
+            >
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       )}
       {value.flux.enabled && (
         <FluxControls
@@ -690,9 +748,11 @@ const SEED_COUNTS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16];
 /** Akım çizgisi tohumlama: kip, düzlem, sayı; tıklama kipinde tohum sayısı ve temizle. */
 function StreamControls({
   value,
+  charges,
   onChange,
 }: {
   value: StreamSettings;
+  charges: boolean;
   onChange: (patch: Partial<StreamSettings>) => void;
 }) {
   const t = useT();
@@ -706,30 +766,37 @@ function StreamControls({
           value={value.seeding}
           onChange={(e) => onChange({ seeding: e.target.value as Seeding })}
         >
-          {(['plane', 'rake', 'click'] as const).map((m) => (
+          {(charges
+            ? (['charges', 'plane', 'rake', 'click'] as const)
+            : (['plane', 'rake', 'click'] as const)
+          ).map((m) => (
             <option key={m} value={m}>
               {t.field.seedings[m]}
             </option>
           ))}
         </select>
-        <select
-          aria-label={t.field.seedPlane}
-          title={t.field.seedPlane}
-          value={value.axis}
-          onChange={(e) => onChange({ axis: e.target.value as 'x' | 'y' | 'z' })}
-        >
-          {(['x', 'y', 'z'] as const).map((a) => (
-            <option key={a} value={a}>
-              {t.field.slicePlane(a)}
-            </option>
-          ))}
-        </select>
-        <MathField
-          className="range-field"
-          value={value.at}
-          label={t.field.seedPlane}
-          onChange={(at) => onChange({ at })}
-        />
+        {value.seeding !== 'charges' && (
+          <>
+            <select
+              aria-label={t.field.seedPlane}
+              title={t.field.seedPlane}
+              value={value.axis}
+              onChange={(e) => onChange({ axis: e.target.value as 'x' | 'y' | 'z' })}
+            >
+              {(['x', 'y', 'z'] as const).map((a) => (
+                <option key={a} value={a}>
+                  {t.field.slicePlane(a)}
+                </option>
+              ))}
+            </select>
+            <MathField
+              className="range-field"
+              value={value.at}
+              label={t.field.seedPlane}
+              onChange={(at) => onChange({ at })}
+            />
+          </>
+        )}
         {value.seeding !== 'click' && (
           <select
             aria-label={t.field.seedCount}
@@ -747,9 +814,14 @@ function StreamControls({
       </div>
       {value.seeding !== 'plane' && (
         <div className="field-row stream-row">
-          <span className="stream-hint">
-            {value.seeding === 'rake' ? t.field.rakeHint : t.field.clickHint(value.points.length)}
-          </span>
+          {value.seeding === 'charges' && (
+            <span className="stream-hint">{t.field.chargesHint}</span>
+          )}
+          {value.seeding !== 'charges' && (
+            <span className="stream-hint">
+              {value.seeding === 'rake' ? t.field.rakeHint : t.field.clickHint(value.points.length)}
+            </span>
+          )}
           {value.seeding === 'click' && value.points.length > 0 && (
             <button type="button" className="text-button" onClick={() => onChange({ points: [] })}>
               {t.field.clearSeeds}

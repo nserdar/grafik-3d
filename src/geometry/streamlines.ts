@@ -18,6 +18,9 @@ import { tubeMesh } from './tube.ts';
 export interface StreamOptions {
   /** Tohum noktaları (veri koordinatı). */
   seeds: readonly Point3[];
+  /** Çizgilerin bu noktalara `sinkRadius`'tan yaklaşınca durduğu noktalar (yükler; veri koordinatı). */
+  sinks?: readonly Point3[];
+  sinkRadius?: number;
   /** Çizgileri |F|'ye göre renklendir (viridis); yoksa nesne rengi. */
   colorBySpeed: boolean;
 }
@@ -59,8 +62,15 @@ function march(
   h: number,
   box: Bounds,
   k: Scale,
+  sinks: readonly Point3[] = [],
+  sinkRadius = 0,
 ): { points: Point3[]; speeds: number[]; closed: boolean } {
   const out = new Float64Array(3);
+  // Yüke (kuyuya) varma: veri koordinatında uzaklık
+  const atSink = (p: Point3) =>
+    sinks.some(
+      (s) => Math.hypot(p[0] / k[0] - s[0], p[1] / k[1] - s[1], p[2] / k[2] - s[2]) < sinkRadius,
+    );
   const inside = (p: Point3) =>
     p[0] >= box.x[0] &&
     p[0] <= box.x[1] &&
@@ -89,7 +99,7 @@ function march(
       (c) => (k1[0][c]! + 2 * k2[0][c]! + 2 * k3[0][c]! + k4[0][c]!) / 6,
     ) as Point3;
     const next = step(p, d, sign * h);
-    if (!inside(next)) break;
+    if (!inside(next) || atSink(next)) break;
     const v = direction(f, next, k, out);
     if (!v) break;
     points.push(next);
@@ -111,6 +121,8 @@ export function traceStreamline(
   seed: Point3,
   bounds: Bounds,
   scale: Scale,
+  sinks: readonly Point3[] = [],
+  sinkRadius = 0,
 ): Streamline | null {
   const box = scaleBounds(bounds, scale);
   const span = Math.max(box.x[1] - box.x[0], box.y[1] - box.y[0], box.z[1] - box.z[0]);
@@ -118,9 +130,11 @@ export function traceStreamline(
   const w: Point3 = [seed[0] * scale[0], seed[1] * scale[1], seed[2] * scale[2]];
   const at = direction(f, w, scale, new Float64Array(3));
   if (!at) return null;
-  const fwd = march(f, w, 1, h, box, scale);
+  const fwd = march(f, w, 1, h, box, scale, sinks, sinkRadius);
   // Kapalı yörüngede geri yön aynı halkayı tekrar çizer.
-  const back = fwd.closed ? { points: [], speeds: [] } : march(f, w, -1, h, box, scale);
+  const back = fwd.closed
+    ? { points: [], speeds: [] }
+    : march(f, w, -1, h, box, scale, sinks, sinkRadius);
   return {
     points: [...back.points.reverse(), w, ...fwd.points],
     speeds: [...back.speeds.reverse(), at[1], ...fwd.speeds],
@@ -136,7 +150,7 @@ export function streamlineMesh(
   options: StreamOptions,
 ): MeshData & { colors?: Float32Array; speedRange: [number, number] | null } {
   const lines = options.seeds
-    .map((s) => traceStreamline(f, s, bounds, scale))
+    .map((s) => traceStreamline(f, s, bounds, scale, options.sinks, options.sinkRadius))
     .filter((l): l is Streamline => !!l && l.points.length >= 2);
   const box = scaleBounds(bounds, scale);
   const span = Math.max(box.x[1] - box.x[0], box.y[1] - box.y[0], box.z[1] - box.z[0]);

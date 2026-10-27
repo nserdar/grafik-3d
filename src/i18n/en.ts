@@ -72,6 +72,9 @@ export const en: Messages = {
     singular: (f: string) =>
       `${f} blows up or is undefined inside the surface: the theorem needs the field to be differentiable throughout the region (singular point counterexample).`,
     undefinedValue: 'The integrand is undefined somewhere; check the ranges or the field.',
+    gaussLaw: (q: string) => `Gauss's law: Q_enc = Φ / 4π = ${q}`,
+    chargesNote:
+      'Point charges are singular points: ∇·E = 0 away from them, so the volume integral misses them; the flux depends only on the enclosed charges (units with k = 1).',
   },
 
   examples: {
@@ -98,6 +101,7 @@ export const en: Messages = {
     height: 'By height',
     contours: 'Contours',
     grid: 'Grid',
+    opacity: 'Opacity',
   },
 
   field: {
@@ -119,7 +123,15 @@ export const en: Messages = {
     mapPlane: 'Map plane',
     streamlines: 'Streamlines',
     seeding: 'Seeding',
-    seedings: { plane: 'Grid on plane', rake: 'Rake', click: 'By clicking' },
+    seedings: {
+      plane: 'Grid on plane',
+      rake: 'Rake',
+      click: 'By clicking',
+      charges: 'From charges (flux-proportional)',
+    },
+    chargesHint: 'This many lines leave the largest charge; others get lines proportional to |q|.',
+    equipotential: 'Equipotential surfaces',
+    equipotentialCount: 'Levels per sign',
     seedPlane: 'Seed plane',
     seedCount: 'Number of seeds',
     rakeHint: 'Drag the blue ends in the scene.',

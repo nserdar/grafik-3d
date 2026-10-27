@@ -24,12 +24,18 @@ export interface FieldOptions {
   slice: { axis: Axis; at: number } | null;
   /** Okları çiz (akım çizgileri tek başına da gösterilebilir). */
   arrows: boolean;
-  /** Akım çizgilerinin tohumları (veri koordinatı); kapalıysa null. */
-  stream: { seeds: readonly [number, number, number][] } | null;
+  /** Akım çizgilerinin tohumları (veri koordinatı); kapalıysa null. `sinks`: çizgilerin durduğu noktalar (yükler). */
+  stream: {
+    seeds: readonly [number, number, number][];
+    sinks?: readonly [number, number, number][];
+    sinkRadius?: number;
+  } | null;
   /** Dilimde renk haritası (div F, |curl F|, |F|); kapalıysa null. */
   map: { quantity: MapQuantity; axis: Axis; at: number } | null;
   /** Aynı ızgarada ayrı curl F okları. */
   curlArrows: boolean;
+  /** Eşpotansiyel düzeyleri (charges alanında V = c); kapalıysa null. */
+  equipotential: { levels: number[] } | null;
 }
 
 export type MapQuantity = 'div' | 'curl' | 'magnitude';
@@ -52,6 +58,8 @@ export interface FieldSettings {
   /** Dilim renk haritası: büyüklük ve düzlem. */
   map: { quantity: 'none' | MapQuantity; axis: Axis; at: string };
   curlArrows: boolean;
+  /** Eşpotansiyel yüzeyler (yalnızca charges alanında): her işaret için düzey sayısı. */
+  equipotential: { enabled: boolean; count: number };
 }
 
 /** Curl probu (çark): eksen sabit bir yönde ya da curl F yönünde. */
@@ -95,7 +103,13 @@ export const DEFAULT_FLUX: FluxSettings = {
 };
 
 /** Akım çizgisi tohumlama: düzlemde ızgara, tırmık (doğru parçası) ya da tıklanan noktalar. */
-export type Seeding = 'plane' | 'rake' | 'click';
+export type Seeding = 'plane' | 'rake' | 'click' | 'charges';
+
+/** Nokta yükü (sayısal): charges(…) alanlarında tohum ve durma noktaları için. */
+export interface ChargePoint {
+  p: [number, number, number];
+  q: number;
+}
 
 export interface StreamSettings {
   enabled: boolean;
@@ -140,7 +154,33 @@ export const DEFAULT_FIELD: FieldSettings = {
   curl: DEFAULT_CURL,
   map: { quantity: 'none', axis: 'z', at: '0' },
   curlArrows: false,
+  equipotential: { enabled: false, count: 3 },
 };
+
+/**
+ * Eşpotansiyel düzeyleri: her işaretteki en büyük |q| için V = q/r, r kutu boyunun
+ * %8'inden %40'ına eşit aralıklı (yüke yakın küçük, uzakta büyük kabuklar).
+ */
+export function equipotentialLevels(
+  charges: readonly ChargePoint[],
+  count: number,
+  bounds: Bounds,
+): number[] {
+  const span = Math.max(...(['x', 'y', 'z'] as const).map((a) => bounds[a][1] - bounds[a][0]));
+  const levels: number[] = [];
+  for (const sign of [1, -1]) {
+    const q = Math.max(
+      0,
+      ...charges.filter((c) => Math.sign(c.q) === sign).map((c) => Math.abs(c.q)),
+    );
+    if (q === 0) continue;
+    for (let k = 0; k < count; k++) {
+      const r = span * (count === 1 ? 0.2 : 0.08 + (0.32 * k) / (count - 1));
+      levels.push((sign * q) / r);
+    }
+  }
+  return levels;
+}
 
 /** Tohum düzleminin iki ekseni (veri ekseni sırası): z = c → (x, y), x = c → (y, z), y = c → (x, z). */
 export function planeAxes(axis: Axis): [0 | 1 | 2, 0 | 1 | 2] {
@@ -161,6 +201,39 @@ export function planePoint(
   p[a] = uv[0];
   p[b] = uv[1];
   return p;
+}
+
+/** Yüklerin çevresindeki tohum küresi yarıçapı, kutunun en kısa kenarına oranla. */
+export const CHARGE_SEED_RADIUS = 0.03;
+
+/**
+ * Akıya orantılı tohumlama (Gauss yasası): artı yüklerin (yoksa eksilerin) çevresinde küçük
+ * kürede, yük başına |q|/max|q| · n çizgi, Fibonacci dağılımıyla eşit aralıklı.
+ */
+export function chargeSeeds(charges: readonly ChargePoint[], n: number, bounds: Bounds) {
+  const positive = charges.filter((c) => c.q > 0);
+  const used = positive.length ? positive : charges.filter((c) => c.q < 0);
+  const max = Math.max(...used.map((c) => Math.abs(c.q)), 0);
+  const r =
+    CHARGE_SEED_RADIUS *
+    Math.min(...(['x', 'y', 'z'] as const).map((a) => bounds[a][1] - bounds[a][0]));
+  const seeds: [number, number, number][] = [];
+  if (!(max > 0)) return { seeds, radius: r };
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (const c of used) {
+    const count = Math.max(1, Math.round((n * Math.abs(c.q)) / max));
+    for (let i = 0; i < count; i++) {
+      const y = 1 - (2 * (i + 0.5)) / count;
+      const rad = Math.sqrt(1 - y * y);
+      const th = golden * i;
+      seeds.push([
+        c.p[0] + r * rad * Math.cos(th),
+        c.p[1] + r * y,
+        c.p[2] + r * rad * Math.sin(th),
+      ]);
+    }
+  }
+  return { seeds, radius: r };
 }
 
 /** Ayarlara göre tohum noktaları (veri koordinatı); `at` düzlemin konumu. */
@@ -198,6 +271,8 @@ export function seedPoints(
     }
     case 'click':
       return s.points.slice(0, MAX_CLICK_SEEDS).map((uv) => planePoint(s.axis, at, uv));
+    case 'charges':
+      return []; // yük konumları gerektirir: chargeSeeds
   }
 }
 
