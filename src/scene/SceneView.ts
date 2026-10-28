@@ -1,6 +1,7 @@
 import {
   type BufferAttribute,
   Color,
+  Fog,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -37,10 +38,13 @@ import {
   updateClipping,
   type SurfaceStyle,
 } from './objects.ts';
+import { ContactShadow } from './contactShadow.ts';
+import { OitRenderer } from './oit.ts';
 import { DARK_THEME, LIGHT_THEME, PROJECTOR_THEME, type SceneTheme } from './theme.ts';
 import {
   easeInOutCubic,
   fitDistance,
+  fogRange,
   interpolateDirection,
   interpolatePose,
   type CameraPose,
@@ -123,6 +127,13 @@ export class SceneView {
   private morphUntil = 0;
   /** Bağlı vurgulanan satır (liste ↔ sahne). */
   private highlightId: string | null = null;
+  /** Derinlik ipuçları: temas gölgesi (sahne değişince yeniden çizilir) ve sis. */
+  private shadow: ContactShadow | null = null;
+  private shadowDirty = false;
+  private readonly fog = new Fog(0x000000, 1, 2);
+  private fogOn = false;
+  /** Ağırlıklı karışımlı sıradan bağımsız saydamlık (kapalıysa three'nin nesne sıralaması). */
+  private oit: OitRenderer | null = null;
   /** Projektör teması (sistem tercihinden bağımsız) ve eksen etiketi büyütmesi. */
   private projector = false;
   private labelScale = 1;
@@ -194,6 +205,10 @@ export class SceneView {
     this.objectGroup.scale.set(...scale);
     this.clip = boxClippingPlanes(scaleBounds(bounds, scale));
     updateClipping(this.objectGroup, this.clip);
+    if (this.shadow) {
+      this.shadow.fit(scaleBounds(bounds, scale), this.clip);
+      this.shadowDirty = true;
+    }
     this.rebuildAxes();
     this.setView('current', false);
   }
@@ -247,6 +262,7 @@ export class SceneView {
     this.objectGroup.add(mesh);
     if (from && mesh instanceof Mesh) this.morph(mesh, from);
     if (id === this.highlightId) applyHighlight(mesh, true);
+    this.shadowDirty = true;
     this.requestRender();
   }
 
@@ -308,6 +324,8 @@ export class SceneView {
     const obj = this.objects.get(id);
     if (!obj) return;
     applyStyle(obj, style);
+    // Görünürlük ya da saydamlık gölgeyi değiştirebilir
+    this.shadowDirty = true;
     this.requestRender();
   }
 
@@ -317,6 +335,7 @@ export class SceneView {
     this.objectGroup.remove(old);
     disposeObject(old);
     this.objects.delete(id);
+    this.shadowDirty = true;
     this.requestRender();
   }
 
@@ -492,7 +511,7 @@ export class SceneView {
       this.controls.target.set(...p.target);
       this.camera.position.set(...p.position);
       this.controls.update();
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
     };
     if (!animate || reducedMotion() || document.hidden) {
       place(to);
@@ -554,8 +573,8 @@ export class SceneView {
       this.scene.background = null;
       this.renderer.setClearColor(0x000000, 0);
     }
-    this.renderer.setRenderTarget(target);
-    this.renderer.render(this.scene, cam);
+    this.prepare(cam);
+    this.renderScene(cam, target);
     this.renderer.setRenderTarget(null);
     if (transparent) {
       this.scene.background = background;
@@ -626,7 +645,7 @@ export class SceneView {
         .multiplyScalar(dist)
         .add(target);
       this.controls.update();
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
     };
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -664,6 +683,8 @@ export class SceneView {
     this.resizeObserver.disconnect();
     this.darkQuery.removeEventListener('change', this.onColorSchemeChange);
     this.controls.dispose();
+    this.shadow?.dispose();
+    this.oit?.dispose();
     disposeObject(this.scene);
     this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -673,8 +694,64 @@ export class SceneView {
     this.frame = 0;
     // Sönümleme sürerken update() 'change' yayar ve bir sonraki kareyi kendisi ister.
     this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+    this.draw();
   };
+
+  /** Ekrana çizim: önce derinlik ipuçları güncellenir. */
+  private draw() {
+    this.prepare(this.camera);
+    this.renderScene(this.camera, null);
+  }
+
+  /** Sıradan bağımsız saydamlık açıksa ve yarı saydam nesne varsa onunla, değilse düz çizim. */
+  private renderScene(cam: PerspectiveCamera, target: WebGLRenderTarget | null) {
+    if (this.oit?.render(this.renderer, this.scene, cam, this.objectGroup, this.clip, target)) {
+      return;
+    }
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.scene, cam);
+  }
+
+  /** Çizimden önce: gerekiyorsa temas gölgesini yeniden hesaplar, sisi kameraya göre ayarlar. */
+  private prepare(cam: PerspectiveCamera) {
+    if (this.shadow && this.shadowDirty) {
+      this.shadowDirty = false;
+      this.shadow.update(this.renderer, this.objectGroup);
+    }
+    if (this.fogOn) {
+      const { center, radius } = this.boxSphere();
+      const [near, far] = fogRange(cam.position.distanceTo(center), radius);
+      this.fog.color.setHex(this.theme.background);
+      this.fog.near = near;
+      this.fog.far = far;
+    }
+  }
+
+  /**
+   * Derinlik ipuçları: temas gölgesi (kutu tabanında), sis (uzak parçalar zemin rengine
+   * doğru solar) ve iç içe yarı saydam yüzeyler için sıradan bağımsız saydamlık.
+   */
+  setDepthCues(cues: { shadow: boolean; fog: boolean; oit: boolean }) {
+    if (cues.oit && !this.oit && OitRenderer.supported(this.renderer)) {
+      this.oit = new OitRenderer();
+    } else if (!cues.oit && this.oit) {
+      this.oit.dispose();
+      this.oit = null;
+    }
+    if (cues.shadow && !this.shadow) {
+      this.shadow = new ContactShadow();
+      this.shadow.fit(scaleBounds(this.bounds, this.scale), this.clip);
+      this.scene.add(this.shadow.plane);
+      this.shadowDirty = true;
+    } else if (!cues.shadow && this.shadow) {
+      this.scene.remove(this.shadow.plane);
+      this.shadow.dispose();
+      this.shadow = null;
+    }
+    this.fogOn = cues.fog;
+    this.scene.fog = cues.fog ? this.fog : null;
+    this.requestRender();
+  }
 
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.container;

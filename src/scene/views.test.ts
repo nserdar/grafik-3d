@@ -5,6 +5,7 @@ import {
   interpolateDirection,
   interpolatePose,
   keyframePose,
+  fogRange,
   viewDirection,
   type Dir,
   type ViewPreset,
@@ -148,5 +149,14 @@ describe('kamera duruşu ara değeri', () => {
     keyframePose(poses, 0.5).position.forEach((v, i) => expect(v).toBeCloseTo(b.position[i]!, 9));
     keyframePose(poses, 1).position.forEach((v, i) => expect(v).toBeCloseTo(c.position[i]!, 6));
     expect(keyframePose([a], 0.3)).toBe(a);
+  });
+});
+
+describe('sis aralığı', () => {
+  it('kutunun önünden başlar, arkasını geçer; kamera kutunun içindeyken de pozitif', () => {
+    const [near, far] = fogRange(20, 8);
+    expect(near).toBeCloseTo(16.8, 9);
+    expect(far).toBeCloseTo(32.8, 9);
+    expect(fogRange(1, 8)[0]).toBeGreaterThan(0);
   });
 });

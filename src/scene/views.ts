@@ -110,6 +110,14 @@ export function keyframePose(poses: readonly CameraPose[], f: number): CameraPos
   return interpolatePose(poses[i]!, poses[i + 1]!, easeInOutCubic(x - i));
 }
 
+/**
+ * Sis aralığı: kutunun kameraya en yakın kısmından biraz önce başlar, en uzak ucunda tam
+ * zemin rengine varmadan biter (uzak parçalar solar ama kaybolmaz).
+ */
+export function fogRange(distance: number, radius: number): [near: number, far: number] {
+  return [Math.max(1e-3, distance - 0.4 * radius), distance + 1.6 * radius];
+}
+
 /** [yatay açı θ, kutup açısı φ]; φ = 0 tam yukarı (+z). */
 function toSpherical(d: Dir): [number, number] {
   const [x, y, z] = normalize(d);

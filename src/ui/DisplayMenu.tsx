@@ -6,7 +6,14 @@ import { useDisplay } from '../state/display.ts';
 export function DisplayMenu() {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const { largeText, projector, setLargeText, setProjector } = useDisplay();
+  const display = useDisplay();
+  const { largeText, projector, setLargeText, setProjector } = display;
+  const cues = [
+    ['shadow', t.a11y.shadow],
+    ['dropLines', t.a11y.dropLines],
+    ['fog', t.a11y.fog],
+    ['oit', t.a11y.oit],
+  ] as const;
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,6 +65,17 @@ export function DisplayMenu() {
             />
             {t.a11y.projector}
           </label>
+          <div className="display-section">{t.a11y.depthCues}</div>
+          {cues.map(([key, label]) => (
+            <label key={key} className="bounds-check">
+              <input
+                type="checkbox"
+                checked={display[key]}
+                onChange={(e) => display.set({ [key]: e.target.checked })}
+              />
+              {label}
+            </label>
+          ))}
         </div>
       )}
     </div>

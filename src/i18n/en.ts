@@ -264,6 +264,11 @@ export const en: Messages = {
     display: 'Display settings',
     largeText: 'Large text',
     projector: 'Projector theme (light, high contrast)',
+    depthCues: 'Depth cues',
+    shadow: 'Contact shadow',
+    dropLines: 'Drop lines from points',
+    fog: 'Fog (distant parts fade)',
+    oit: 'Advanced transparency (overlapping translucent surfaces)',
   },
 
   present: {

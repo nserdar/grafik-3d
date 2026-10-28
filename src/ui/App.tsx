@@ -18,6 +18,7 @@ import { CurlSync } from '../state/CurlSync.ts';
 import { FluxSync } from '../state/FluxSync.ts';
 import { IntegralSync } from '../state/IntegralSync.ts';
 import { PointDragSync } from '../state/PointDragSync.ts';
+import { DropLineSync } from '../state/DropLineSync.ts';
 import { StreamSync } from '../state/StreamSync.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
@@ -121,6 +122,11 @@ export function App() {
     const fluxes = new FluxSync(view);
     const curls = new CurlSync(view);
     const pointDrags = new PointDragSync(view);
+    const dropLines = new DropLineSync(view);
+    dropLines.setEnabled(useDisplay.getState().dropLines);
+    const unsubscribeDisplay = useDisplay.subscribe((s, prev) => {
+      if (s.dropLines !== prev.dropLines) dropLines.setEnabled(s.dropLines);
+    });
     const integrals = new IntegralSync(getMeshClient(), () => view.getBounds());
 
     const unsubscribeObjects = store.subscribe((s, prev) => {
@@ -149,6 +155,8 @@ export function App() {
       fluxes.dispose();
       curls.dispose();
       pointDrags.dispose();
+      unsubscribeDisplay();
+      dropLines.dispose();
       integrals.dispose();
       sync.dispose();
     };
@@ -161,6 +169,12 @@ export function App() {
     applyDisplayToDocument({ largeText, projector });
     view?.setDisplay(projector, labelScaleOf({ largeText, projector }));
   }, [largeText, projector, view]);
+  const shadow = useDisplay((s) => s.shadow);
+  const fog = useDisplay((s) => s.fog);
+  const oit = useDisplay((s) => s.oit);
+  useEffect(() => {
+    view?.setDepthCues({ shadow, fog, oit });
+  }, [shadow, fog, oit, view]);
 
   // Komut paleti (⌘K / Ctrl+K) ve kısayol listesi (?). Yakalama evresinde: matematik alanı
   // içindeyken de ⌘K paleti açar.

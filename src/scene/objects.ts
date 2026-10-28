@@ -15,6 +15,7 @@ import {
 import type { Bounds } from '../core/bounds.ts';
 import type { InstanceData } from '../geometry/field.ts';
 import type { ResolvedShading } from '../core/shading.ts';
+import { patchOit } from './oit.ts';
 import { applyShading, extentOf, installShading } from './shading.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 
@@ -87,6 +88,7 @@ function createMesh(data: MeshData, style: SurfaceStyle, clip: Plane[]): Mesh {
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
     });
+    withOit(flat);
     const mesh = new Mesh(geometry, flat);
     mesh.userData.ownColors = true;
     return mesh;
@@ -110,6 +112,8 @@ function createMesh(data: MeshData, style: SurfaceStyle, clip: Plane[]): Mesh {
   });
   // Renk ölçeği ve kontur adımı yüzeyin kendi aralığına göre ayarlanır (bkz. shading.ts).
   material.userData.extent = extentOf(data.positions);
+  withOit(material);
+  // Boyama kendi eklentisini kurar (WBOIT yamasını da içerir)
   if (style.shading) installShading(material, style.shading);
   const mesh = new Mesh(geometry, material);
   mesh.userData.ownColors = data.colors !== undefined;
@@ -148,6 +152,12 @@ function createInstanced(
   mesh.userData.ownColors = instances.colors !== null;
   mesh.visible = style.visible;
   return mesh;
+}
+
+/** Yarı saydam çizimde sıradan bağımsız saydamlık (scene/oit.ts) için gölgelendirici yaması. */
+function withOit(material: MeshStandardMaterial | MeshBasicMaterial) {
+  material.onBeforeCompile = patchOit;
+  material.customProgramCacheKey = () => 'grafik3d-oit';
 }
 
 /** Ağı yeniden kurmadan rengi, saydamlığı ve görünürlüğü günceller (gruptaysa hepsine). */

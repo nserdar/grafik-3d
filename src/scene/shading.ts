@@ -1,5 +1,6 @@
 import type { ResolvedShading } from '../core/shading.ts';
 import { niceStep } from '../core/ticks.ts';
+import { patchOit } from './oit.ts';
 import {
   Vector2,
   Vector3,
@@ -157,6 +158,8 @@ export function installShading(material: MeshStandardMaterial, shading: Resolved
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAGMENT_HEAD}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAGMENT_BODY}`);
+    // Sıradan bağımsız saydamlık çıkışı (yalnızca o geçişte tanımlı)
+    patchOit(shader);
   };
   // Aynı kaynak, farklı tanımlar: three program önbelleğini tanımlarla ayırır.
   material.customProgramCacheKey = () => 'grafik3d-shading';

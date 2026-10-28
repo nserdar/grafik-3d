@@ -270,6 +270,11 @@ export const tr = {
     display: 'Görünüm ayarları',
     largeText: 'Büyük yazı',
     projector: 'Projektör teması (açık, yüksek karşıtlık)',
+    depthCues: 'Derinlik ipuçları',
+    shadow: 'Temas gölgesi',
+    dropLines: 'Noktalardan düşüş çizgileri',
+    fog: 'Sis (uzak parçalar solar)',
+    oit: 'Gelişmiş saydamlık (iç içe yarı saydam yüzeyler)',
   },
 
   present: {
