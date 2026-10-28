@@ -8,6 +8,7 @@ const GROUPS: readonly ExampleGroup[] = [
   'calculus',
   'em',
   'dynamics',
+  'robotics',
   'traps',
 ];
 import { addSharedScene, applySharedScene } from '../state/sceneUrl.ts';

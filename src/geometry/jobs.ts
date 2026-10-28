@@ -63,6 +63,13 @@ export type MeshJob =
       resolution: number;
     }
   | {
+      /** Koordinat çerçevesi: 4 × 4 (satır düzeni), ana thread'de hesaplanmış. */
+      kind: 'frame';
+      m: readonly number[];
+      bounds: Bounds;
+      scale: Scale;
+    }
+  | {
       /** Nokta, ok ya da doğru parçası; uçlar ana thread'de çözülmüş koordinatlardır. */
       kind: 'marker';
       shape: MarkerShape;
@@ -178,6 +185,20 @@ export const DEFAULT_FIELD_OPTIONS: FieldOptions = {
 };
 /** Tüp yarıçapı, görüntü kutusunun en uzun kenarına oranla. */
 const TUBE_RADIUS = 0.006;
+/** Çerçeve eksenleri (doğrusal RGB): x kırmızı, y yeşil, z mavi; başlangıç gri. */
+const FRAME_COLORS: readonly (readonly [number, number, number])[] = [
+  [0.75, 0.03, 0.03],
+  [0.03, 0.34, 0.06],
+  [0.012, 0.21, 0.67],
+  [0.3, 0.3, 0.3],
+];
+
+function paint(mesh: MeshData, rgb: readonly [number, number, number]): MeshData {
+  const n = mesh.positions.length / 3;
+  const colors = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) colors.set(rgb, 3 * i);
+  return { ...mesh, colors };
+}
 /** Nokta ve ok boyutları, kutu boyuna oranla (dünya koordinatında). */
 const POINT_RADIUS = 0.012;
 const ARROW_HEAD_LENGTH = 0.045;
@@ -292,6 +313,7 @@ export function draftJob(job: MeshJob): MeshJob {
     case 'implicit':
       return { ...job, resolution: Math.min(job.resolution, DRAFT_IMPLICIT_RESOLUTION) };
     case 'marker':
+    case 'frame':
       return job;
     case 'surface':
       return { ...job, resolution: Math.min(job.resolution, DRAFT_SURFACE_RESOLUTION) };
@@ -324,6 +346,32 @@ function buildMesh(job: MeshJob): MeshData {
       const f = bind(job.f, p);
       const df = bindDual(job.df, p);
       return implicitSurface((x, y, z) => f(x, y, z), job.bounds, job.resolution, df);
+    }
+    case 'frame': {
+      // Eksen üçlüsü: R'nin sütunları p'den başlayan oklar (x kırmızı, y yeşil, z mavi).
+      // Sütun boyları olduğu gibi: dik olmayan (doğrusal karıştırılmış) R kısa eksenle görünür.
+      const k = job.scale;
+      const { x, y, z } = scaleBounds(job.bounds, k);
+      const span = Math.max(x[1] - x[0], y[1] - y[0], z[1] - z[0]);
+      const m = job.m;
+      const p: Point3 = [m[3]! * k[0], m[7]! * k[1], m[11]! * k[2]];
+      const size = {
+        shaft: span * TUBE_RADIUS,
+        headLength: span * ARROW_HEAD_LENGTH,
+        headRadius: span * ARROW_HEAD_RADIUS,
+      };
+      const parts = [0, 1, 2].map((c) => {
+        const tip: Point3 = [
+          (m[3]! + m[c]!) * k[0],
+          (m[7]! + m[4 + c]!) * k[1],
+          (m[11]! + m[8 + c]!) * k[2],
+        ];
+        return paint(arrowMesh(p, tip, size), FRAME_COLORS[c]!);
+      });
+      parts.push(paint(pointMesh(p, span * POINT_RADIUS), FRAME_COLORS[3]!));
+      const mesh = mergeMeshes(parts);
+      mesh.colors = Float32Array.from(parts.flatMap((q) => [...q.colors!]));
+      return toDataSpace(mesh, k);
     }
     case 'marker': {
       // Dünya koordinatında kur (eksen ölçeği uygulanmış): küre küre, ok yuvarlak kalsın.

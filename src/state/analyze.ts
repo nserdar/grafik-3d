@@ -1,3 +1,4 @@
+import { promoteFrames } from '../core/frames.ts';
 import type { MathNode } from 'mathjs';
 import { convertLatexToAsciiMath } from 'mathlive';
 import { DEFAULT_BOUNDS, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
@@ -83,6 +84,8 @@ let lastObjects: readonly PlotObject[] | null = null;
 let lastResolution: ObjectsResolution = {
   values: {},
   points: {},
+  frames: {},
+  frameValues: {},
   issues: {},
   defined: new Set(),
   entries: {},
@@ -99,7 +102,9 @@ export function resolveObjects(objects: readonly PlotObject[]): ObjectsResolutio
   if (objects !== lastObjects) {
     const raw = objects.map((o) => ({ id: o.id, entry: analyze(o.latex).entry }));
     const expanded = expandFunctions(raw);
-    const rows = objects.map((o) => ({ id: o.id, entry: expanded.entries[o.id]! }));
+    const rows = promoteFrames(objects.map((o) => ({ id: o.id, entry: expanded.entries[o.id]! })));
+    const entries = { ...expanded.entries };
+    for (const r of rows) entries[r.id] = r.entry;
     const params = resolveParams(rows);
     // Açılım hatası (döngü, argüman sayısı) parametre sorunlarından önce gelir.
     const issues = { ...params.issues, ...expanded.issues };
@@ -113,7 +118,7 @@ export function resolveObjects(objects: readonly PlotObject[]): ObjectsResolutio
       particles: particles.refs,
       ...params,
       issues: { ...issues, ...integrals.issues },
-      entries: constantFields(expanded.entries, [
+      entries: constantFields(entries, [
         ...Object.values(integrals.refs).map((r) => r.fieldId),
         ...Object.values(particles.refs).flatMap((r) => [r.eId, r.bId]),
       ]),
@@ -195,6 +200,10 @@ export function jobFor(
     ? { kind: 'explicit', axis: 'z', expr: resolved.expr, deps: resolved.deps }
     : resolved;
   if (!('deps' in entry)) return null;
+  if (entry.kind === 'frame') {
+    const m = resolution.frameValues[obj.id];
+    return m ? { kind: 'frame', m, bounds, scale } : null;
+  }
   if (entry.deps.some((d) => !(d in values) && !(d in points))) return null;
   const params = pickParams(values, entry.deps);
 

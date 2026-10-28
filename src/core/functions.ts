@@ -201,7 +201,8 @@ function expandEntry(entry: Entry, f: (n: MathNode) => MathNode): Entry {
       return entry;
     case 'explicit':
     case 'implicit':
-    case 'parameter': {
+    case 'parameter':
+    case 'frame': {
       const expr = f(entry.expr);
       return { ...entry, expr, deps: depsOf([expr]) };
     }

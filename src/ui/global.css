@@ -1764,3 +1764,42 @@ button,
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* Çerçeve matrisi */
+.frame-matrix {
+  border-collapse: collapse;
+  margin: 2px 0 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.frame-matrix td {
+  min-width: 46px;
+  padding: 1px 6px;
+  text-align: right;
+}
+
+.frame-matrix tr:last-child td {
+  color: var(--muted);
+}
+
+.frame-matrix td.frame-r0 {
+  color: #d6453d;
+}
+
+.frame-matrix td.frame-r1 {
+  color: #2e9d57;
+}
+
+.frame-matrix td.frame-r2 {
+  color: #3b82e0;
+}
+
+.frame-matrix td.frame-p {
+  border-left: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.frame-warn {
+  color: var(--error);
+}

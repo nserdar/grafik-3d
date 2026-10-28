@@ -122,6 +122,7 @@ export const en: Messages = {
       calculus: 'Vector calculus',
       em: 'Electromagnetism',
       dynamics: 'Dynamical systems',
+      robotics: 'Robotics: frames',
       traps: 'Trap fields',
     },
   },
@@ -274,6 +275,15 @@ export const en: Messages = {
     hint: 'The basic level (Calc III) reduces clutter: curvature colouring, probe shape, Gauss map, RMF frame, curve extras and geodesics only appear while switched on. Change it in the display settings (Aa).',
     more: (n) => `+ Advanced tools (${n})`,
     toggle: (on) => (on ? 'Switch to basic level (hide advanced tools)' : 'Show advanced tools'),
+  },
+
+  frame: {
+    matrix: '4×4 homogeneous transform',
+    rigid: (angle) => `✓ rigid transform (RᵀR = I, det R = 1) · rotation ${angle}°`,
+    notRigid: (error, det) =>
+      `⚠ not rigid: max|RᵀR − I| = ${error}, det R = ${det} (axes distorted)`,
+    checkHint:
+      'Frame: the columns of R are the x, y, z axes (red, green, blue), the last column is the origin. Blending matrix entries linearly makes R non-orthogonal; slerp(A, B, s) interpolates the rotation with quaternions.',
   },
 
   selfCheck: {
@@ -526,6 +536,7 @@ export const en: Messages = {
     function: 'Function',
     integral: 'Integral',
     particle: 'Charged particle',
+    frame: 'Frame',
   },
 
   issueCategories: {
@@ -566,6 +577,11 @@ export const en: Messages = {
       `${d ?? 'The argument'} is not a vector field: define it like F = (P, Q, R)`,
     'vector-in-scalar': () =>
       'grad and curl give vectors; define them on their own line, like F = grad(f)',
+    'frame-not-matrix': () =>
+      'A frame row must give a matrix: rotz(θ), trans(x, y, z), [[…]] or frame names',
+    'frame-argument': (d) =>
+      `Wrong argument type for ${d} (angles/positions are numbers, the first two of slerp are frames)`,
+    'frame-matrix-size': (d) => `The matrix must be 3×3, 3×4 or 4×4${d ? ` (got ${d})` : ''}`,
     'integral-argument': (d) =>
       `"${d}" is not a name: write a named field and curve/surface, like lineint(F, C)`,
     'integral-target': (d) => {

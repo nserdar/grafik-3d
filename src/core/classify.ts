@@ -1,3 +1,4 @@
+import { looksLikeFrame, matrixLiterals } from './frames.ts';
 import type { FunctionNode, MathNode, SymbolNode } from 'mathjs';
 import { ParseIssue, type Issue } from './issues.ts';
 import { coulombField, type Source } from './charges.ts';
@@ -55,6 +56,8 @@ export type Entry =
       wires?: WireRef[];
     }
   | { kind: 'point'; name?: string; comps: Vec3<MathNode>; deps: string[] }
+  /** 4 × 4 homojen dönüşüm (koordinat çerçevesi); deps hem parametre hem çerçeve adları. */
+  | { kind: 'frame'; name?: string; expr: MathNode; deps: string[] }
   /** <a,b,c> (orijinden) ya da vector(A, B): A'dan B'ye ok. */
   | { kind: 'vector'; name?: string; from: PointRef; to: PointRef; deps: string[] }
   | { kind: 'segment'; name?: string; from: PointRef; to: PointRef; deps: string[] }
@@ -152,6 +155,7 @@ function classifyUnsafe(line: string): Entry {
 function classifyBody(s: string): Entry {
   const sides = splitTopLevel(s, '=');
   if (sides.length > 2) throw new ParseIssue('multiple-equals');
+  if (looksLikeFrame(s)) return classifyFrame(sides);
 
   if (sides.length === 1) return classifyBare(s);
 
@@ -267,6 +271,23 @@ function classifyBare(s: string): Entry {
   rejectVariables(vars, ['x', 'y']);
   if (vars.size === 0) throw new ParseIssue('not-an-object');
   return { kind: 'explicit', axis: 'z', expr, deps: depsOf([expr]) };
+}
+
+/** T = rotz(θ)·trans(1, 0, 0), T = [[…]] ya da adsız çerçeve ifadesi. */
+function classifyFrame(sides: string[]): Entry {
+  let name: string | undefined;
+  if (sides.length === 2) {
+    const lhs = sides[0]!.trim();
+    if (!NAME_RE.test(lhs) || !isSingleSymbol(lhs) || COORDS.includes(lhs as Axis))
+      throw new ParseIssue('invalid-equation');
+    if (RESERVED.has(lhs)) throw new ParseIssue('reserved-name', lhs);
+    name = lhs;
+  }
+  const rhs = sides[sides.length - 1]!.trim();
+  if (!rhs) throw new ParseIssue('syntax', 'empty side');
+  const expr = parseExpression(matrixLiterals(rhs));
+  rejectVariables(variablesIn(expr), []);
+  return { kind: 'frame', ...(name ? { name } : {}), expr, deps: depsOf([expr]) };
 }
 
 function classifyNamed(name: string, rhs: string): Entry {

@@ -8,6 +8,7 @@ import { formatNumber } from '../core/format.ts';
 import { ISSUE_CATEGORY, type Issue, type IssueCategory } from '../core/issues.ts';
 import { issueMessage, useT, type Messages } from '../i18n/index.ts';
 import { AudioTraceControls } from './AudioTraceControls.tsx';
+import { FramePanel } from './FramePanel.tsx';
 import { GeodesicControls } from './GeodesicControls.tsx';
 import { useDisplay } from '../state/display.ts';
 import { geodesicCapable } from '../state/geodesics.ts';
@@ -355,6 +356,9 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
 
         {entry.kind === 'particle' && drawState?.particle && (
           <ParticlePanel info={drawState.particle} />
+        )}
+        {entry.kind === 'frame' && resolution.frameValues[obj.id] && (
+          <FramePanel m={resolution.frameValues[obj.id]!} />
         )}
         {(entry.kind === 'curve' || entry.kind === 'particle') && (
           <RangeRow
@@ -1217,7 +1221,7 @@ export function statusOf(
   if (entry.kind === 'surface' && entry.coords) {
     return { text: t.polarLabels[entry.coords], error: false };
   }
-  const drawn = ['explicit', 'implicit', 'surface', 'curve', 'field', 'particle'].includes(
+  const drawn = ['explicit', 'implicit', 'surface', 'curve', 'field', 'particle', 'frame'].includes(
     entry.kind,
   );
   const label = t.kinds[entry.kind];
@@ -1226,7 +1230,9 @@ export function statusOf(
 
 /** Parametreler ve çizilmeyen fonksiyonlar sahnede görünmez: renk ve göster/gizle yok. */
 function hasColor(entry: Entry): boolean {
-  if (entry.kind === 'parameter' || entry.kind === 'integral') return false;
+  // Çerçevenin eksen renkleri sabit (x kırmızı, y yeşil, z mavi)
+  if (entry.kind === 'parameter' || entry.kind === 'integral' || entry.kind === 'frame')
+    return false;
   if (entry.kind === 'function') return isSurfaceFunction(entry);
   return true;
 }

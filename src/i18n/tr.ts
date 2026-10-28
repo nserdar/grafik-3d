@@ -121,6 +121,7 @@ export const tr = {
       calculus: 'Vektör analizi',
       em: 'Elektromanyetizma',
       dynamics: 'Dinamik sistemler',
+      robotics: 'Robotik: çerçeveler',
       traps: 'Tuzak alanlar',
     },
   },
@@ -277,6 +278,15 @@ export const tr = {
     more: (n: number) => `+ İleri araçlar (${n})`,
     toggle: (on: boolean): string =>
       on ? 'Temel düzeye geç (ileri araçları gizle)' : 'İleri araçları göster',
+  },
+
+  frame: {
+    matrix: '4×4 homojen dönüşüm',
+    rigid: (angle: string) => `✓ katı dönüşüm (RᵀR = I, det R = 1) · dönme ${angle}°`,
+    notRigid: (error: string, det: string) =>
+      `⚠ katı değil: max|RᵀR − I| = ${error}, det R = ${det} (eksenler bozuk)`,
+    checkHint:
+      "Çerçeve: R'nin sütunları x, y, z eksenleri (kırmızı, yeşil, mavi), son sütun başlangıç noktası. Matris elemanlarını doğrusal karıştırmak R'yi dik olmaktan çıkarır; slerp(A, B, s) dönmeyi kuaterniyonla aradeğerler.",
   },
 
   selfCheck: {
@@ -526,6 +536,7 @@ export const tr = {
     function: 'Fonksiyon',
     integral: 'İntegral',
     particle: 'Yüklü parçacık',
+    frame: 'Çerçeve',
   } satisfies Record<EntryKind, string>,
 
   /** Hata etiketleri (mesajın başında). */
@@ -567,6 +578,11 @@ export const tr = {
     'not-a-field': (d) => `${d ?? 'Argüman'} bir vektör alanı değil: F = (P, Q, R) gibi tanımlayın`,
     'vector-in-scalar': () =>
       'grad ve curl vektör verir; F = grad(f) gibi ayrı bir satırda tanımlayın',
+    'frame-not-matrix': () =>
+      'Çerçeve satırı bir matris vermeli: rotz(θ), trans(x, y, z), [[…]] ya da çerçeve adları',
+    'frame-argument': (d) =>
+      `${d} için argüman türü yanlış (açı/konum sayı, slerp'in ilk ikisi çerçeve olmalı)`,
+    'frame-matrix-size': (d) => `Matris 3×3, 3×4 ya da 4×4 olmalı${d ? ` (${d} var)` : ''}`,
     'integral-argument': (d) =>
       `"${d}" bir ad değil: lineint(F, C) gibi adlı alan ve eğri/yüzey yazın`,
     'integral-target': (d) => {

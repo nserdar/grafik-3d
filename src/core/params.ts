@@ -1,6 +1,7 @@
 import type { Entry, PointRef, Vec3 } from './classify.ts';
 import { compile, type Params } from './compile.ts';
-import type { Issue } from './issues.ts';
+import { evaluateFrame, type Mat4 } from './frames.ts';
+import { ParseIssue, type Issue } from './issues.ts';
 
 export type Point = Vec3<number>;
 
@@ -9,6 +10,10 @@ export interface ParamResolution {
   values: Params;
   /** Adlı noktaların konumları (p = (1, 2, a) gibi). */
   points: Readonly<Record<string, Point>>;
+  /** Adlı çerçeveler (4 × 4, satır düzeninde). */
+  frames: Readonly<Record<string, Mat4>>;
+  /** Satır kimliği → çerçeve (adsız çerçeveler dahil). */
+  frameValues: Readonly<Record<string, Mat4>>;
   /** Listede tanımı olan tüm adlar (hesaplanamasalar bile): "kaydırıcı ekle" bunları önermez. */
   defined: ReadonlySet<string>;
   /** Satır kimliği → sorun (tanımsız ad, döngü, çift tanım…). */
@@ -27,10 +32,13 @@ export function resolveParams(rows: readonly { id: string; entry: Entry }[]): Pa
   const issues: Record<string, Issue> = {};
   const defs = new Map<string, { id: string; entry: Extract<Entry, { kind: 'parameter' }> }>();
   const pointDefs = new Map<string, { id: string; entry: Extract<Entry, { kind: 'point' }> }>();
+  const frameDefs = new Map<string, { id: string; entry: Extract<Entry, { kind: 'frame' }> }>();
 
   // Parametre ve nokta adları aynı ad uzayını paylaşır: aynı ad iki kez tanımlanamaz.
   const nameOf = (e: Entry) =>
-    e.kind === 'parameter' || e.kind === 'function' || (e.kind === 'point' && e.name)
+    e.kind === 'parameter' ||
+    e.kind === 'function' ||
+    ((e.kind === 'point' || e.kind === 'frame') && e.name)
       ? e.name
       : undefined;
   const count = new Map<string, number>();
@@ -47,6 +55,8 @@ export function resolveParams(rows: readonly { id: string; entry: Entry }[]): Pa
       defs.set(name, { id: row.id, entry: row.entry });
     } else if (row.entry.kind === 'point') {
       pointDefs.set(name, { id: row.id, entry: row.entry });
+    } else if (row.entry.kind === 'frame') {
+      frameDefs.set(name, { id: row.id, entry: row.entry });
     }
   }
 
@@ -107,10 +117,66 @@ export function resolveParams(rows: readonly { id: string; entry: Entry }[]): Pa
     else issues[id] = { code: 'invalid-value', detail: name };
   }
 
+  // Çerçeveler: parametrelere ve başka çerçevelere bağlı olabilir (bileşke T₂ = T₁·rotz(a)).
+  const frames: Record<string, Mat4> = {};
+  const frameValues: Record<string, Mat4> = {};
+  const frameState = new Map<string, 'visiting' | 'done' | 'failed'>();
+  const computeFrame = (id: string, entry: Extract<Entry, { kind: 'frame' }>, stack: string[]) => {
+    const missing: string[] = [];
+    for (const d of entry.deps) {
+      if (d in values) continue;
+      if (frameDefs.has(d) && evaluateNamedFrame(d, stack)) continue;
+      missing.push(d);
+    }
+    if (missing.length > 0) {
+      issues[id] ??= { code: 'undefined-symbol', detail: missing.join(',') };
+      return null;
+    }
+    try {
+      return evaluateFrame(entry.expr, values, frames);
+    } catch (e) {
+      if (e instanceof ParseIssue) issues[id] = e.toIssue();
+      else issues[id] = { code: 'invalid-value', detail: entry.name ?? 'frame' };
+      return null;
+    }
+  };
+  const evaluateNamedFrame = (name: string, stack: string[]): boolean => {
+    const s = frameState.get(name);
+    if (s === 'done') return true;
+    if (s === 'failed') return false;
+    const def = frameDefs.get(name)!;
+    if (s === 'visiting') {
+      for (const n of stack.slice(stack.indexOf(name))) {
+        frameState.set(n, 'failed');
+        issues[frameDefs.get(n)!.id] = { code: 'cycle', detail: n };
+      }
+      return false;
+    }
+    frameState.set(name, 'visiting');
+    stack.push(name);
+    const m = computeFrame(def.id, def.entry, stack);
+    stack.pop();
+    if (frameState.get(name) === 'failed' || !m) {
+      frameState.set(name, 'failed');
+      return false;
+    }
+    frames[name] = m;
+    frameValues[def.id] = m;
+    frameState.set(name, 'done');
+    return true;
+  };
+  for (const name of frameDefs.keys()) evaluateNamedFrame(name, []);
+  for (const row of rows) {
+    const e = row.entry;
+    if (e.kind !== 'frame' || e.name || issues[row.id]) continue;
+    const m = computeFrame(row.id, e, []);
+    if (m) frameValues[row.id] = m;
+  }
+
   // Diğer satırlar: kullandıkları adlar (parametre ya da nokta) tanımlı mı?
   for (const row of rows) {
     const e = row.entry;
-    if (e.kind === 'parameter' || !('deps' in e) || issues[row.id]) continue;
+    if (e.kind === 'parameter' || e.kind === 'frame' || !('deps' in e) || issues[row.id]) continue;
     if (e.kind === 'point' && e.name) continue; // yukarıda denetlendi
     const missing = e.deps.filter((d) => !(d in values) && !(d in points));
     if (missing.length > 0) {
@@ -118,7 +184,7 @@ export function resolveParams(rows: readonly { id: string; entry: Entry }[]): Pa
     }
   }
 
-  return { values, points, issues, defined: new Set(count.keys()) };
+  return { values, points, frames, frameValues, issues, defined: new Set(count.keys()) };
 }
 
 /** Nokta argümanının konumu; tanımsızsa ya da sayı değilse null. */

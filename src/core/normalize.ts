@@ -49,6 +49,12 @@ export const FUNCTIONS: Record<string, readonly [number, number]> = {
   grad: [1, 1],
   div: [1, 1],
   curl: [1, 1],
+  // Koordinat çerçeveleri (frames.ts'te değerlendirilir; yalnızca çerçeve satırlarında)
+  rotx: [1, 1],
+  roty: [1, 1],
+  rotz: [1, 1],
+  trans: [3, 3],
+  slerp: [3, 3],
 };
 
 /** ∂e/∂v ve F'nin i'inci bileşeni için iç düğüm adları (kullanıcı yazamaz). */
@@ -192,6 +198,17 @@ function normalize(n: MathNode): MathNode {
     }
     case 'RelationalNode':
       throw new ParseIssue('invalid-condition');
+    case 'ArrayNode': {
+      // Matris değişmezi [[…], …] (yalnızca iki boyutlu): çerçeve satırlarına ulaşır (classify
+      // ayırır). Tek boyutlu [1, 2] desteklenmez; vektörler (1, 2, 3) diye yazılır.
+      const rows = (n as unknown as { items: MathNode[] }).items;
+      if (!rows.every((r) => r.type === 'ArrayNode')) throw new ParseIssue('unsupported', n.type);
+      return new math.ArrayNode(
+        rows.map(
+          (r) => new math.ArrayNode((r as unknown as { items: MathNode[] }).items.map(normalize)),
+        ),
+      );
+    }
     default:
       throw new ParseIssue('unsupported', n.type);
   }

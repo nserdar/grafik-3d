@@ -26,7 +26,10 @@ export type IssueCode =
   | 'not-a-field' // div/curl argümanı vektör alanı değil; detail = ad
   | 'vector-in-scalar' // grad/curl sonucu (vektör) skaler yerde kullanılmış
   | 'integral-argument' // integral argümanı bir ad değil; detail = argüman
-  | 'integral-target'; // ad var ama türü yanlış (eğri yerine yüzey gibi); detail = "op:ad"
+  | 'integral-target' // ad var ama türü yanlış (eğri yerine yüzey gibi); detail = "op:ad"
+  | 'frame-not-matrix' // çerçeve satırı matris değil, sayı veriyor
+  | 'frame-argument' // çerçeve işlecine yanlış türde argüman; detail = işlem/fonksiyon
+  | 'frame-matrix-size'; // matris değişmezi 3×3, 3×4 ya da 4×4 değil; detail = boyut
 
 /**
  * Sorunların kullanıcıya gösterilen sınıfı: mesajın başında küçük bir etiket olarak durur,
@@ -63,6 +66,9 @@ export const ISSUE_CATEGORY: Readonly<Record<IssueCode, IssueCategory>> = {
   'vector-in-scalar': 'type',
   'integral-argument': 'type',
   'integral-target': 'type',
+  'frame-not-matrix': 'type',
+  'frame-argument': 'type',
+  'frame-matrix-size': 'arity',
   cycle: 'cycle',
   'invalid-value': 'value',
   unsupported: 'unsupported',

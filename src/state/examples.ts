@@ -16,7 +16,8 @@ import type { SharedObject, SharedScene } from './share.ts';
  * Örnek galerisi: tek tıkla yüklenen hazır sahneler. Paylaşım biçimindedir (SharedScene),
  * yükleme bağlantıdan açmakla aynı yoldan geçer; geri al ile önceki sahneye dönülebilir.
  */
-export type ExampleGroup = 'surfaces' | 'classics' | 'calculus' | 'em' | 'dynamics' | 'traps';
+export type ExampleGroup =
+  'surfaces' | 'classics' | 'calculus' | 'em' | 'dynamics' | 'robotics' | 'traps';
 
 export interface Example {
   id: string;
@@ -367,6 +368,44 @@ export const EXAMPLES: readonly Example[] = [
     scene: scene(
       rows(['x^2y^2+y^2z^2+z^2x^2-xyz=0', { shading: HEIGHT }]),
       { x: ['-0.6', '0.6'], y: ['-0.6', '0.6'], z: ['-0.6', '0.6'] },
+      true,
+    ),
+  },
+  // Robotik: koordinat çerçeveleri (4 × 4 homojen dönüşümler)
+  {
+    id: 'frames',
+    group: 'robotics',
+    title: {
+      tr: 'Çerçeve bileşkesi T₂ = T₁·rotz(θ)·trans(1,5; 0; 0) (▶)',
+      en: 'Frame composition T₂ = T₁·rotz(θ)·trans(1.5, 0, 0) (▶)',
+    },
+    scene: scene(
+      rows(
+        ['\\theta=0', { slider: ['0', '2\\pi'], animation: { mode: 'loop', speed: 0.5 } }],
+        'T_1=\\operatorname{trans}\\left(1,0,0.5\\right)\\operatorname{rotz}\\left(\\theta\\right)',
+        'T_2=T_1\\operatorname{trans}\\left(1.5,0,0\\right)\\operatorname{rotx}\\left(2\\theta\\right)',
+        'T_3=T_2\\begin{pmatrix}0&0&1&0\\\\0&1&0&0\\\\-1&0&0&1\\\\0&0&0&1\\end{pmatrix}',
+      ),
+      { x: ['-3', '3'], y: ['-3', '3'], z: ['-1.5', '3'] },
+      true,
+    ),
+  },
+  {
+    id: 'slerp',
+    group: 'robotics',
+    title: {
+      tr: 'slerp ile doğrusal karışım: L = (1 − s)A + sB katı değil (▶)',
+      en: 'slerp vs linear blend: L = (1 − s)A + sB is not rigid (▶)',
+    },
+    scene: scene(
+      rows(
+        ['s=0', { slider: ['0', '1'], animation: { mode: 'bounce', speed: 0.25 } }],
+        'A=\\operatorname{trans}\\left(-2,-1,0\\right)',
+        'B=\\operatorname{trans}\\left(2,1,1\\right)\\operatorname{rotz}\\left(2.5\\right)\\operatorname{rotx}\\left(1\\right)',
+        'S=\\operatorname{slerp}\\left(A,B,s\\right)',
+        'L=\\left(1-s\\right)A+sB',
+      ),
+      { x: ['-3.5', '3.5'], y: ['-3.5', '3.5'], z: ['-2', '3'] },
       true,
     ),
   },
