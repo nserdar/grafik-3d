@@ -195,6 +195,21 @@ export const tr = {
     close: 'Kapat',
   },
 
+  sound: {
+    listen: 'Dinle',
+    stop: 'Durdur',
+    title: 'Sesli iz: dilim boyunca perde z yüksekliğini, stereo konumu verir; z = 0 geçişinde tık',
+    slice: 'Ses dilimi',
+    sliceValue: 'Dilim değeri',
+    duration: 'Süre',
+    seconds: (s: number) => `${s} sn`,
+    notDrawn: 'Yüzey henüz çizilmedi.',
+    unsupported: 'Bu tarayıcı ses çalamıyor.',
+    empty: (slice: string) => `Sesli iz (${slice}): dilim yüzeyle kesişmiyor.`,
+    summary: (slice: string, max: string, min: string, crossings: number) =>
+      `Sesli iz bitti (${slice}): en yüksek ${max}, en düşük ${min}; z = 0 geçişi: ${crossings}.`,
+  },
+
   a11y: {
     canvasRole: '3B sahne',
     canvasLabel: 'Grafik sahnesi',

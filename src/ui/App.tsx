@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { displayScale } from '../core/bounds.ts';
 import { useLang } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
+import { setActiveView } from '../scene/activeView.ts';
 import { useObjects } from '../state/objects.ts';
 import { startUrlSync, takePendingCamera } from '../state/sceneUrl.ts';
 import { useSettings } from '../state/settings.ts';
@@ -53,6 +54,10 @@ export function App() {
       stop();
     };
   }, []);
+
+  useEffect(() => {
+    setActiveView(view);
+  }, [view]);
 
   useEffect(() => {
     if (!view) return;

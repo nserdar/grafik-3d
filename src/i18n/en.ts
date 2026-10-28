@@ -189,6 +189,22 @@ export const en: Messages = {
     close: 'Close',
   },
 
+  sound: {
+    listen: 'Listen',
+    stop: 'Stop',
+    title:
+      'Audio trace: along the slice, pitch gives the height z and stereo the position; a tick at z = 0',
+    slice: 'Audio slice',
+    sliceValue: 'Slice value',
+    duration: 'Duration',
+    seconds: (s) => `${s} s`,
+    notDrawn: 'The surface is not drawn yet.',
+    unsupported: 'This browser cannot play audio.',
+    empty: (slice) => `Audio trace (${slice}): the slice does not meet the surface.`,
+    summary: (slice, max, min, crossings) =>
+      `Audio trace finished (${slice}): highest ${max}, lowest ${min}; z = 0 crossings: ${crossings}.`,
+  },
+
   a11y: {
     canvasRole: '3D scene',
     canvasLabel: 'Graph scene',

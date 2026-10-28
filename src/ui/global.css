@@ -1328,3 +1328,29 @@ button,
     zoom: 1;
   }
 }
+
+/* Sesli iz */
+.sound-play {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sound-play.playing {
+  border-color: #ff8c1a;
+  color: #ff8c1a;
+}
+
+.sound-c {
+  width: 56px;
+}
+
+.sound-c.invalid {
+  border-color: var(--error);
+}

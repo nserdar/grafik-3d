@@ -6,6 +6,7 @@ import type { Params } from '../core/compile.ts';
 import { formatNumber } from '../core/format.ts';
 import { ISSUE_CATEGORY, type Issue, type IssueCategory } from '../core/issues.ts';
 import { issueMessage, useT, type Messages } from '../i18n/index.ts';
+import { AudioTraceControls } from './AudioTraceControls.tsx';
 import {
   analyze,
   entryOf,
@@ -236,6 +237,8 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             onChange={(patch) => update(obj.id, { sections: { ...obj.sections, ...patch } })}
           />
         )}
+
+        {shadable(entry) && entry.kind !== 'curve' && <AudioTraceControls id={obj.id} />}
 
         {entry.kind === 'field' && (
           <FieldControls
