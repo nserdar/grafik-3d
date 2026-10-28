@@ -98,6 +98,8 @@ export class OitRenderer {
   private target: WebGLRenderTarget | null = null;
   private readonly quad = new FullScreenQuad(COMPOSITE);
   private readonly depthOnly = new MeshBasicMaterial({ colorWrite: false, side: DoubleSide });
+  /** Kutuyla kesilmeyen yardımcılar (prob, jeodezik) için. */
+  private readonly depthOnlyFree = new MeshBasicMaterial({ colorWrite: false, side: DoubleSide });
   private readonly size = new Vector2();
 
   /** Tarayıcı yarı-kayan noktalı hedefe çizebiliyor mu? */
@@ -145,13 +147,36 @@ export class OitRenderer {
     renderer.setClearColor(0x000000, 1);
     renderer.clear(true, true, false);
 
+    // Derinlik ön doldurma: sahnedeki bütün opak ağlar (yalnızca satırlar değil; jeodezik,
+    // prob, düşüş çizgisi gibi yardımcılar da yarı saydam yüzeyin önünde kalabilmeli). Satırlar
+    // kutuyla kesilir, yardımcılar kesilmez. Çizgi ve yazılar renk yazacağı için gizlenir.
     this.depthOnly.clippingPlanes = clip;
     const saved = new Map<Mesh, Material | Material[]>();
-    for (const m of opaque) {
-      saved.set(m, m.material);
-      m.material = this.depthOnly;
-    }
-    renderer.render(group, camera);
+    const muted: Object3D[] = [];
+    const inGroup = new Set<Object3D>();
+    group.traverse((o) => inGroup.add(o));
+    scene.traverseVisible((o) => {
+      if (o instanceof Mesh) {
+        const m = o.material as Material;
+        if (transparent.includes(o) || (m.transparent && m.opacity < 1)) return;
+        saved.set(o, o.material);
+        o.material = inGroup.has(o) ? this.depthOnly : this.depthOnlyFree;
+      } else if (
+        o !== scene &&
+        o.visible &&
+        !(o as { isLight?: boolean }).isLight &&
+        o.children.length === 0
+      ) {
+        // Çizgi, nokta, yazı: ön doldurmada çizilmez
+        muted.push(o);
+      }
+    });
+    muted.forEach((o) => (o.visible = false));
+    const background = scene.background;
+    scene.background = null;
+    renderer.render(scene, camera);
+    scene.background = background;
+    muted.forEach((o) => (o.visible = true));
     for (const [m, mat] of saved) m.material = mat;
 
     // 3. Yarı saydamlar: yalnızca onlar (ışıklar kalır), WBOIT çıkışı ve karışımıyla
@@ -166,7 +191,12 @@ export class OitRenderer {
     opaque.forEach((m) => (m.visible = false));
     transparent.forEach((m) => (m.visible = true));
     const restore = transparent.map((m) => this.enter(m.material as Material));
+    // Arka plan renkse three render() başında hedefi her durumda temizler (derinlik dahil):
+    // ön doldurulan opak derinlik silinmesin diye geçici olarak kaldırılır.
+    const bg = scene.background;
+    scene.background = null;
     renderer.render(scene, camera);
+    scene.background = bg;
     transparent.forEach((m, i) => this.leave(m.material as Material, restore[i]!));
     opaque.forEach((m) => (m.visible = true));
     hidden.forEach((c) => (c.visible = true));
@@ -186,6 +216,7 @@ export class OitRenderer {
     this.target?.dispose();
     this.quad.dispose();
     this.depthOnly.dispose();
+    this.depthOnlyFree.dispose();
   }
 
   private ensureTarget(renderer: WebGLRenderer, output: WebGLRenderTarget | null) {

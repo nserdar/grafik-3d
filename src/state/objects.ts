@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
+import { DEFAULT_GEODESIC, type GeodesicSettings } from '../core/geodesicSettings.ts';
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
@@ -31,6 +32,8 @@ export interface PlotObject {
   probe: ProbeSettings;
   /** Kesit, kesişim (satır kimliği), izdüşüm. */
   sections: SectionSettings;
+  /** Jeodezik atışı ve jeodezik çemberler (yüzeylerde). */
+  geodesic: GeodesicSettings;
 }
 
 /** Paylaşım/örnek biçimi: kesişim hedefi satır sırasıyla. */
@@ -101,6 +104,7 @@ export function newObject(latex = ''): PlotObject {
     animation: DEFAULT_ANIMATION,
     probe: DEFAULT_PROBE,
     sections: DEFAULT_SECTIONS,
+    geodesic: DEFAULT_GEODESIC,
   };
 }
 

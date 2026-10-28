@@ -1,6 +1,7 @@
 import { compressToEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ANIMATION } from '../core/animate.ts';
+import { DEFAULT_GEODESIC } from '../core/geodesicSettings.ts';
 import { DEFAULT_PROBE } from '../core/probe.ts';
 import { DEFAULT_SECTIONS } from '../core/sections.ts';
 import { DEFAULT_SHADING } from '../core/shading.ts';
@@ -28,6 +29,7 @@ const obj = (latex: string, patch: Partial<SharedObject> = {}): SharedObject => 
   animation: DEFAULT_ANIMATION,
   probe: DEFAULT_PROBE,
   sections: DEFAULT_SECTIONS,
+  geodesic: DEFAULT_GEODESIC,
   ...patch,
 });
 

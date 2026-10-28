@@ -7,6 +7,8 @@ import { formatNumber } from '../core/format.ts';
 import { ISSUE_CATEGORY, type Issue, type IssueCategory } from '../core/issues.ts';
 import { issueMessage, useT, type Messages } from '../i18n/index.ts';
 import { AudioTraceControls } from './AudioTraceControls.tsx';
+import { GeodesicControls } from './GeodesicControls.tsx';
+import { geodesicCapable } from '../state/geodesics.ts';
 import { useHighlight } from '../state/highlight.ts';
 import { CURVE_EXTRAS } from '../core/curveExtras.ts';
 import {
@@ -301,6 +303,15 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         )}
 
         {shadable(entry) && entry.kind !== 'curve' && <AudioTraceControls id={obj.id} />}
+        {geodesicCapable(entry) && (
+          <GeodesicControls
+            id={obj.id}
+            value={obj.geodesic}
+            explicit={entry.kind !== 'surface'}
+            fromProbe={entry.kind !== 'surface' && obj.probe.enabled}
+            onChange={(patch) => update(obj.id, { geodesic: { ...obj.geodesic, ...patch } })}
+          />
+        )}
 
         {entry.kind === 'field' && (
           <FieldControls

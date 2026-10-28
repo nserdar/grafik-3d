@@ -1,4 +1,5 @@
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
+import { DEFAULT_GEODESIC, type GeodesicSettings } from '../core/geodesicSettings.ts';
 import { DEFAULT_PROBE } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
@@ -34,6 +35,7 @@ interface ObjectPatch {
   field?: Partial<FieldSettings>;
   shading?: Partial<ShadingSettings>;
   animation?: Partial<AnimationSettings>;
+  geodesic?: Partial<GeodesicSettings>;
 }
 
 /** Satır: renkler sırayla Okabe–Ito paletinden. */
@@ -53,6 +55,7 @@ function rows(...items: (string | [string, ObjectPatch])[]): SharedObject[] {
       animation: { ...DEFAULT_ANIMATION, ...p.animation },
       probe: DEFAULT_PROBE,
       sections: { ...DEFAULT_SECTIONS, ...p.sections },
+      geodesic: { ...DEFAULT_GEODESIC, ...p.geodesic },
     };
   });
 }

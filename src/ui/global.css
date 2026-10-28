@@ -1638,3 +1638,30 @@ button,
   gap: 4px 10px;
   width: 100%;
 }
+
+/* Jeodezik */
+.geodesic-row {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.geodesic-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.geodesic-field input {
+  width: 64px;
+}
+
+.geodesic-readout {
+  width: 100%;
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

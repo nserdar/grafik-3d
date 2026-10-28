@@ -7,6 +7,7 @@ import {
   type PlayMode,
 } from '../core/animate.ts';
 import { CURVE_EXTRAS, type CurveExtra } from '../core/curveExtras.ts';
+import { DEFAULT_GEODESIC, type GeodesicSettings } from '../core/geodesicSettings.ts';
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
 import { DEFAULT_SHADING, isCurvatureMode, type ShadingSettings } from '../core/shading.ts';
@@ -51,6 +52,7 @@ export interface SharedObject {
   probe: ProbeSettings;
   /** Kesişim hedefi satır sırasıyla (kimlikler bağlantıdan yüklemede yenilenir). */
   sections: SectionSettings<number>;
+  geodesic: GeodesicSettings;
 }
 
 export type AxisText = readonly [string, string];
@@ -101,6 +103,8 @@ interface CompactStep {
     g?: Partial<ShadingSettings>;
     /** Kaydırıcı oynatma kipi ve hızı (varsayılandan farklıysa). */
     a?: Partial<AnimationSettings>;
+    /** Jeodezik ayarlarının varsayılandan farklı olanları. */
+    j?: Partial<GeodesicSettings>;
     /** Prob: açık mı, konum, yön açısı (yalnızca açıksa yazılır). */
     p?: { a?: number[]; t?: number; u?: number; f?: 'b'; l?: 1; s?: 1; g?: 1; x?: string };
   }[];
@@ -130,6 +134,7 @@ function compactStep(scene: SharedStep): CompactStep {
       ...diff('a', o.animation, DEFAULT_ANIMATION),
       ...probeCompact(o.probe),
       ...diff('k', o.sections, DEFAULT_SECTIONS as SectionSettings<number>),
+      ...diff('j', o.geodesic, DEFAULT_GEODESIC),
     })),
   };
   const b: Compact['b'] = {};
@@ -186,6 +191,7 @@ function decodeStep(raw: Record<string, unknown>): SharedStep {
       animation: animationSettings(o.a),
       probe: probeSettings(o.p),
       sections: sectionSettings(o.k),
+      geodesic: geodesicSettings(o.j),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -242,6 +248,21 @@ function probeCompact(p: ProbeSettings): {
       ...(p.gauss ? { g: 1 as const } : {}),
       ...(p.extras.length ? { x: p.extras.map((e) => EXTRA_CODES[e]).join('') } : {}),
     },
+  };
+}
+
+/** Jeodezik ayarları (bağlantıdan): bozuk alanlar varsayılana döner. */
+function geodesicSettings(v: unknown): GeodesicSettings {
+  const g = isRecord(v) ? v : {};
+  const d = DEFAULT_GEODESIC;
+  const str = (x: unknown, fallback: string) => text(x, LIMITS.range) ?? fallback;
+  return {
+    enabled: g.enabled === true,
+    u: str(g.u, d.u),
+    v: str(g.v, d.v),
+    angle: isFiniteNumber(g.angle) ? g.angle : d.angle,
+    length: str(g.length, d.length),
+    circles: g.circles === true,
   };
 }
 

@@ -218,6 +218,25 @@ export const tr = {
     close: 'Kapat',
   },
 
+  geodesic: {
+    toggle: 'Jeodezik',
+    title:
+      'Jeodezik atışı: yüzeyde en düz yol (u, v düzleminde RK45). Açık yüzeyde prob açıksa probun noktasından ve yön okundan atılır; prob sürüklenerek nişan alınır.',
+    fromProbe: 'probdan (noktayı ve yön okunu sürükleyin)',
+    auto: 'otomatik',
+    angle: 'Başlangıç açısı (derece; parametrik yüzeyde r_u yönünden teğet düzlemde)',
+    length: 'Yay uzunluğu (boş: kutunun 1,5 katı)',
+    circles: 'Jeodezik çemberler',
+    circlesTitle:
+      "Başlangıçtan eşit metrik açıyla 24 jeodezik ve üç yarıçapta jeodezik çemberler (en büyüğü s/2 ya da kutu boyunun 0,15'i)",
+    readout: (s: string, drift: string, c0: string, c1: string) =>
+      `s = ${s} · hız sapması ${drift} · Clairaut L_z ${c0} → ${c1} (dönel yüzeyde sabit)`,
+    stops: {
+      domain: 'tanım bölgesinden ya da kutudan çıktı',
+      singular: 'tekil noktada durdu',
+    },
+  },
+
   curveExtras: {
     label: 'Ekler',
     evolute: 'Evolüt',

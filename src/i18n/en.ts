@@ -215,6 +215,25 @@ export const en: Messages = {
     close: 'Close',
   },
 
+  geodesic: {
+    toggle: 'Geodesic',
+    title:
+      'Geodesic shooting: the straightest path on the surface (RK45 in the u, v plane). On z = f(x, y) with the probe on, it starts at the probe point along its direction arrow; drag the probe to aim.',
+    fromProbe: 'from the probe (drag the point and the direction arrow)',
+    auto: 'auto',
+    angle: 'Initial angle (degrees; on parametric surfaces measured from r_u in the tangent plane)',
+    length: 'Arc length (empty: 1.5 × the box)',
+    circles: 'Geodesic circles',
+    circlesTitle:
+      '24 geodesics at equal metric angles from the start, and geodesic circles at three radii (the largest is s/2 or 0.15 × the box)',
+    readout: (s, drift, c0, c1) =>
+      `s = ${s} · speed drift ${drift} · Clairaut L_z ${c0} → ${c1} (constant on a surface of revolution)`,
+    stops: {
+      domain: 'left the parameter domain or the box',
+      singular: 'stopped at a singular point',
+    },
+  },
+
   curveExtras: {
     label: 'Extras',
     evolute: 'Evolute',

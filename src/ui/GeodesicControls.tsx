@@ -1,0 +1,132 @@
+import { formatNumber } from '../core/format.ts';
+import type { GeodesicSettings } from '../core/geodesicSettings.ts';
+import { useT } from '../i18n/index.ts';
+import { useGeodesics } from '../state/GeodesicSync.ts';
+
+/**
+ * Yüzey satırında jeodezik atışı: başlangıç (u₀, v₀) ya da açık yüzeyde (x₀, y₀), açı ve
+ * uzunluk; jeodezik çemberler. Okuma: yay uzunluğu, hız sapması (doğruluk), Clairaut L_z
+ * başta ve sonda (dönel yüzeyde sabit kalmalı).
+ */
+export function GeodesicControls({
+  id,
+  value,
+  explicit,
+  fromProbe,
+  onChange,
+}: {
+  id: string;
+  value: GeodesicSettings;
+  explicit: boolean;
+  /** Açık yüzeyde prob açık: başlangıç ve yön probdan. */
+  fromProbe: boolean;
+  onChange: (patch: Partial<GeodesicSettings>) => void;
+}) {
+  const t = useT();
+  const readout = useGeodesics((s) => s[id]);
+  const [a, b] = explicit ? ['x₀', 'y₀'] : ['u₀', 'v₀'];
+  const n = (v: number, d = 3) => (Number.isFinite(v) ? formatNumber(v, d) : '—');
+  return (
+    <div className="field-row geodesic-row">
+      <label className="field-check" title={t.geodesic.title}>
+        <input
+          type="checkbox"
+          checked={value.enabled}
+          onChange={(e) => onChange({ enabled: e.target.checked })}
+        />
+        {t.geodesic.toggle}
+      </label>
+      {value.enabled && (
+        <>
+          {fromProbe ? (
+            <span className="record-hint">{t.geodesic.fromProbe}</span>
+          ) : (
+            <>
+              <Field
+                label={a}
+                value={value.u}
+                placeholder={t.geodesic.auto}
+                onChange={(u) => onChange({ u })}
+              />
+              <Field
+                label={b}
+                value={value.v}
+                placeholder={t.geodesic.auto}
+                onChange={(v) => onChange({ v })}
+              />
+              <label className="geodesic-field">
+                <span>θ°</span>
+                <input
+                  className="bounds-input"
+                  type="number"
+                  step={5}
+                  value={value.angle}
+                  aria-label={t.geodesic.angle}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    if (e.target.value !== '' && Number.isFinite(v)) onChange({ angle: v });
+                  }}
+                />
+              </label>
+            </>
+          )}
+          <Field
+            label="s"
+            value={value.length}
+            placeholder={t.geodesic.auto}
+            title={t.geodesic.length}
+            onChange={(length) => onChange({ length })}
+          />
+          <label className="field-check" title={t.geodesic.circlesTitle}>
+            <input
+              type="checkbox"
+              checked={value.circles}
+              onChange={(e) => onChange({ circles: e.target.checked })}
+            />
+            {t.geodesic.circles}
+          </label>
+          {readout && (
+            <p className="geodesic-readout" role="status">
+              {t.geodesic.readout(
+                n(readout.arc),
+                readout.drift.toExponential(1),
+                n(readout.clairaut[0]),
+                n(readout.clairaut[1]),
+              )}
+              {readout.stop !== 'length' && ` · ${t.geodesic.stops[readout.stop]}`}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Field({
+  label,
+  value,
+  placeholder,
+  title,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  placeholder: string;
+  title?: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <label className="geodesic-field" title={title}>
+      <span>{label}</span>
+      <input
+        className="bounds-input"
+        value={value}
+        placeholder={placeholder}
+        spellCheck={false}
+        inputMode="decimal"
+        aria-label={title ?? label}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  );
+}
