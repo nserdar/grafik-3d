@@ -27,6 +27,23 @@ export const en: Messages = {
   length: 'length',
 
   probe: {
+    curvature: 'Curvature',
+    firstForm: 'I',
+    secondForm: 'II',
+    umbilic:
+      'Umbilic point: every direction is principal (κ₁ = κ₂); principal directions undefined.',
+    pointType: {
+      elliptic: 'Elliptic point (K > 0): the Dupin indicatrix is an ellipse.',
+      hyperbolic:
+        'Hyperbolic point (K < 0): Dupin is a pair of conjugate hyperbolas; the gaps are asymptotic directions.',
+      parabolic: 'Parabolic point (K = 0): Dupin is a pair of parallel lines.',
+      planar: 'Planar point (κ₁ = κ₂ = 0).',
+    },
+    euler: 'Euler: κ(θ) = κ₁ cos²θ + κ₂ sin²θ',
+    eulerValue: (deg, k) => `θ = ${deg}° → κ(θ) = ${k}`,
+    eulerHint:
+      'Tap a direction on the dial or turn it with ← → (θ is measured from the κ₁ direction).',
+    shape: 'Curvature detail (principal directions, Dupin, Euler)',
     toggle: 'Tangent plane and derivatives',
     title: (row: number) => `Probe · row ${row}`,
     plane: 'Tangent plane',

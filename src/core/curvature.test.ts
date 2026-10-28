@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { explicitCurvature, implicitCurvature, parametricCurvature } from './curvature.ts';
+import {
+  dupinCurve,
+  explicitCurvature,
+  explicitShape,
+  implicitCurvature,
+  implicitShape,
+  normalCurvature,
+  parametricCurvature,
+} from './curvature.ts';
 
 describe('eğrilikler', () => {
   it('açık: paraboloid z = (x² + y²)/2 tepesinde K = 1, H = 1; eyer K = −1, H = 0', () => {
@@ -65,5 +73,75 @@ describe('eğrilikler', () => {
     };
     expect(at(0.3, 0).K).toBeCloseTo(1 / (r * (R + r)), 12);
     expect(at(0.3, Math.PI).K).toBeCloseTo(-1 / (r * (R - r)), 12);
+  });
+});
+
+describe('nokta şekli', () => {
+  it('açık eyer z = (x² − y²)/2 tepesinde: κ₁ = 1 (x yönü), κ₂ = −1 (y yönü)', () => {
+    const s = explicitShape(0, 0, 1, 0, -1);
+    expect(s).toMatchObject({ E: 1, F: 0, G: 1, L: 1, M: 0, N: -1, K: -1, H: 0, umbilic: false });
+    expect(Math.abs(s.dir1[0])).toBeCloseTo(1, 12);
+    expect(Math.abs(s.dir2[1])).toBeCloseTo(1, 12);
+  });
+
+  it('döndürülmüş eyer z = xy: asal yönler köşegen (45°), birbirine dik', () => {
+    const s = explicitShape(0, 0, 0, 1, 0);
+    expect(s.k1).toBeCloseTo(1, 12);
+    expect(Math.abs(s.dir1[0])).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(Math.abs(s.dir1[1])).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(s.dir1[0] * s.dir2[0] + s.dir1[1] * s.dir2[1] + s.dir1[2] * s.dir2[2]).toBeCloseTo(
+      0,
+      12,
+    );
+  });
+
+  it('eğik noktada asal yön ikinci temel formun özvektörü: II(d, d) = κ', () => {
+    // z = x²/2 + 2y² + xy/3 + x/2 (eğim var: E, F, G birim değil)
+    const [fx, fy, fxx, fxy, fyy] = [0.5, 0, 1, 1 / 3, 4];
+    const s = explicitShape(fx, fy, fxx, fxy, fyy);
+    // d = a r_x + b r_y; ortak tabanda (a, b) için II/I oranı κ olmalı
+    // r_x, r_y'nin x, y bileşenleri birim: d'nin x, y'si (a, b)'ye orantılı
+    const ab = (d: readonly number[]): [number, number] => [d[0]!, d[1]!];
+    for (const [d, k] of [
+      [s.dir1, s.k1],
+      [s.dir2, s.k2],
+    ] as const) {
+      const [a, b] = ab(d);
+      const I = s.E * a * a + 2 * s.F * a * b + s.G * b * b;
+      const II = s.L * a * a + 2 * s.M * a * b + s.N * b * b;
+      expect(II / I).toBeCloseTo(k, 10);
+    }
+  });
+
+  it('küre: umbilik (örtük ve açık)', () => {
+    expect(implicitShape([2, 4, 4], [2, 0, 0, 2, 0, 2]).umbilic).toBe(true);
+    expect(explicitShape(0, 0, -0.5, 0, -0.5).umbilic).toBe(true);
+    expect(explicitShape(0, 0, 1, 0, 1.01).umbilic).toBe(false);
+  });
+
+  it('örtük ⇔ açık asal eğrilikler: F = xy − z (normal zıt: işaretler ters)', () => {
+    const [x, y] = [0.6, -1.1];
+    const e = explicitShape(y, x, 0, 1, 0);
+    const i = implicitShape([y, x, -1], [0, 1, 0, 0, 0, 0]);
+    expect(i.k1).toBeCloseTo(-e.k2, 10);
+    expect(i.k2).toBeCloseTo(-e.k1, 10);
+  });
+
+  it('Euler: κ(0) = κ₁, κ(π/2) = κ₂, ortalama H', () => {
+    const s = { k1: 3, k2: -1 };
+    expect(normalCurvature(s, 0)).toBe(3);
+    expect(normalCurvature(s, Math.PI / 2)).toBeCloseTo(-1, 12);
+    expect(normalCurvature(s, Math.PI / 4)).toBeCloseTo(1, 12);
+  });
+
+  it('Dupin: elipste hepsi tanımlı ve aynı işaret; hiperbolde asimptotlar kesilir', () => {
+    const ellipse = dupinCurve({ k1: 4, k2: 1 }, 72);
+    expect(ellipse.every((p) => p.sign === 1 && p.radius > 0 && p.radius <= 1)).toBe(true);
+    expect(Math.min(...ellipse.map((p) => p.radius))).toBeCloseTo(0.5, 6);
+    const hyper = dupinCurve({ k1: 1, k2: -1 }, 72);
+    expect(hyper.some((p) => Number.isNaN(p.radius))).toBe(true);
+    expect(new Set(hyper.filter((p) => !Number.isNaN(p.radius)).map((p) => p.sign))).toEqual(
+      new Set([1, -1]),
+    );
   });
 });

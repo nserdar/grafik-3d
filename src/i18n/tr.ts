@@ -30,6 +30,20 @@ export const tr = {
   toggleList: 'Listeyi aç/kapat',
 
   probe: {
+    curvature: 'Eğrilik',
+    firstForm: 'I',
+    secondForm: 'II',
+    umbilic: 'Umbilik nokta: her yön asal (κ₁ = κ₂), asal yönler tanımsız.',
+    pointType: {
+      elliptic: 'Eliptik nokta (K > 0): Dupin indikatrisi elips.',
+      hyperbolic: 'Hiperbolik nokta (K < 0): Dupin iki eşlenik hiperbol; kesik yönler asimptotik.',
+      parabolic: 'Parabolik nokta (K = 0): Dupin paralel iki doğru.',
+      planar: 'Düzlemsel nokta (κ₁ = κ₂ = 0).',
+    },
+    euler: 'Euler: κ(θ) = κ₁ cos²θ + κ₂ sin²θ',
+    eulerValue: (deg: string, k: string) => `θ = ${deg}° → κ(θ) = ${k}`,
+    eulerHint: 'Kadranda bir yöne dokunun ya da ← → ile çevirin (θ, κ₁ yönünden ölçülür).',
+    shape: 'Eğrilik ayrıntısı (asal yönler, Dupin, Euler)',
     toggle: 'Teğet düzlem ve türevler',
     title: (row: number) => `Prob · satır ${row}`,
     plane: 'Teğet düzlem',

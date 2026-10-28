@@ -1,3 +1,4 @@
+import { explicitShape, implicitShape, type SurfaceShape } from './curvature.ts';
 import { formatNumber } from './format.ts';
 
 /**
@@ -8,9 +9,9 @@ import { formatNumber } from './format.ts';
 export type Vec2 = [number, number];
 export type Vec3 = [number, number, number];
 
-/** f(x, y, out): değer döner; out = [f, ∂f/∂x, ∂f/∂y] (bkz. bindDual). */
+/** f(x, y, out): değer döner; out = [f, f_x, f_y, f_xx, f_xy, f_yy] (bkz. bindDual, order 2). */
 export type Dual2 = (x: number, y: number, out: Float64Array) => number;
-/** F(x, y, z, out): out = [F, ∂F/∂x, ∂F/∂y, ∂F/∂z]. */
+/** F(x, y, z, out): out = [F, F_x, F_y, F_z, F_xx, F_xy, F_xz, F_yy, F_yz, F_zz] (order 2). */
 export type Dual3 = (x: number, y: number, z: number, out: Float64Array) => number;
 
 /** z = f(x, y) yüzeyinde prob. */
@@ -25,6 +26,8 @@ export interface ExplicitProbe {
   slope: number;
   /** Birim normal, yukarı bakan: (−f_x, −f_y, 1)/‖·‖ */
   normal: Vec3;
+  /** Noktadaki şekil (ikinci türevler tanımlıysa). */
+  shape: SurfaceShape | null;
 }
 
 /** F(x, y, z) = 0 yüzeyinde prob. */
@@ -34,6 +37,7 @@ export interface ImplicitProbe {
   /** ∇F: teğet düzlem ∇F · (r − p) = 0. */
   gradient: Vec3;
   normal: Vec3;
+  shape: SurfaceShape | null;
 }
 
 export type Probe = ExplicitProbe | ImplicitProbe;
@@ -41,11 +45,12 @@ export type Probe = ExplicitProbe | ImplicitProbe;
 const finite = (...v: number[]) => v.every(Number.isFinite);
 
 export function explicitProbe(f: Dual2, x: number, y: number, angle: number): ExplicitProbe | null {
-  const out = new Float64Array(3);
+  const out = new Float64Array(6);
   const z = f(x, y, out);
   const fx = out[1]!;
   const fy = out[2]!;
   if (!finite(x, y, z, fx, fy)) return null;
+  const second = [out[3]!, out[4]!, out[5]!] as const;
   const direction: Vec2 = [Math.cos(angle), Math.sin(angle)];
   const len = Math.hypot(fx, fy, 1);
   return {
@@ -55,16 +60,24 @@ export function explicitProbe(f: Dual2, x: number, y: number, angle: number): Ex
     direction,
     slope: fx * direction[0] + fy * direction[1],
     normal: [-fx / len, -fy / len, 1 / len],
+    shape: finite(...second) ? explicitShape(fx, fy, ...second) : null,
   };
 }
 
 export function implicitProbe(F: Dual3, p: Vec3): ImplicitProbe | null {
-  const out = new Float64Array(4);
+  const out = new Float64Array(10);
   F(p[0], p[1], p[2], out);
   const g: Vec3 = [out[1]!, out[2]!, out[3]!];
   const len = Math.hypot(...g);
   if (!finite(...p, ...g) || len === 0) return null;
-  return { kind: 'implicit', point: p, gradient: g, normal: [g[0] / len, g[1] / len, g[2] / len] };
+  const h = [out[4]!, out[5]!, out[6]!, out[7]!, out[8]!, out[9]!] as const;
+  return {
+    kind: 'implicit',
+    point: p,
+    gradient: g,
+    normal: [g[0] / len, g[1] / len, g[2] / len],
+    shape: finite(...h) ? implicitShape(g, h) : null,
+  };
 }
 
 /**
@@ -78,7 +91,7 @@ export function projectToImplicit(
   maxMove: number,
   iterations = 20,
 ): Vec3 | null {
-  const out = new Float64Array(4);
+  const out = new Float64Array(10);
   let q: Vec3 = [...p];
   for (let i = 0; i < iterations; i++) {
     const v = F(q[0], q[1], q[2], out);
@@ -114,6 +127,11 @@ export interface ProbeSettings {
   frame: 'frenet' | 'bishop';
   /** Çerçeveyi eğri boyunca birçok noktada da göster (dönme/takla karşılaştırması). */
   along: boolean;
+  /**
+   * Yüzey probunda eğrilik ayrıntısı: temel formlar, K, H, κ₁, κ₂, asal yön glifleri, Dupin
+   * indikatrisi ve Euler kadranı.
+   */
+  shape: boolean;
 }
 
 export const DEFAULT_PROBE: ProbeSettings = {
@@ -123,6 +141,7 @@ export const DEFAULT_PROBE: ProbeSettings = {
   t: null,
   frame: 'frenet',
   along: false,
+  shape: false,
 };
 
 const num = (v: number) => formatNumber(v, 3);

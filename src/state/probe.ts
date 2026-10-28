@@ -87,11 +87,12 @@ export function probeSurface(entry: Entry, values: Params): ProbeSurface | null 
       },
     };
   } else if (entry.kind === 'implicit') {
-    const F = bindDual(toDualSource(entry.expr, ['x', 'y', 'z'], ['x', 'y', 'z'], 1), params);
+    // İkinci mertebe: Hessian noktadaki şekil (eğrilikler, asal yönler) için
+    const F = bindDual(toDualSource(entry.expr, ['x', 'y', 'z'], ['x', 'y', 'z'], 2), params);
     surface = { kind: 'implicit', F: (x, y, z, out) => F(x, y, z, out) };
   } else {
     const expr = (entry as Extract<Entry, { kind: 'explicit' | 'function' }>).expr;
-    const f = bindDual(toDualSource(expr, ['x', 'y'], ['x', 'y'], 1), params);
+    const f = bindDual(toDualSource(expr, ['x', 'y'], ['x', 'y'], 2), params);
     surface = { kind: 'explicit', f: (x, y, out) => f(x, y, out) };
   }
   cache.set(entry, { key, surface });

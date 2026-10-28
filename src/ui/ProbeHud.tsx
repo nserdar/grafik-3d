@@ -1,7 +1,9 @@
 import { convertLatexToMarkup } from 'mathlive';
+import { useState } from 'react';
+import { normalCurvature, type SurfaceShape } from '../core/curvature.ts';
 import { formatNumber } from '../core/format.ts';
 import { tangentPlaneLatex, vectorText, type Probe } from '../core/probe.ts';
-import { useT } from '../i18n/index.ts';
+import { useT, type Messages } from '../i18n/index.ts';
 import { PROBE_COLORS } from '../scene/probeMeshes.ts';
 import { resolveObjects } from '../state/analyze.ts';
 import { useObjects } from '../state/objects.ts';
@@ -36,7 +38,14 @@ export function ProbeHud() {
       {probes.map(({ obj, index, probe }) => (
         <section key={obj.id} aria-label={t.probe.title(index + 1)}>
           <h2>{t.probe.title(index + 1)}</h2>
-          {probe.kind === 'curve' ? <CurveRows probe={probe} /> : <SurfaceRows probe={probe} />}
+          {probe.kind === 'curve' ? (
+            <CurveRows probe={probe} />
+          ) : (
+            <>
+              <SurfaceRows probe={probe} />
+              {obj.probe.shape && probe.shape && <ShapeRows shape={probe.shape} />}
+            </>
+          )}
         </section>
       ))}
       {fluxes.map(({ obj, index, flux }) => (
@@ -92,6 +101,144 @@ function SurfaceRows({ probe }: { probe: Probe }) {
         dangerouslySetInnerHTML={{ __html: convertLatexToMarkup(tangentPlaneLatex(probe)) }}
       />
     </>
+  );
+}
+
+/** Göreli eşik: |K| bundan küçükse parabolik, κ'lar küçükse düzlemsel nokta. */
+const FLAT = 1e-9;
+
+/** Noktanın türü (Gauss eğriliğinin işaretine göre). */
+function pointType(s: SurfaceShape): keyof Messages['probe']['pointType'] {
+  const scale = Math.max(Math.abs(s.k1), Math.abs(s.k2));
+  if (scale < FLAT) return 'planar';
+  if (Math.abs(s.K) < FLAT * scale * scale) return 'parabolic';
+  return s.K > 0 ? 'elliptic' : 'hyperbolic';
+}
+
+/** Eğrilik ayrıntısı: temel formlar, K, H, asal eğrilikler ve yönler, nokta türü, Euler kadranı. */
+function ShapeRows({ shape }: { shape: SurfaceShape }) {
+  const t = useT();
+  const type = pointType(shape);
+  return (
+    <>
+      <h3 className="probe-subtitle">{t.probe.curvature}</h3>
+      <dl>
+        <Row
+          color={PROBE_COLORS.plane}
+          label={t.probe.firstForm}
+          value={`E = ${n3(shape.E)}  F = ${n3(shape.F)}  G = ${n3(shape.G)}`}
+        />
+        <Row
+          color={PROBE_COLORS.plane}
+          label={t.probe.secondForm}
+          value={`L = ${n3(shape.L)}  M = ${n3(shape.M)}  N = ${n3(shape.N)}`}
+        />
+        <Row color={PROBE_COLORS.normal} label="K" value={n3(shape.K)} />
+        <Row color={PROBE_COLORS.normal} label="H" value={n3(shape.H)} />
+        <Row
+          color={PROBE_COLORS.k1}
+          label="κ₁"
+          value={shape.umbilic ? n3(shape.k1) : `${n3(shape.k1)}  ${vec(shape.dir1)}`}
+        />
+        <Row
+          color={PROBE_COLORS.k2}
+          label="κ₂"
+          value={shape.umbilic ? n3(shape.k2) : `${n3(shape.k2)}  ${vec(shape.dir2)}`}
+        />
+      </dl>
+      <p className="probe-note">
+        {shape.umbilic && type !== 'planar' ? t.probe.umbilic : t.probe.pointType[type]}
+      </p>
+      <EulerDial k1={shape.k1} k2={shape.k2} />
+    </>
+  );
+}
+
+const DIAL = 64;
+const STEP = Math.PI / 36;
+
+/**
+ * Euler normal kesit kadranı: θ yönündeki normal kesit eğriliği κ(θ) kutupsal grafik olarak
+ * (yarıçap |κ|, renk işaret); seçilen yön ve değeri. θ = 0 κ₁ yönü, θ = 90° κ₂ yönü.
+ */
+function EulerDial({ k1, k2 }: { k1: number; k2: number }) {
+  const t = useT();
+  const [theta, setTheta] = useState(Math.PI / 6);
+  const max = Math.max(Math.abs(k1), Math.abs(k2)) || 1;
+  const r = DIAL * 0.82;
+  // Kutupsal eğri: işarete göre ayrı parçalar
+  const paths: { sign: number; d: string }[] = [];
+  let last = 0;
+  for (let i = 0; i <= 180; i++) {
+    const a = (2 * Math.PI * i) / 180;
+    const k = normalCurvature({ k1, k2 }, a);
+    const sign = Math.sign(k) || 1;
+    const x = (r * Math.abs(k) * Math.cos(a)) / max;
+    const y = (-r * Math.abs(k) * Math.sin(a)) / max;
+    if (sign !== last || paths.length === 0) {
+      paths.push({ sign, d: `M${x.toFixed(2)} ${y.toFixed(2)}` });
+      last = sign;
+    } else paths[paths.length - 1]!.d += `L${x.toFixed(2)} ${y.toFixed(2)}`;
+  }
+  const k = normalCurvature({ k1, k2 }, theta);
+  const tip = [(r * Math.cos(theta)).toFixed(2), (-r * Math.sin(theta)).toFixed(2)];
+  const deg = formatNumber(((theta * 180) / Math.PI + 360) % 360, 0);
+  const pick = (e: React.PointerEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - (box.left + box.width / 2);
+    const y = e.clientY - (box.top + box.height / 2);
+    setTheta(Math.atan2(-y, x));
+  };
+  return (
+    <div className="euler">
+      <svg
+        className="euler-dial"
+        viewBox={`${-DIAL} ${-DIAL} ${2 * DIAL} ${2 * DIAL}`}
+        role="slider"
+        tabIndex={0}
+        aria-label={t.probe.euler}
+        aria-valuemin={0}
+        aria-valuemax={360}
+        aria-valuenow={Number(deg)}
+        aria-valuetext={t.probe.eulerValue(deg, n3(k))}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          pick(e);
+        }}
+        onPointerMove={(e) => e.buttons && pick(e)}
+        onKeyDown={(e) => {
+          const d =
+            e.key === 'ArrowLeft' || e.key === 'ArrowDown'
+              ? -1
+              : e.key === 'ArrowRight' || e.key === 'ArrowUp'
+                ? 1
+                : 0;
+          if (!d) return;
+          e.preventDefault();
+          setTheta((a) => a + d * STEP);
+        }}
+      >
+        <circle r={r} className="euler-ring" />
+        <line x1={-r} y1={0} x2={r} y2={0} stroke={PROBE_COLORS.k1} strokeWidth={1.5} />
+        <line x1={0} y1={-r} x2={0} y2={r} stroke={PROBE_COLORS.k2} strokeWidth={1.5} />
+        {paths.map((p, i) => (
+          <path
+            key={i}
+            d={p.d}
+            fill="none"
+            stroke={p.sign > 0 ? PROBE_COLORS.dupinPositive : PROBE_COLORS.dupinNegative}
+            strokeWidth={2}
+          />
+        ))}
+        <line x1={0} y1={0} x2={tip[0]} y2={tip[1]} className="euler-hand" />
+        <circle cx={tip[0]} cy={tip[1]} r={3.5} className="euler-knob" />
+      </svg>
+      <div className="euler-text">
+        <div>{t.probe.euler}</div>
+        <strong>{t.probe.eulerValue(deg, n3(k))}</strong>
+        <div className="probe-note">{t.probe.eulerHint}</div>
+      </div>
+    </div>
   );
 }
 

@@ -92,7 +92,7 @@ export class ProbeSync {
       const group =
         probe.kind === 'curve'
           ? buildCurveProbe(probe, scale, span)
-          : buildProbe(probe, scale, span);
+          : buildProbe(probe, scale, span, obj.probe.shape);
       group.name = obj.id;
       this.overlays.set(obj.id, group);
       this.view.addOverlay(group);

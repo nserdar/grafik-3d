@@ -7,6 +7,7 @@ import {
   MeshStandardMaterial,
 } from 'three';
 import type { Scale } from '../core/bounds.ts';
+import { dupinCurve, type SurfaceShape } from '../core/curvature.ts';
 import type { Probe, Vec3 } from '../core/probe.ts';
 import type { CurveView } from '../state/probe.ts';
 import type { Point3 } from '../geometry/curve.ts';
@@ -28,6 +29,11 @@ export const PROBE_COLORS = {
   B: '#56b4e9',
   acceleration: '#e69f00',
   circle: '#cc79a7',
+  /** Yüzeyde eğrilik ayrıntısı: asal yönler ve Dupin indikatrisinin iki işareti */
+  k1: '#e69f00',
+  k2: '#009e73',
+  dupinPositive: '#b2182b',
+  dupinNegative: '#2166ac',
 } as const;
 
 /** Sürüklenebilir tutamaklar: nokta ve yön okunun ucu. */
@@ -46,6 +52,9 @@ const SIZE = {
   shaft: 0.005,
   head: 0.03,
   headRadius: 0.012,
+  /** Asal yön glifinin yarı boyu ve Dupin indikatrisinin en büyük yarıçapı */
+  principal: 0.11,
+  dupin: 0.09,
 };
 
 const mul = (a: Vec3, k: Scale): Point3 => [a[0] * k[0], a[1] * k[1], a[2] * k[2]];
@@ -95,7 +104,7 @@ function squareMesh(c: Point3, n: Point3, h: number): MeshData {
  * Probun sahne nesneleri (dünya koordinatı: veri × ölçek). Teğet düzlemin dünya normali
  * ters-devrik dönüşümle bulunur (n / k); düzlem ve normal ekranda yüzeye dik görünür.
  */
-export function buildProbe(probe: Probe, scale: Scale, span: number): Group {
+export function buildProbe(probe: Probe, scale: Scale, span: number, shape = false): Group {
   const group = new Group();
   const p = mul(probe.point, scale);
   const n = unit([
@@ -124,7 +133,9 @@ export function buildProbe(probe: Probe, scale: Scale, span: number): Group {
   group.add(plane);
   group.add(arrow(add(p, n, span * SIZE.normal), PROBE_COLORS.normal));
 
-  if (probe.kind === 'explicit') {
+  if (shape && probe.shape) {
+    group.add(shapeGlyphs(probe.shape, p, scale, span));
+  } else if (probe.kind === 'explicit') {
     const [gx, gy] = probe.gradient;
     // Gradyan tanım düzleminde bir vektördür; noktanın yüksekliğinde yatay çizilir.
     const g: Point3 = [gx * scale[0], gy * scale[1], 0];
@@ -152,6 +163,52 @@ export function buildProbe(probe: Probe, scale: Scale, span: number): Group {
   point.userData.probeHandle = 'point' satisfies ProbeHandle;
   group.add(point);
   return group;
+}
+
+/**
+ * Eğrilik ayrıntısı: teğet düzlemde iki asal yön (çift yönlü çubuk, umbilikte çizilmez) ve
+ * Dupin indikatrisi κ₁x² + κ₂y² = ±1 (elips: K > 0; iki eşlenik hiperbol: K < 0; paralel doğrular:
+ * K = 0). Veri koordinatında kurulup ölçeklenir.
+ */
+function shapeGlyphs(s: SurfaceShape, p: Point3, scale: Scale, span: number): Group {
+  const g = new Group();
+  const dir = (v: readonly number[]) =>
+    unit([v[0]! * scale[0], v[1]! * scale[1], v[2]! * scale[2]]);
+  if (!s.umbilic) {
+    for (const [d, color] of [
+      [s.dir1, PROBE_COLORS.k1],
+      [s.dir2, PROBE_COLORS.k2],
+    ] as const) {
+      const u = dir(d);
+      const h = span * SIZE.principal;
+      g.add(mesh(segmentMesh(add(p, u, -h), add(p, u, h), span * SIZE.shaft), color));
+    }
+  }
+  // Dupin: işaret değiştiği ya da asimptota (NaN) varıldığı yerde kırılan parçalar
+  const R = span * SIZE.dupin;
+  const d1 = dir(s.dir1);
+  const d2 = dir(s.dir2);
+  const pieces: { sign: number; points: Point3[] }[] = [];
+  let current: { sign: number; points: Point3[] } | null = null;
+  for (const q of dupinCurve(s)) {
+    if (!Number.isFinite(q.radius) || q.sign === 0) {
+      current = null;
+      continue;
+    }
+    if (!current || current.sign !== q.sign) {
+      current = { sign: q.sign, points: [] };
+      pieces.push(current);
+    }
+    const r = R * q.radius;
+    current.points.push(add(add(p, d1, r * Math.cos(q.theta)), d2, r * Math.sin(q.theta)));
+  }
+  for (const sign of [1, -1]) {
+    const lines = pieces.filter((x) => x.sign === sign && x.points.length > 1).map((x) => x.points);
+    if (lines.length === 0) continue;
+    const color = sign > 0 ? PROBE_COLORS.dupinPositive : PROBE_COLORS.dupinNegative;
+    g.add(mesh(tubeMesh(lines, span * SIZE.shaft * 0.6, 6), color));
+  }
+  return g;
 }
 
 /** Salınım çemberi bu kadar büyükse (kutu boyunun katı) çizilmez: neredeyse doğru. */

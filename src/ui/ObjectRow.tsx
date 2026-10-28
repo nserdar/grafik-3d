@@ -213,6 +213,16 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             {entry.kind === 'curve' ? t.probe.curveToggle : t.probe.toggle}
           </label>
         )}
+        {entry.kind !== 'curve' && probeable(entry) && obj.probe.enabled && (
+          <label className="field-check probe-toggle">
+            <input
+              type="checkbox"
+              checked={obj.probe.shape}
+              onChange={(e) => update(obj.id, { probe: { ...obj.probe, shape: e.target.checked } })}
+            />
+            {t.probe.shape}
+          </label>
+        )}
         {entry.kind === 'curve' && obj.probe.enabled && (
           <div className="field-row frame-row">
             <select

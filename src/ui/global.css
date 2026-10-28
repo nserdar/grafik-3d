@@ -1566,3 +1566,56 @@ button,
   font: inherit;
   font-weight: 600;
 }
+
+/* Prob: eğrilik ayrıntısı ve Euler kadranı */
+.probe-subtitle {
+  margin: 8px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.probe-note {
+  margin: 4px 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.euler {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.euler-dial {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  touch-action: none;
+  cursor: crosshair;
+  border-radius: 50%;
+}
+
+.euler-dial:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.euler-ring {
+  fill: color-mix(in srgb, var(--fg) 4%, transparent);
+  stroke: var(--line);
+}
+
+.euler-hand {
+  stroke: var(--fg);
+  stroke-width: 1.5;
+}
+
+.euler-knob {
+  fill: var(--fg);
+}
+
+.euler-text {
+  font-size: 12px;
+  line-height: 1.4;
+}
