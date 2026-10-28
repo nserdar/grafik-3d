@@ -20,6 +20,7 @@ import { FluxSync } from '../state/FluxSync.ts';
 import { IntegralSync } from '../state/IntegralSync.ts';
 import { PointDragSync } from '../state/PointDragSync.ts';
 import { DropLineSync } from '../state/DropLineSync.ts';
+import { GaussSync } from '../state/GaussSync.ts';
 import { StreamSync } from '../state/StreamSync.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
@@ -36,6 +37,7 @@ import { Viewport } from './Viewport.tsx';
 
 export function App() {
   const [view, setView] = useState<SceneView | null>(null);
+
   const presenting = usePresentation((s) => s.presenting);
   const hasSteps = usePresentation((s) => s.steps.length > 0);
   const [embedded] = useState(() => isEmbed());
@@ -124,6 +126,7 @@ export function App() {
     const fluxes = new FluxSync(view);
     const curls = new CurlSync(view);
     const pointDrags = new PointDragSync(view);
+    const gauss = new GaussSync(view);
     const dropLines = new DropLineSync(view);
     dropLines.setEnabled(useDisplay.getState().dropLines);
     const unsubscribeDisplay = useDisplay.subscribe((s, prev) => {
@@ -159,6 +162,7 @@ export function App() {
       pointDrags.dispose();
       unsubscribeDisplay();
       dropLines.dispose();
+      gauss.dispose();
       integrals.dispose();
       sync.dispose();
     };

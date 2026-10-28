@@ -1619,3 +1619,15 @@ button,
   font-size: 12px;
   line-height: 1.4;
 }
+
+/* Bağlı Gauss haritası küçük resmi (çizim tuvalde; bu çerçeve ve başlık) */
+.gauss-label {
+  position: absolute;
+  z-index: 1;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  pointer-events: none;
+}

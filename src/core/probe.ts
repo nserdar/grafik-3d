@@ -132,6 +132,8 @@ export interface ProbeSettings {
    * indikatrisi ve Euler kadranı.
    */
   shape: boolean;
+  /** Bağlı Gauss haritası: köşede birim küre, probun normali ve çevresindeki yamanın görüntüsü. */
+  gauss: boolean;
 }
 
 export const DEFAULT_PROBE: ProbeSettings = {
@@ -142,6 +144,7 @@ export const DEFAULT_PROBE: ProbeSettings = {
   frame: 'frenet',
   along: false,
   shape: false,
+  gauss: false,
 };
 
 const num = (v: number) => formatNumber(v, 3);

@@ -215,6 +215,14 @@ export const en: Messages = {
     close: 'Close',
   },
 
+  gauss: {
+    toggle: 'Linked Gauss map (unit sphere in the corner)',
+    title: 'Gauss map n(p)',
+    label: 'Gauss',
+    ratio: (r, k) => `image area / patch area = ${r}  (K = ${k})`,
+    hint: "The sphere shows the image of the surface's unit normals (colour: height on the surface). Yellow: the patch around the probe; the area ratio approaches K, and on a saddle the image is reversed (negative). Tap the sphere: the probe moves to the point with that normal.",
+  },
+
   ar: {
     button: 'View in AR',
     title: 'View in AR',

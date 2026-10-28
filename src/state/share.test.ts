@@ -191,6 +191,7 @@ describe('prob ayarları', () => {
       frame: 'bishop' as const,
       along: true,
       shape: true,
+      gauss: true,
     };
     const open = { ...scene, objects: [obj('z=x', { probe })] };
     expect(decodeScene(encodeScene(open))!.objects[0]!.probe).toEqual({
@@ -201,6 +202,7 @@ describe('prob ayarları', () => {
       frame: 'bishop',
       along: true,
       shape: true,
+      gauss: true,
     });
   });
 });

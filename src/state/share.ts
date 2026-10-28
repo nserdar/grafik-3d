@@ -101,7 +101,7 @@ interface CompactStep {
     /** Kaydırıcı oynatma kipi ve hızı (varsayılandan farklıysa). */
     a?: Partial<AnimationSettings>;
     /** Prob: açık mı, konum, yön açısı (yalnızca açıksa yazılır). */
-    p?: { a?: number[]; t?: number; u?: number; f?: 'b'; l?: 1; s?: 1 };
+    p?: { a?: number[]; t?: number; u?: number; f?: 'b'; l?: 1; s?: 1; g?: 1 };
   }[];
   b?: { x?: AxisText; y?: AxisText; z?: AxisText };
   e?: 1;
@@ -227,7 +227,7 @@ function diff<K extends string, T extends object>(key: K, value: T, defaults: T)
 const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
 
 function probeCompact(p: ProbeSettings): {
-  p?: { a?: number[]; t?: number; u?: number; f?: 'b'; l?: 1; s?: 1 };
+  p?: { a?: number[]; t?: number; u?: number; f?: 'b'; l?: 1; s?: 1; g?: 1 };
 } {
   if (!p.enabled) return {};
   return {
@@ -238,6 +238,7 @@ function probeCompact(p: ProbeSettings): {
       ...(p.frame === 'bishop' ? { f: 'b' as const } : {}),
       ...(p.along ? { l: 1 as const } : {}),
       ...(p.shape ? { s: 1 as const } : {}),
+      ...(p.gauss ? { g: 1 as const } : {}),
     },
   };
 }
@@ -258,6 +259,7 @@ function probeSettings(v: unknown): ProbeSettings {
     frame: v.f === 'b' ? 'bishop' : 'frenet',
     along: v.l === 1,
     shape: v.s === 1,
+    gauss: v.g === 1,
   };
 }
 

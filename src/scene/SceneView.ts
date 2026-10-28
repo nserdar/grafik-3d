@@ -127,6 +127,8 @@ export class SceneView {
   private morphUntil = 0;
   /** Bağlı vurgulanan satır (liste ↔ sahne). */
   private highlightId: string | null = null;
+  private afterDraw: ((renderer: WebGLRenderer) => void) | null = null;
+  private readonly surfaceListeners = new Set<(id: string) => void>();
   /** Derinlik ipuçları: temas gölgesi (sahne değişince yeniden çizilir) ve sis. */
   private shadow: ContactShadow | null = null;
   private shadowDirty = false;
@@ -263,6 +265,7 @@ export class SceneView {
     if (from && mesh instanceof Mesh) this.morph(mesh, from);
     if (id === this.highlightId) applyHighlight(mesh, true);
     this.shadowDirty = true;
+    for (const l of this.surfaceListeners) l(id);
     this.requestRender();
   }
 
@@ -336,6 +339,7 @@ export class SceneView {
     disposeObject(old);
     this.objects.delete(id);
     this.shadowDirty = true;
+    for (const l of this.surfaceListeners) l(id);
     this.requestRender();
   }
 
@@ -697,10 +701,33 @@ export class SceneView {
     this.draw();
   };
 
-  /** Ekrana çizim: önce derinlik ipuçları güncellenir. */
+  /** Ekrana çizim: önce derinlik ipuçları güncellenir; sonra varsa üst katman (Gauss resmi). */
   private draw() {
     this.prepare(this.camera);
     this.renderScene(this.camera, null);
+    this.afterDraw?.(this.renderer);
+  }
+
+  /** Ana çizimden sonra ekrana çizen ek (köşedeki küçük resimler); null kaldırır. */
+  setAfterDraw(fn: ((renderer: WebGLRenderer) => void) | null) {
+    this.afterDraw = fn;
+    this.requestRender();
+  }
+
+  /** Bir satırın ağı sahneye konunca ya da kaldırılınca haber verir. */
+  onSurfaceChange(listener: (id: string) => void): () => void {
+    this.surfaceListeners.add(listener);
+    return () => this.surfaceListeners.delete(listener);
+  }
+
+  /** Kameranın hedeften kameraya doğru birim yönü. */
+  viewDirection(): Vector3 {
+    return this.camera.position.clone().sub(this.controls.target).normalize();
+  }
+
+  /** Sahne zemin rengi (temaya göre). */
+  backgroundColor(): number {
+    return this.theme.background;
   }
 
   /** Sıradan bağımsız saydamlık açıksa ve yarı saydam nesne varsa onunla, değilse düz çizim. */

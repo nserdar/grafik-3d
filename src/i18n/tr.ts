@@ -218,6 +218,14 @@ export const tr = {
     close: 'Kapat',
   },
 
+  gauss: {
+    toggle: 'Bağlı Gauss haritası (köşede birim küre)',
+    title: 'Gauss haritası n(p)',
+    label: 'Gauss',
+    ratio: (r: string, k: string) => `görüntü alanı / yama alanı = ${r}  (K = ${k})`,
+    hint: "Küre, yüzeyin birim normallerinin görüntüsü (renk yüzeydeki yükseklik). Sarı: probun çevresindeki yama; alan oranı K'ya yaklaşır, eyerde görüntü ters döner (negatif). Küreye dokunun: prob o normale sahip noktaya gider.",
+  },
+
   ar: {
     button: "AR'da görüntüle",
     title: "AR'da görüntüle",

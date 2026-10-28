@@ -13,6 +13,7 @@ import { fluxOf, type FluxView } from '../state/flux.ts';
 import { FLUX_COLORS } from '../state/FluxSync.ts';
 import { probeOf, type AnyProbe, type CurveView } from '../state/probe.ts';
 import { useSettings } from '../state/settings.ts';
+import { useGauss } from '../state/GaussSync.ts';
 
 /** Probların değerleri: nokta, gradyan, yönlü türev, normal ve teğet düzlem. */
 export function ProbeHud() {
@@ -44,6 +45,7 @@ export function ProbeHud() {
             <>
               <SurfaceRows probe={probe} />
               {obj.probe.shape && probe.shape && <ShapeRows shape={probe.shape} />}
+              {obj.probe.gauss && <GaussRow id={obj.id} K={probe.shape?.K ?? NaN} />}
             </>
           )}
         </section>
@@ -100,6 +102,26 @@ function SurfaceRows({ probe }: { probe: Probe }) {
         style={{ borderColor: PROBE_COLORS.plane }}
         dangerouslySetInnerHTML={{ __html: convertLatexToMarkup(tangentPlaneLatex(probe)) }}
       />
+    </>
+  );
+}
+
+/** Bağlı Gauss haritası: yamanın görüntü alanı / alanı ve noktadaki K (Gauss'un teoremi). */
+function GaussRow({ id, K }: { id: string; K: number }) {
+  const t = useT();
+  const gauss = useGauss();
+  if (gauss.id !== id) return null;
+  return (
+    <>
+      <h3 className="probe-subtitle">{t.gauss.title}</h3>
+      <dl>
+        <Row
+          color={PROBE_COLORS.point}
+          label={t.gauss.label}
+          value={t.gauss.ratio(n3(gauss.ratio), n3(K))}
+        />
+      </dl>
+      <p className="probe-note">{t.gauss.hint}</p>
     </>
   );
 }
