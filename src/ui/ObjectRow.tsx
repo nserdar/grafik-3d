@@ -21,7 +21,7 @@ import { PLAY_MODES, SPEEDS, type PlayMode } from '../core/animate.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
 import { CURL_ARROW_COLOR } from '../geometry/jobs.ts';
 import { FLUX_COLORS } from '../state/FluxSync.ts';
-import type { ShadingSettings } from '../core/shading.ts';
+import { CURVATURE_MODES, isCurvatureMode, type ShadingSettings } from '../core/shading.ts';
 import type { SectionSettings } from '../core/sections.ts';
 import type { Axis } from '../core/classify.ts';
 import {
@@ -245,6 +245,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
           <ShadingControls
             value={obj.shading}
             lines={entry.kind !== 'curve'}
+            curvature={drawState?.curvature}
             onChange={(patch) => update(obj.id, { shading: { ...obj.shading, ...patch } })}
           />
         )}
@@ -491,10 +492,14 @@ function shadable(entry: Entry): boolean {
 function ShadingControls({
   value,
   lines,
+  curvature,
   onChange,
 }: {
   value: ShadingSettings;
+  /** Yüzey (eğri değil): kontur/ızgara ve eğrilik kipleri. */
   lines: boolean;
+  /** Eğriliğe göre boyamada ölçeğin aralığı (worker'dan). */
+  curvature: readonly [number, number] | undefined;
   onChange: (patch: Partial<ShadingSettings>) => void;
 }) {
   const t = useT();
@@ -508,9 +513,29 @@ function ShadingControls({
       >
         <option value="solid">{t.shading.solid}</option>
         <option value="height">{t.shading.height}</option>
+        {lines && (
+          <optgroup label={t.shading.curvatureGroup}>
+            {CURVATURE_MODES.map((m) => (
+              <option key={m} value={m}>
+                {t.shading.curvature[m]}
+              </option>
+            ))}
+          </optgroup>
+        )}
       </select>
       {value.colorMode === 'height' && (
         <span className="field-gradient" style={{ background: GRADIENT }} aria-hidden />
+      )}
+      {isCurvatureMode(value.colorMode) && curvature && (
+        <span
+          className="field-legend"
+          aria-label={t.shading.curvature[value.colorMode]}
+          title={t.shading.curvatureHint}
+        >
+          {formatNumber(curvature[0], 3)}
+          <span className="field-gradient" style={{ background: DIVERGING_GRADIENT }} />
+          {formatNumber(curvature[1], 3)}
+        </span>
       )}
       {lines && (
         <>
@@ -552,6 +577,9 @@ function ShadingControls({
 const DENSITIES = [4, 6, 8, 10, 12, 16, 20];
 const SCALES: readonly FieldScale[] = ['linear', 'normalize', 'log'];
 const GRADIENT = `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map(viridisCss).join(', ')})`;
+/** Eğrilik ölçeği: mavi (negatif) – beyaz (sıfır) – kırmızı (pozitif), geometry/sliceMap.ts ile aynı. */
+const DIVERGING_GRADIENT =
+  'linear-gradient(to right, rgb(33 102 172), rgb(237 237 237), rgb(178 24 43))';
 
 /** Vektör alanı: ok boyu, yoğunluk, renk, dilim düzlemi ve |F| renk ölçeği. */
 function FieldControls({

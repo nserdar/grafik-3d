@@ -137,6 +137,15 @@ export const en: Messages = {
     height: 'By height',
     contours: 'Contours',
     grid: 'Grid',
+    curvature: {
+      K: 'Gaussian curvature K',
+      H: 'Mean curvature H',
+      k1: 'Principal curvature κ₁',
+      k2: 'Principal curvature κ₂',
+    },
+    curvatureGroup: 'By curvature',
+    curvatureHint:
+      'Blue negative, white zero, red positive. The sign of H and κ depends on the normal (up for z = f(x, y); a sphere with outward normal has H = −1/r); K does not.',
     opacity: 'Opacity',
   },
 

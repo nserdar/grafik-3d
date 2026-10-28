@@ -1,3 +1,4 @@
+import type { CurvatureMode } from './curvature.ts';
 import type { Bounds } from './bounds.ts';
 import type { Entry } from './classify.ts';
 import { niceStep } from './ticks.ts';
@@ -6,9 +7,19 @@ import { niceStep } from './ticks.ts';
  * Yüzey boyama ayarları (satırda saklanır) ve bunların görüntü kutusuna göre çözülmüş
  * hali (gölgelendiriciye giden değerler). Gölgelendirici: scene/shading.ts.
  */
+/** Eğriliğe göre boyama kipleri. */
+export const CURVATURE_MODES: readonly CurvatureMode[] = ['K', 'H', 'k1', 'k2'];
+
+export function isCurvatureMode(mode: string): mode is CurvatureMode {
+  return (CURVATURE_MODES as readonly string[]).includes(mode);
+}
+
 export interface ShadingSettings {
-  /** Düz renk ya da yüksekliğe (z) göre viridis. */
-  colorMode: 'solid' | 'height';
+  /**
+   * Düz renk, yüksekliğe (z) göre viridis ya da eğriliğe göre ıraksak ölçek: Gauss K, ortalama
+   * H, asal κ₁ ≥ κ₂ (yalnızca yüzeylerde; worker'da düğüm başına hesaplanır).
+   */
+  colorMode: 'solid' | 'height' | CurvatureMode;
   /** Eş yükselti çizgileri. */
   contours: boolean;
   /** Yüzey üzerinde ızgara çizgileri: açık yüzeyde x/y, örtükte x/y/z, parametrikte u/v. */

@@ -8,7 +8,7 @@ import {
 } from '../core/animate.ts';
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
-import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
+import { DEFAULT_SHADING, isCurvatureMode, type ShadingSettings } from '../core/shading.ts';
 import {
   DEFAULT_CURL,
   DEFAULT_FIELD,
@@ -293,7 +293,10 @@ function shadingSettings(v: unknown): ShadingSettings {
   const g = isRecord(v) ? v : {};
   const bool = (x: unknown, fallback: boolean) => (typeof x === 'boolean' ? x : fallback);
   return {
-    colorMode: g.colorMode === 'height' ? 'height' : 'solid',
+    colorMode:
+      g.colorMode === 'height' || (typeof g.colorMode === 'string' && isCurvatureMode(g.colorMode))
+        ? (g.colorMode as ShadingSettings['colorMode'])
+        : 'solid',
     contours: bool(g.contours, DEFAULT_SHADING.contours),
     grid: bool(g.grid, DEFAULT_SHADING.grid),
     opacity:

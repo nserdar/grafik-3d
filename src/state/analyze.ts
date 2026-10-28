@@ -1,7 +1,11 @@
 import type { MathNode } from 'mathjs';
 import { convertLatexToAsciiMath } from 'mathlive';
 import { DEFAULT_BOUNDS, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
-import { classify, type Entry } from '../core/classify.ts';
+import { classify, type Entry, type Vec3 } from '../core/classify.ts';
+import type { CurvatureMode } from '../core/curvature.ts';
+import { toDualSource, type DualSource } from '../core/dual.ts';
+import { isCurvatureMode } from '../core/shading.ts';
+import { EXPLICIT_INPUTS } from '../geometry/explicit.ts';
 import { compile, toSource, type CompiledSource, type Params } from '../core/compile.ts';
 import { expandFunctions, isSurfaceFunction } from '../core/functions.ts';
 import { sampleWire, type Wire } from '../core/biotSavart.ts';
@@ -222,7 +226,46 @@ export function jobFor(
     job = jobFromEntry(entry, bounds, params);
   }
   if (job) job = withSections(job, obj, resolution, scale);
+  if (job && isCurvatureMode(obj.shading.colorMode)) {
+    job = withCurvature(job, entry, obj.shading.colorMode);
+  }
   return job && quality === 'draft' ? draftJob(job) : job;
+}
+
+/**
+ * Eğriliğe göre boyama: yüzey işine ikinci mertebe dual kaynak eklenir (worker düğüm başına
+ * K, H, κ₁, κ₂ hesaplar). İfade ikinci türevi desteklemiyorsa boyamasız kalır.
+ */
+function withCurvature(job: MeshJob, entry: Entry, mode: CurvatureMode): MeshJob {
+  try {
+    if (job.kind === 'explicit' && entry.kind === 'explicit') {
+      const inputs = EXPLICIT_INPUTS[entry.axis];
+      return {
+        ...job,
+        curvature: {
+          kind: 'explicit',
+          mode,
+          axis: entry.axis,
+          d2: toDualSource(entry.expr, inputs, inputs, 2),
+        },
+      };
+    }
+    if (job.kind === 'implicit' && entry.kind === 'implicit') {
+      const xyz = ['x', 'y', 'z'];
+      return {
+        ...job,
+        curvature: { kind: 'implicit', mode, d2: toDualSource(entry.expr, xyz, xyz, 2) },
+      };
+    }
+    if (job.kind === 'surface' && entry.kind === 'surface') {
+      const uv = ['u', 'v'];
+      const d2 = entry.comps.map((c) => toDualSource(c, uv, uv, 2)) as Vec3<DualSource>;
+      return { ...job, curvature: { kind: 'surface', mode, d2, u: job.u, v: job.v } };
+    }
+  } catch {
+    // ikinci türevi olmayan fonksiyon (floor, mod…): eğrilik yok, düz renk
+  }
+  return job;
 }
 
 /**

@@ -11,6 +11,7 @@ import { streamlineMesh } from './streamlines.ts';
 import { zeroSet } from './contour.ts';
 import { arrowMesh, mergeMeshes, pointMesh, segmentMesh } from './markers.ts';
 import { boris, flowPath, rk4Drift } from '../core/boris.ts';
+import { withCurvatureColors, type CurvatureSpec } from './curvatureMap.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
 import { implicitSurface } from './implicit.ts';
 import { parametricSurface } from './parametric.ts';
@@ -27,6 +28,8 @@ export type MeshJob =
       kind: 'explicit';
       /** Kesit, kesişim, izdüşüm ekleri. */
       sections?: SectionOptions;
+      /** Eğriliğe göre boyama (K, H, κ₁, κ₂). */
+      curvature?: CurvatureSpec;
       axis: Axis;
       f: CompiledSource;
       bounds: Bounds;
@@ -37,6 +40,8 @@ export type MeshJob =
       kind: 'implicit';
       /** Kesit, kesişim, izdüşüm ekleri. */
       sections?: SectionOptions;
+      /** Eğriliğe göre boyama (K, H, κ₁, κ₂). */
+      curvature?: CurvatureSpec;
       f: CompiledSource;
       /** ∇f için otomatik türev kaynağı: kesin normaller. */
       df: DualSource;
@@ -48,6 +53,8 @@ export type MeshJob =
       kind: 'surface';
       /** Kesit, kesişim, izdüşüm ekleri. */
       sections?: SectionOptions;
+      /** Eğriliğe göre boyama (K, H, κ₁, κ₂). */
+      curvature?: CurvatureSpec;
       comps: Vec3<CompiledSource>;
       u: readonly [number, number];
       v: readonly [number, number];
@@ -298,7 +305,9 @@ export function draftJob(job: MeshJob): MeshJob {
 
 /** Worker'da (ya da testte): işi çalıştırıp ağı üretir; varsa kesit/kesişim/izdüşüm ekleri. */
 export function runJob(job: MeshJob): MeshData {
-  const mesh = buildMesh(job);
+  let mesh = buildMesh(job);
+  if ('curvature' in job && job.curvature)
+    mesh = withCurvatureColors(mesh, job.curvature, job.params);
   return 'sections' in job && job.sections
     ? addSections(mesh, job.bounds, job.sections, 'params' in job ? job.params : {})
     : mesh;

@@ -139,6 +139,15 @@ export const tr = {
     height: 'Yüksekliğe göre',
     contours: 'Kontur',
     grid: 'Izgara',
+    curvature: {
+      K: 'Gauss eğriliği K',
+      H: 'Ortalama eğrilik H',
+      k1: 'Asal eğrilik κ₁',
+      k2: 'Asal eğrilik κ₂',
+    },
+    curvatureGroup: 'Eğriliğe göre',
+    curvatureHint:
+      'Mavi negatif, beyaz sıfır, kırmızı pozitif. H ve κ işareti normal yönüne bağlı (açık yüzeyde yukarı; küre dışa normalle H = −1/r); K bağlı değil.',
     opacity: 'Opaklık',
   },
 

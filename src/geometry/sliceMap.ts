@@ -51,7 +51,6 @@ export function sliceMap(
   const values = new Float64Array(count);
   const normal = [0, 0, 0];
   normal[{ x: 0, y: 1, z: 2 }[axis]] = 1;
-  const finite: number[] = [];
   for (let j = 0; j <= n; j++) {
     for (let i = 0; i <= n; i++) {
       const k = i + j * (n + 1);
@@ -59,31 +58,9 @@ export function sliceMap(
       positions.set(p, 3 * k);
       const v = g(...p);
       values[k] = v;
-      if (Number.isFinite(v)) finite.push(v);
     }
   }
-  // Renk ölçeği yüzdeliklerle kırpılır: tekil noktaların (tel, yük) çevresindeki çok büyük
-  // değerler ölçeği ezmesin; dışarıdakiler uç renge oturur.
-  finite.sort((a, b) => a - b);
-  const quantile = (q: number) =>
-    finite[Math.min(finite.length - 1, Math.floor(q * finite.length))]!;
-  const range: [number, number] | null = finite.length
-    ? [quantile(CLIP), quantile(1 - CLIP)]
-    : null;
-  const [lo, hi] = range ?? [0, 0];
-  const colors = new Float32Array(3 * count);
-  const gray = srgbToLinear(UNDEFINED_GRAY);
-  const absMax = range ? Math.max(Math.abs(lo), Math.abs(hi)) : 0;
-  for (let k = 0; k < count; k++) {
-    const v = values[k]!;
-    if (!Number.isFinite(v) || !range) {
-      colors.set([gray, gray, gray], 3 * k);
-    } else if (scale === 'diverging') {
-      colors.set(diverging(absMax > 0 ? v / absMax : 0), 3 * k);
-    } else {
-      colors.set(viridis(hi > lo ? (v - lo) / (hi - lo) : 0.5), 3 * k);
-    }
-  }
+  const { colors, range: shown } = mapColors(values, scale);
   const indices = new Uint32Array(6 * n * n);
   let t = 0;
   for (let j = 0; j < n; j++) {
@@ -95,7 +72,38 @@ export function sliceMap(
   }
   const normals = new Float32Array(3 * count);
   for (let k = 0; k < count; k++) normals.set(normal, 3 * k);
-  // Işaretli ölçekte gösterge sıfıra göre simetrik
-  const shown: [number, number] | null = range && scale === 'diverging' ? [-absMax, absMax] : range;
   return { positions, normals, indices, colors, unlit: true, ...(shown ? { range: shown } : {}) };
+}
+
+/**
+ * Değerlerden düğüm renkleri. Ölçek yüzdeliklerle kırpılır: tekil noktaların (tel, yük,
+ * eğriliğin patladığı uç) çevresindeki çok büyük değerler ölçeği ezmesin; dışarıdakiler uç
+ * renge oturur. Iraksak ölçekte aralık sıfıra göre simetrik; tanımsız değerler gri.
+ */
+export function mapColors(
+  values: Float64Array,
+  scale: MapScale,
+): { colors: Float32Array; range: [number, number] | null } {
+  const finite = Array.from(values).filter(Number.isFinite);
+  finite.sort((a, b) => a - b);
+  const quantile = (q: number) =>
+    finite[Math.min(finite.length - 1, Math.floor(q * finite.length))]!;
+  const range: [number, number] | null = finite.length
+    ? [quantile(CLIP), quantile(1 - CLIP)]
+    : null;
+  const [lo, hi] = range ?? [0, 0];
+  const colors = new Float32Array(3 * values.length);
+  const gray = srgbToLinear(UNDEFINED_GRAY);
+  const absMax = range ? Math.max(Math.abs(lo), Math.abs(hi)) : 0;
+  for (let k = 0; k < values.length; k++) {
+    const v = values[k]!;
+    if (!Number.isFinite(v) || !range) {
+      colors.set([gray, gray, gray], 3 * k);
+    } else if (scale === 'diverging') {
+      colors.set(diverging(absMax > 0 ? v / absMax : 0), 3 * k);
+    } else {
+      colors.set(viridis(hi > lo ? (v - lo) / (hi - lo) : 0.5), 3 * k);
+    }
+  }
+  return { colors, range: range && scale === 'diverging' ? [-absMax, absMax] : range };
 }

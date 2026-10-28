@@ -30,6 +30,8 @@ export interface MeshData {
   extras?: MeshData[];
   /** Ek ağın rolü: renk ölçeği göstergesi hangi değerin olduğunu buradan bilir. */
   role?: 'stream' | 'map' | 'curl' | 'equipotential' | 'section' | 'intersection' | 'projection';
+  /** Eğriliğe göre boyamada renk ölçeğinin aralığı (sıfıra göre simetrik). */
+  curvatureRange?: [number, number];
   /** Renk ölçeğinin değer aralığı (akım çizgilerinde |F|, dilim haritasında gösterilen büyüklük). */
   range?: [number, number];
   /** Nesne rengi yerine bu renk (curl okları gibi ayrı katmanlar). */
