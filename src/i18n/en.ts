@@ -277,6 +277,20 @@ export const en: Messages = {
     toggle: (on) => (on ? 'Switch to basic level (hide advanced tools)' : 'Show advanced tools'),
   },
 
+  ik: {
+    title: 'Inverse kinematics (planar, analytic)',
+    show: 'Show target and solutions',
+    target: 'Target',
+    phi: 'Tip orientation φ (°)',
+    up: 'Elbow up',
+    down: 'Elbow down',
+    apply: 'Apply',
+    far: 'Target unreachable: beyond the reach of the arm (|w| > a₁ + a₂)',
+    near: 'Target unreachable: too close to the base (|w| < |a₁ − a₂|)',
+    hint: 'Law of cosines: cos q₂ = (x² + y² − a₁² − a₂²) / (2a₁a₂); both solutions (elbow up/down by the sign of q₂) are faint blue and orange ghosts in the scene. 3R: wrist point w = p − a₃(cos φ, sin φ), q₃ = φ − q₁ − q₂.',
+    noSlider: 'No joint sliders (add them first)',
+  },
+
   rotation: {
     title: 'Rotation representations',
     zyxHint: 'ZYX Euler (yaw ψ, pitch θ, roll φ): R = Rz(ψ)·Ry(θ)·Rx(φ)',
@@ -307,6 +321,7 @@ export const en: Messages = {
     trace: 'Tip trace',
     traceHint: 'As the joints change (slider or playback) the path of the end effector is drawn.',
     clearTrace: 'Clear trace',
+    preset: 'Preset robot',
     matrix: 'Shown transform',
     endFrame: (n) => `T₀${n} (tip)`,
     link: (i) => `A${i} = T${i - 1},${i} (link ${i})`,

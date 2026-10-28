@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { linkTransform } from '../core/dh.ts';
 import { formatNumber } from '../core/format.ts';
-import { useT } from '../i18n/index.ts';
+import { presetSliders, ROBOT_PRESETS, type RobotPreset } from '../core/robots.ts';
+import { useLang, useT } from '../i18n/index.ts';
 import type { ObjectsResolution } from '../state/analyze.ts';
 import { robotValues } from '../state/dhStep.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { useRobotTrace } from '../state/robotTrace.ts';
 import { missingJointSliders, robotJoints } from '../state/robotJoints.ts';
+import { IkPanel } from './IkPanel.tsx';
 import { FramePanel } from './FramePanel.tsx';
 import { Slider } from './Slider.tsx';
 
@@ -32,6 +34,27 @@ export function RobotPanel({
   const setPlaying = useObjects((st) => st.setPlaying);
   const clearTrace = useRobotTrace((st) => st.clear);
   const [shown, setShown] = useState('end');
+  const lang = useLang((st) => st.lang);
+
+  // Hazır robot: tabloyu değiştirir; q_i kaydırıcıları başlangıç duruşu ve limitlerle yazılır
+  // (varsa güncellenir, yoksa eklenir).
+  const applyPreset = (p: RobotPreset) => {
+    update(obj.id, { dh: { ...obj.dh, rows: p.rows } });
+    // Yeni satırlar sırayla robotun arkasına (q_3, q_4, … düzeninde)
+    let after = obj.id;
+    presetSliders(p).forEach((sl, i) => {
+      const name = `q_${i + 1}`;
+      const existing = objects.find((o) => {
+        const e = resolution.entries[o.id];
+        return e?.kind === 'parameter' && e.name === name;
+      });
+      if (existing) update(existing.id, { latex: sl.latex, slider: sl.slider });
+      else {
+        after = add(after, sl.latex, false);
+        update(after, { slider: sl.slider });
+      }
+    });
+  };
 
   const joints = robotJoints(obj, objects, resolution);
   const missing = missingJointSliders(obj, resolution);
@@ -104,15 +127,31 @@ export function RobotPanel({
         </div>
       )}
       <div className="dh-actions">
+        <select
+          aria-label={s.preset}
+          value=""
+          onChange={(e) => {
+            const p = ROBOT_PRESETS.find((x) => x.id === e.target.value);
+            if (p) applyPreset(p);
+          }}
+        >
+          <option value="">{s.preset}…</option>
+          {ROBOT_PRESETS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.title[lang]}
+            </option>
+          ))}
+        </select>
         {missing.length > 0 && (
           <button
             type="button"
             className="text-button"
             title={s.addSlidersHint}
             onClick={() => {
+              let after = obj.id;
               for (const m of missing) {
-                const id = add(obj.id, m.latex, false);
-                update(id, { slider: m.slider });
+                after = add(after, m.latex, false);
+                update(after, { slider: m.slider });
               }
             }}
           >
@@ -149,6 +188,7 @@ export function RobotPanel({
         )}
       </div>
       {matrix && <FramePanel m={matrix} />}
+      <IkPanel obj={obj} joints={joints} tip={chainFrames?.[n]} />
     </div>
   );
 }

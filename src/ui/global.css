@@ -1990,3 +1990,31 @@ button,
 .rotation-lock {
   color: var(--error);
 }
+
+/* Düzlemsel IK */
+.ik-panel {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.ik-solution {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.ik-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.ik-up .ik-swatch {
+  background: #3b6fe0;
+}
+
+.ik-down .ik-swatch {
+  background: #f07a1a;
+}

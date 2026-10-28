@@ -1,5 +1,6 @@
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
 import { DEFAULT_DH, type DhSettings } from '../core/dh.ts';
+import { presetSliders, ROBOT_PRESETS, type RobotPreset } from '../core/robots.ts';
 import { DEFAULT_GEODESIC, type GeodesicSettings } from '../core/geodesicSettings.ts';
 import { DEFAULT_PROBE } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
@@ -79,7 +80,7 @@ const HEIGHT: Partial<ShadingSettings> = { colorMode: 'height', contours: true }
 /** Gauss eğriliğine göre boyama (klasik yüzeylerde): izometri ve sabit K görünsün. */
 const CURVATURE: Partial<ShadingSettings> = { colorMode: 'K', grid: true };
 
-export const EXAMPLES: readonly Example[] = [
+const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'saddle',
     group: 'surfaces',
@@ -1100,3 +1101,23 @@ export const EXAMPLES: readonly Example[] = [
     ),
   },
 ];
+
+/** Hazır robot sahnesi: eklem kaydırıcıları (başlangıç duruşu, limitler) ve uç izi açık robot. */
+function presetExample(p: RobotPreset): Example {
+  const r = String(p.reach);
+  return {
+    id: `robot-${p.id}`,
+    group: 'robotics',
+    title: { tr: `Hazır robot: ${p.title.tr}`, en: `Preset robot: ${p.title.en}` },
+    scene: scene(
+      rows(...presetSliders(p).map((s): [string, ObjectPatch] => [s.latex, { slider: s.slider }]), [
+        'R=\\operatorname{dh}',
+        { dh: { rows: p.rows, trace: false } },
+      ]),
+      { x: [`-${r}`, r], y: [`-${r}`, r], z: [String(p.floor), String(p.floor + 2 * p.reach)] },
+      true,
+    ),
+  };
+}
+
+export const EXAMPLES: readonly Example[] = [...BASE_EXAMPLES, ...ROBOT_PRESETS.map(presetExample)];

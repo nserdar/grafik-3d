@@ -280,6 +280,20 @@ export const tr = {
       on ? 'Temel düzeye geç (ileri araçları gizle)' : 'İleri araçları göster',
   },
 
+  ik: {
+    title: 'Ters kinematik (düzlemsel, analitik)',
+    show: 'Hedef ve çözümleri göster',
+    target: 'Hedef',
+    phi: 'Uç yönelimi φ (°)',
+    up: 'Dirsek yukarı',
+    down: 'Dirsek aşağı',
+    apply: 'Uygula',
+    far: 'Hedef ulaşılamaz: kolun erişiminden uzak (|w| > a₁ + a₂)',
+    near: 'Hedef ulaşılamaz: tabana çok yakın (|w| < |a₁ − a₂|)',
+    hint: 'Kosinüs teoremi: cos q₂ = (x² + y² − a₁² − a₂²) / (2a₁a₂); iki çözüm (q₂ işaretine göre dirsek yukarı/aşağı) sahnede soluk mavi ve turuncu hayalet. 3R: bilek noktası w = p − a₃(cos φ, sin φ), q₃ = φ − q₁ − q₂.',
+    noSlider: 'Eklem kaydırıcıları yok (önce ekleyin)',
+  },
+
   rotation: {
     title: 'Dönme gösterimleri',
     zyxHint: 'ZYX Euler (yaw ψ, pitch θ, roll φ): R = Rz(ψ)·Ry(θ)·Rx(φ)',
@@ -310,6 +324,7 @@ export const tr = {
     trace: 'Uç izi',
     traceHint: 'Eklemler değiştikçe (kaydırıcı ya da oynatma) uç efektörün yolu çizilir.',
     clearTrace: 'İzi temizle',
+    preset: 'Hazır robot',
     matrix: 'Gösterilen dönüşüm',
     endFrame: (n: number) => `T₀${n} (uç)`,
     link: (i: number) => `A${i} = T${i - 1},${i} (bağ ${i})`,
