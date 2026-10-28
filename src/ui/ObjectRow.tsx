@@ -9,7 +9,9 @@ import { ISSUE_CATEGORY, type Issue, type IssueCategory } from '../core/issues.t
 import { issueMessage, useT, type Messages } from '../i18n/index.ts';
 import { AudioTraceControls } from './AudioTraceControls.tsx';
 import { GeodesicControls } from './GeodesicControls.tsx';
+import { useDisplay } from '../state/display.ts';
 import { geodesicCapable } from '../state/geodesics.ts';
+import { advancedTools } from '../state/level.ts';
 import { useHighlight } from '../state/highlight.ts';
 import { CURVE_EXTRAS } from '../core/curveExtras.ts';
 import {
@@ -84,6 +86,17 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   // grad/div/curl satırları: açılmış sonucun sadeleştirilmiş hali (ör. ∇f = (2x, 2y, 2z)).
   const symbolic = !issue && usesVectorCalculus(obj.latex) ? symbolicMarkup(entry) : null;
   const suggestions = issue?.code === 'undefined-symbol' ? sliderSuggestions(issue, defined) : [];
+  const advanced = useDisplay((s) => s.advanced);
+  const tools = advancedTools(
+    obj,
+    {
+      surface: shadable(entry) && entry.kind !== 'curve',
+      surfaceProbe: entry.kind !== 'curve' && probeable(entry) && obj.probe.enabled,
+      curveProbe: entry.kind === 'curve' && obj.probe.enabled,
+      geodesic: geodesicCapable(entry),
+    },
+    advanced,
+  );
 
   return (
     <li
@@ -217,7 +230,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             {entry.kind === 'curve' ? t.probe.curveToggle : t.probe.toggle}
           </label>
         )}
-        {entry.kind !== 'curve' && probeable(entry) && obj.probe.enabled && (
+        {tools.show.shape && (
           <label className="field-check probe-toggle">
             <input
               type="checkbox"
@@ -227,7 +240,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             {t.probe.shape}
           </label>
         )}
-        {entry.kind !== 'curve' && probeable(entry) && obj.probe.enabled && (
+        {tools.show.gauss && (
           <label className="field-check probe-toggle">
             <input
               type="checkbox"
@@ -239,40 +252,44 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         )}
         {entry.kind === 'curve' && obj.probe.enabled && (
           <div className="field-row frame-row">
-            <select
-              aria-label={t.probe.frame}
-              title={t.probe.frame}
-              value={obj.probe.frame}
-              onChange={(e) =>
-                update(obj.id, {
-                  probe: { ...obj.probe, frame: e.target.value as 'frenet' | 'bishop' },
-                })
-              }
-            >
-              <option value="frenet">{t.probe.frenet}</option>
-              <option value="bishop">{t.probe.bishop}</option>
-            </select>
-            <div className="extras-row" role="group" aria-label={t.curveExtras.label}>
-              {CURVE_EXTRAS.map((x) => (
-                <label key={x} className="field-check" title={t.curveExtras.titles[x]}>
-                  <input
-                    type="checkbox"
-                    checked={obj.probe.extras.includes(x)}
-                    onChange={(e) =>
-                      update(obj.id, {
-                        probe: {
-                          ...obj.probe,
-                          extras: e.target.checked
-                            ? [...obj.probe.extras.filter((y) => y !== x), x]
-                            : obj.probe.extras.filter((y) => y !== x),
-                        },
-                      })
-                    }
-                  />
-                  {t.curveExtras[x]}
-                </label>
-              ))}
-            </div>
+            {tools.show.frame && (
+              <select
+                aria-label={t.probe.frame}
+                title={t.probe.frame}
+                value={obj.probe.frame}
+                onChange={(e) =>
+                  update(obj.id, {
+                    probe: { ...obj.probe, frame: e.target.value as 'frenet' | 'bishop' },
+                  })
+                }
+              >
+                <option value="frenet">{t.probe.frenet}</option>
+                <option value="bishop">{t.probe.bishop}</option>
+              </select>
+            )}
+            {tools.show.extras && (
+              <div className="extras-row" role="group" aria-label={t.curveExtras.label}>
+                {CURVE_EXTRAS.map((x) => (
+                  <label key={x} className="field-check" title={t.curveExtras.titles[x]}>
+                    <input
+                      type="checkbox"
+                      checked={obj.probe.extras.includes(x)}
+                      onChange={(e) =>
+                        update(obj.id, {
+                          probe: {
+                            ...obj.probe,
+                            extras: e.target.checked
+                              ? [...obj.probe.extras.filter((y) => y !== x), x]
+                              : obj.probe.extras.filter((y) => y !== x),
+                          },
+                        })
+                      }
+                    />
+                    {t.curveExtras[x]}
+                  </label>
+                ))}
+              </div>
+            )}
             <label className="field-check">
               <input
                 type="checkbox"
@@ -290,6 +307,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
           <ShadingControls
             value={obj.shading}
             lines={entry.kind !== 'curve'}
+            curvatureModes={tools.show.curvature}
             curvature={drawState?.curvature}
             stats={drawState?.curvatureStats}
             onChange={(patch) => update(obj.id, { shading: { ...obj.shading, ...patch } })}
@@ -305,7 +323,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         )}
 
         {shadable(entry) && entry.kind !== 'curve' && <AudioTraceControls id={obj.id} />}
-        {geodesicCapable(entry) && (
+        {tools.show.geodesic && (
           <GeodesicControls
             id={obj.id}
             value={obj.geodesic}
@@ -313,6 +331,16 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             fromProbe={entry.kind !== 'surface' && obj.probe.enabled}
             onChange={(patch) => update(obj.id, { geodesic: { ...obj.geodesic, ...patch } })}
           />
+        )}
+        {tools.hidden > 0 && (
+          <button
+            type="button"
+            className="text-button advanced-more"
+            title={t.level.hint}
+            onClick={() => useDisplay.getState().set({ advanced: true })}
+          >
+            {t.level.more(tools.hidden)}
+          </button>
         )}
 
         {entry.kind === 'field' && (
@@ -547,13 +575,16 @@ function shadable(entry: Entry): boolean {
 function ShadingControls({
   value,
   lines,
+  curvatureModes,
   curvature,
   stats,
   onChange,
 }: {
   value: ShadingSettings;
-  /** Yüzey (eğri değil): kontur/ızgara ve eğrilik kipleri. */
+  /** Yüzey (eğri değil): kontur/ızgara. */
   lines: boolean;
+  /** Eğrilik kipleri seçilebilir (İleri düzey ya da kip zaten açık). */
+  curvatureModes: boolean;
   /** Eğriliğe göre boyamada ölçeğin aralığı (worker'dan). */
   curvature: readonly [number, number] | undefined;
   /** Sayısal öz-denetim (∫∫K dA, max |H|, χ). */
@@ -572,7 +603,7 @@ function ShadingControls({
         >
           <option value="solid">{t.shading.solid}</option>
           <option value="height">{t.shading.height}</option>
-          {lines && (
+          {curvatureModes && (
             <optgroup label={t.shading.curvatureGroup}>
               {CURVATURE_MODES.map((m) => (
                 <option key={m} value={m}>

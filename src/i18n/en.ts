@@ -269,6 +269,13 @@ export const en: Messages = {
     hint: "The sphere shows the image of the surface's unit normals (colour: height on the surface). Yellow: the patch around the probe; the area ratio approaches K, and on a saddle the image is reversed (negative). Tap the sphere: the probe moves to the point with that normal.",
   },
 
+  level: {
+    advanced: 'Advanced tools (differential geometry)',
+    hint: 'The basic level (Calc III) reduces clutter: curvature colouring, probe shape, Gauss map, RMF frame, curve extras and geodesics only appear while switched on. Change it in the display settings (Aa).',
+    more: (n) => `+ Advanced tools (${n})`,
+    toggle: (on) => (on ? 'Switch to basic level (hide advanced tools)' : 'Show advanced tools'),
+  },
+
   selfCheck: {
     button: 'Numerical self-checks',
     title: 'Numerical self-checks',

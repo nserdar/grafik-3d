@@ -271,6 +271,14 @@ export const tr = {
     hint: "Küre, yüzeyin birim normallerinin görüntüsü (renk yüzeydeki yükseklik). Sarı: probun çevresindeki yama; alan oranı K'ya yaklaşır, eyerde görüntü ters döner (negatif). Küreye dokunun: prob o normale sahip noktaya gider.",
   },
 
+  level: {
+    advanced: 'İleri araçlar (diferansiyel geometri)',
+    hint: 'Temel düzey (Calc III) kalabalığı azaltır: eğrilik boyaması, prob şekli, Gauss haritası, RMF çerçevesi, eğri ekleri ve jeodezik yalnızca açıkken görünür. Görünüm ayarlarından (Aa) değiştirilebilir.',
+    more: (n: number) => `+ İleri araçlar (${n})`,
+    toggle: (on: boolean): string =>
+      on ? 'Temel düzeye geç (ileri araçları gizle)' : 'İleri araçları göster',
+  },
+
   selfCheck: {
     button: 'Sayısal öz-denetimler',
     title: 'Sayısal öz-denetimler',

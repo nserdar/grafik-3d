@@ -690,6 +690,20 @@ math-field::part(menu-toggle) {
   cursor: pointer;
 }
 
+.text-button.advanced-more {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 1px 4px;
+  border: none;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.text-button.advanced-more:hover,
+.text-button.advanced-more:focus-visible {
+  color: var(--accent);
+}
+
 .field-check {
   display: inline-flex;
   align-items: center;

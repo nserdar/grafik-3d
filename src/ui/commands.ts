@@ -106,6 +106,13 @@ export function buildCommands(view: SceneView, t: Messages, openShortcuts: () =>
       run: () => usePanels.getState().setAr(true),
     },
     {
+      id: 'advanced',
+      group: 'settings',
+      title: t.level.toggle(display.advanced),
+      keywords: 'temel ileri basic advanced düzey level calc diferansiyel geometri',
+      run: () => display.set({ advanced: !display.advanced }),
+    },
+    {
       id: 'self-check',
       group: 'tools',
       title: t.selfCheck.button,

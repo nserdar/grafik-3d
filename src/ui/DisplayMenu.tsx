@@ -65,6 +65,14 @@ export function DisplayMenu() {
             />
             {t.a11y.projector}
           </label>
+          <label className="bounds-check" title={t.level.hint}>
+            <input
+              type="checkbox"
+              checked={display.advanced}
+              onChange={(e) => display.set({ advanced: e.target.checked })}
+            />
+            {t.level.advanced}
+          </label>
           <div className="display-section">{t.a11y.depthCues}</div>
           {cues.map(([key, label]) => (
             <label key={key} className="bounds-check">

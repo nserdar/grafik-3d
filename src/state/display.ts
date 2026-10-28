@@ -16,6 +16,11 @@ export interface DisplayPrefs {
   fog: boolean;
   /** Ağırlıklı karışımlı sıradan bağımsız saydamlık (WBOIT). */
   oit: boolean;
+  /**
+   * İleri araçlar (diferansiyel geometri: eğrilik boyaması, prob şekli, Gauss haritası, RMF,
+   * eğri ekleri, jeodezik). Kapalıyken Temel (Calc III) düzey: yalnızca açık olanlar görünür.
+   */
+  advanced: boolean;
 }
 
 export const DEFAULT_DISPLAY: DisplayPrefs = {
@@ -25,6 +30,7 @@ export const DEFAULT_DISPLAY: DisplayPrefs = {
   dropLines: true,
   fog: false,
   oit: true,
+  advanced: false,
 };
 
 interface DisplayState extends DisplayPrefs {
