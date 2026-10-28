@@ -1,12 +1,13 @@
 import { convertLatexToMarkup } from 'mathlive';
 import './mathlive-static.css';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { classify, type Entry } from '../core/classify.ts';
 import type { Params } from '../core/compile.ts';
 import { formatNumber } from '../core/format.ts';
 import { ISSUE_CATEGORY, type Issue, type IssueCategory } from '../core/issues.ts';
 import { issueMessage, useT, type Messages } from '../i18n/index.ts';
 import { AudioTraceControls } from './AudioTraceControls.tsx';
+import { useHighlight } from '../state/highlight.ts';
 import {
   analyze,
   entryOf,
@@ -51,6 +52,16 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   const add = useObjects((s) => s.add);
   const remove = useObjects((s) => s.remove);
   const focused = useObjects((s) => s.focusId === obj.id);
+  // Sahnede fare bu satırın nesnesinin üstünde
+  const linked = useHighlight((s) => s.scene === obj.id);
+  const setHighlightRow = useHighlight((s) => s.setRow);
+  // Üstündeyken silinen satır vurguda kalmasın (fare ayrılma olayı gelmez)
+  useEffect(
+    () => () => {
+      if (useHighlight.getState().row === obj.id) useHighlight.getState().setRow(null);
+    },
+    [obj.id],
+  );
   const drawState = useObjects((s) => s.drawState[obj.id]);
   const setFocus = useObjects((s) => s.setFocus);
   const setInteracting = useObjects((s) => s.setInteracting);
@@ -71,7 +82,15 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   const suggestions = issue?.code === 'undefined-symbol' ? sliderSuggestions(issue, defined) : [];
 
   return (
-    <li className={`obj${obj.visible ? '' : ' obj-hidden'}`}>
+    <li
+      className={`obj${obj.visible ? '' : ' obj-hidden'}${linked ? ' obj-linked' : ''}`}
+      onMouseEnter={() => setHighlightRow(obj.id)}
+      onMouseLeave={() => setHighlightRow(null)}
+      onFocus={() => setHighlightRow(obj.id)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHighlightRow(null);
+      }}
+    >
       <div className="obj-gutter">
         <span className="obj-index">{index + 1}</span>
         {hasColor(entry) && (

@@ -1,0 +1,174 @@
+import type { Messages } from '../i18n/index.ts';
+import { useLang } from '../i18n/index.ts';
+import type { SceneView } from '../scene/SceneView.ts';
+import { analyze } from '../state/analyze.ts';
+import { useDisplay } from '../state/display.ts';
+import { EXAMPLES } from '../state/examples.ts';
+import { redo, undo } from '../state/history.ts';
+import { useObjects } from '../state/objects.ts';
+import { usePanels } from '../state/panels.ts';
+import { captureStep, usePresentation } from '../state/presentation.ts';
+import { applySharedScene, flushUrl } from '../state/sceneUrl.ts';
+import { speakable } from '../core/speech.ts';
+import { announce } from './announce.ts';
+import type { Searchable } from './commandSearch.ts';
+import { startPresentation } from './PresentationPanel.tsx';
+
+export type CommandGroup = keyof Messages['palette']['groups'];
+
+export interface Command extends Searchable {
+  id: string;
+  group: CommandGroup;
+  /** Gösterilen kısayol (ör. ⌘Z). */
+  shortcut?: string;
+  run: () => void;
+}
+
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+/** Platforma göre değiştirici tuş: ⌘ ya da Ctrl+. */
+export const MOD = MAC ? '⌘' : 'Ctrl+';
+
+/** Komut paleti açıldığı andaki komutlar (satırlar ve durumlar o ana göre). */
+export function buildCommands(view: SceneView, t: Messages, openShortcuts: () => void): Command[] {
+  const lang = useLang.getState().lang;
+  const { objects, add, setFocus } = useObjects.getState();
+  const display = useDisplay.getState();
+  const { steps } = usePresentation.getState();
+  const panel = (name: Parameters<ReturnType<typeof usePanels.getState>['setOpen']>[0]) => () =>
+    usePanels.getState().setOpen(name);
+
+  const commands: Command[] = [
+    {
+      id: 'add',
+      group: 'rows',
+      title: t.addObject,
+      keywords: 'yeni new row satır',
+      run: () => add(),
+    },
+    ...objects.map((o, i) => ({
+      id: `row-${o.id}`,
+      group: 'rows' as const,
+      title: t.palette.goToRow(i + 1, speakable(analyze(o.latex).text) || t.a11y.empty),
+      run: () => setFocus(o.id),
+    })),
+    { id: 'undo', group: 'edit', title: t.history.undo, shortcut: `${MOD}Z`, run: undo },
+    { id: 'redo', group: 'edit', title: t.history.redo, shortcut: `${MOD}⇧Z`, run: redo },
+    {
+      id: 'home',
+      group: 'view',
+      title: t.views.home,
+      shortcut: '0',
+      run: () => view.setView('home'),
+    },
+    ...(['top', 'front', 'side', 'iso'] as const).map((p, i) => ({
+      id: `view-${p}`,
+      group: 'view' as const,
+      title: t.views[`${p}Title`],
+      shortcut: String(i + 1),
+      run: () => view.setView(p),
+    })),
+    {
+      id: 'focus-canvas',
+      group: 'view',
+      title: t.palette.focusCanvas,
+      keywords: 'klavye keyboard canvas tuval',
+      run: () =>
+        document
+          .querySelector<HTMLElement>('.viewport')
+          ?.focus({ focusVisible: true } as FocusOptions),
+    },
+    {
+      id: 'bounds',
+      group: 'tools',
+      title: t.bounds.title,
+      keywords: 'bounds aralık sınır',
+      run: panel('bounds'),
+    },
+    {
+      id: 'record',
+      group: 'tools',
+      title: t.record.button,
+      keywords: 'video mp4 gif kayıt record',
+      run: panel('record'),
+    },
+    {
+      id: 'export',
+      group: 'tools',
+      title: t.export.button,
+      keywords: 'png stl obj glb export indir',
+      run: panel('export'),
+    },
+    {
+      id: 'present',
+      group: 'tools',
+      title: t.present.button,
+      keywords: 'sunum slides adım embed göm',
+      run: panel('present'),
+    },
+    {
+      id: 'add-step',
+      group: 'tools',
+      title: t.present.add,
+      run: () => usePresentation.getState().addStep(captureStep(view)),
+    },
+    ...(steps.length > 0
+      ? [
+          {
+            id: 'start',
+            group: 'tools' as const,
+            title: t.present.start,
+            run: () => startPresentation(view),
+          },
+        ]
+      : []),
+    {
+      id: 'share',
+      group: 'tools',
+      title: t.share.button,
+      keywords: 'paylaş share link bağlantı url',
+      run: () => {
+        flushUrl();
+        void navigator.clipboard.writeText(location.href).then(
+          () => announce(t.share.copied),
+          () => {},
+        );
+      },
+    },
+    {
+      id: 'lang',
+      group: 'settings',
+      title: t.language.switch,
+      keywords: 'dil language english türkçe',
+      run: () => useLang.getState().setLang(lang === 'tr' ? 'en' : 'tr'),
+    },
+    {
+      id: 'large-text',
+      group: 'settings',
+      title: t.palette.toggle(t.a11y.largeText, display.largeText),
+      keywords: 'yazı font büyük large',
+      run: () => display.setLargeText(!display.largeText),
+    },
+    {
+      id: 'projector',
+      group: 'settings',
+      title: t.palette.toggle(t.a11y.projector, display.projector),
+      keywords: 'tema theme kontrast contrast',
+      run: () => display.setProjector(!display.projector),
+    },
+    ...EXAMPLES.map((ex) => ({
+      id: `example-${ex.id}`,
+      group: 'examples' as const,
+      title: t.palette.example(ex.title[lang]),
+      keywords: t.examples.groups[ex.group],
+      run: () => applySharedScene(ex.scene),
+    })),
+    {
+      id: 'shortcuts',
+      group: 'help',
+      title: t.palette.shortcuts,
+      shortcut: '?',
+      run: openShortcuts,
+    },
+  ];
+  return commands;
+}

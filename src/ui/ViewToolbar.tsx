@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
+import { usePanels } from '../state/panels.ts';
 import { useT } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import type { ViewPreset } from '../scene/views.ts';
@@ -18,11 +19,11 @@ export function ViewToolbar({ view }: { view: SceneView }) {
     side: [t.views.side, t.views.sideTitle],
     iso: [t.views.iso, t.views.isoTitle],
   } as const;
-  // Aynı anda tek açılır panel
-  const [open, setOpen] = useState<'bounds' | 'record' | 'export' | 'present' | null>(null);
-  const close = useCallback(() => setOpen(null), []);
-  const toggle = (panel: 'bounds' | 'record' | 'export' | 'present') =>
-    setOpen((o) => (o === panel ? null : panel));
+  // Aynı anda tek açılır panel (komut paleti de açabilir)
+  const open = usePanels((p) => p.open);
+  const toggle = usePanels((p) => p.toggle);
+  const setOpen = usePanels((p) => p.setOpen);
+  const close = useCallback(() => setOpen(null), [setOpen]);
   const boundsOpen = open === 'bounds';
   const recordOpen = open === 'record';
 

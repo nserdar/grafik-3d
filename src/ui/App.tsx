@@ -10,6 +10,7 @@ import { useSettings } from '../state/settings.ts';
 import { applyDisplayToDocument, labelScaleOf, useDisplay } from '../state/display.ts';
 import { isEmbed } from '../state/embed.ts';
 import { goToStep, usePresentation } from '../state/presentation.ts';
+import { useHighlight } from '../state/highlight.ts';
 import { isManualClock, onManualClockChange, startClock } from '../state/clock.ts';
 import { onHistoryKey, startHistory } from '../state/history.ts';
 import { ProbeSync } from '../state/ProbeSync.ts';
@@ -20,7 +21,9 @@ import { PointDragSync } from '../state/PointDragSync.ts';
 import { StreamSync } from '../state/StreamSync.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
+import { CommandPalette } from './CommandPalette.tsx';
 import { ObjectPanel } from './ObjectPanel.tsx';
+import { ShortcutsDialog } from './ShortcutsDialog.tsx';
 import { ProbeHud } from './ProbeHud.tsx';
 import { Announcer, SceneSummary } from './SceneSummary.tsx';
 import { EmbedBar } from './EmbedBar.tsx';
@@ -57,6 +60,33 @@ export function App() {
 
   useEffect(() => {
     setActiveView(view);
+  }, [view]);
+
+  // Liste ↔ sahne bağlı vurgu: fare sahnede bir nesnenin üstündeyse satırı vurgulanır
+  // (karede bir kez ışın izlenir); listede ya da sahnede vurgulanan nesne sahnede parlar.
+  useEffect(() => {
+    if (!view) return;
+    const el = view.renderer.domElement;
+    let frame = 0;
+    let last: PointerEvent | null = null;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || e.buttons !== 0) return;
+      last = e;
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        if (last) useHighlight.getState().setScene(view.pickObject(last.clientX, last.clientY));
+      });
+    };
+    const onLeave = () => useHighlight.getState().setScene(null);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
+    const unsubscribe = useHighlight.subscribe((s) => view.setHighlight(s.row ?? s.scene));
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', onLeave);
+      unsubscribe();
+    };
   }, [view]);
 
   useEffect(() => {
@@ -132,6 +162,36 @@ export function App() {
     view?.setDisplay(projector, labelScaleOf({ largeText, projector }));
   }, [largeText, projector, view]);
 
+  // Komut paleti (⌘K / Ctrl+K) ve kısayol listesi (?). Yakalama evresinde: matematik alanı
+  // içindeyken de ⌘K paleti açar.
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
+  const closeShortcuts = useCallback(() => setShortcutsOpen(false), []);
+  const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
+  useEffect(() => {
+    if (embedded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        e.stopPropagation();
+        setShortcutsOpen(false);
+        setPaletteOpen((o) => !o);
+        return;
+      }
+      const target = e.target as Element | null;
+      if (
+        e.key === '?' &&
+        !target?.closest?.('input, textarea, select, math-field, [contenteditable], .viewport')
+      ) {
+        e.preventDefault();
+        setShortcutsOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
+  }, [embedded]);
+
   // Sunum ve gömme kipinde panel ve araç çubuğu yok: sahne tüm alanı kaplar.
   const chromeless = presenting || embedded;
   useEffect(() => {
@@ -151,6 +211,10 @@ export function App() {
         {view && !chromeless && <ViewToolbar view={view} />}
         {view && embedded && <EmbedBar view={view} />}
         {view && <ProbeHud />}
+        {view && paletteOpen && (
+          <CommandPalette view={view} onClose={closePalette} openShortcuts={openShortcuts} />
+        )}
+        {shortcutsOpen && <ShortcutsDialog onClose={closeShortcuts} />}
         <SceneSummary />
         <Announcer />
         {view && (presenting || (embedded && hasSteps)) && (

@@ -59,6 +59,23 @@ const MORPH_MS = 700;
 /** allowMorph'tan sonra gelen ağların biçim değiştireceği süre (worker gecikmesi payı). */
 const MORPH_WINDOW_MS = 2000;
 
+/**
+ * Vurgulanan nesnenin ışıması, kendi renginin bu katı: renk tonu korunur, nesne belirgin
+ * biçimde aydınlanır (gri ışıma yüzeyi soldurur).
+ */
+const HIGHLIGHT_EMISSIVE = 0.6;
+
+/** Nesnedeki ışıklı malzemelere ışıma ekler ya da kaldırır (ışıksız haritalar değişmez). */
+function applyHighlight(root: Object3D, on: boolean) {
+  root.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    const m = o.material as { emissive?: Color; color?: Color };
+    if (!m.emissive) return;
+    if (on && m.color) m.emissive.copy(m.color).multiplyScalar(HIGHLIGHT_EMISSIVE);
+    else m.emissive.setScalar(0);
+  });
+}
+
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -104,6 +121,8 @@ export class SceneView {
   private frame = 0;
   private animation = 0;
   private morphUntil = 0;
+  /** Bağlı vurgulanan satır (liste ↔ sahne). */
+  private highlightId: string | null = null;
   /** Projektör teması (sistem tercihinden bağımsız) ve eksen etiketi büyütmesi. */
   private projector = false;
   private labelScale = 1;
@@ -227,7 +246,30 @@ export class SceneView {
     this.objects.set(id, mesh);
     this.objectGroup.add(mesh);
     if (from && mesh instanceof Mesh) this.morph(mesh, from);
+    if (id === this.highlightId) applyHighlight(mesh, true);
     this.requestRender();
+  }
+
+  /** Satırın nesnesini parlatır (liste ↔ sahne bağlı vurgu); null kaldırır. */
+  setHighlight(id: string | null) {
+    if (id === this.highlightId) return;
+    const old = this.highlightId && this.objects.get(this.highlightId);
+    if (old) applyHighlight(old, false);
+    this.highlightId = id;
+    const obj = id && this.objects.get(id);
+    if (obj) applyHighlight(obj, true);
+    this.requestRender();
+  }
+
+  /** Ekrandaki noktanın altındaki görünür satır nesnesinin kimliği (kutu dışı sayılmaz). */
+  pickObject(clientX: number, clientY: number): string | null {
+    const targets = [...this.objects.values()].filter((o) => o.visible);
+    for (const hit of this.raycast(clientX, clientY, targets)) {
+      let o: Object3D | null = hit.object;
+      while (o && o.parent !== this.objectGroup) o = o.parent;
+      if (o?.name && this.objects.get(o.name) === o) return o.name;
+    }
+    return null;
   }
 
   /** Yeni ağın konum ve normallerini eski değerlerden yenisine MORPH_MS boyunca kaydırır. */
