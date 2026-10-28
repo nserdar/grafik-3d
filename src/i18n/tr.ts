@@ -280,6 +280,27 @@ export const tr = {
       on ? 'Temel düzeye geç (ileri araçları gizle)' : 'İleri araçları göster',
   },
 
+  robot: {
+    joints: 'Eklemler',
+    revolute: 'Döner eklem (θ değişken)',
+    prismatic: 'Prizmatik eklem (d değişken)',
+    jointSlider: (name: string) => `${name} eklem değeri`,
+    notSymbol: 'değişken hücre bir ad değil (ör. q_1 yazın)',
+    undefined: (name: string) => `${name} tanımsız`,
+    derived: 'türetilmiş parametre (kaydırıcı yok)',
+    outOfLimits: (min: string, max: string) => `limit dışı [${min}, ${max}]`,
+    addSliders: (n: number) => `+ Eklem kaydırıcıları (${n})`,
+    addSlidersHint:
+      'Tanımsız eklem adları için kaydırıcı satırı ekler: döner ±π, prizmatik [0, 1] limitleriyle (satırın kaydırıcı aralığı limit olur).',
+    trace: 'Uç izi',
+    traceHint: 'Eklemler değiştikçe (kaydırıcı ya da oynatma) uç efektörün yolu çizilir.',
+    clearTrace: 'İzi temizle',
+    matrix: 'Gösterilen dönüşüm',
+    endFrame: (n: number) => `T₀${n} (uç)`,
+    link: (i: number) => `A${i} = T${i - 1},${i} (bağ ${i})`,
+    partial: (i: number) => `T₀${i}`,
+  },
+
   dh: {
     thetaHint: 'θ: x eksenleri arasındaki açı, z ekseni çevresinde (döner eklemin değişkeni)',
     dHint: 'd: z ekseni boyunca öteleme (prizmatik eklemin değişkeni)',

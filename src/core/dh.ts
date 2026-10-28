@@ -22,6 +22,8 @@ export interface DhRow {
 
 export interface DhSettings {
   rows: DhRow[];
+  /** Uç efektörün izi (eklemler değiştikçe uç noktasının yolu). */
+  trace: boolean;
 }
 
 /** Yeni satırın tablosu: düzlemsel 2R kol (q₁, q₂ kaydırıcıyla). */
@@ -30,6 +32,7 @@ export const DEFAULT_DH: DhSettings = {
     { theta: 'q_1', d: '0', a: '1', alpha: '0', joint: 'R', convention: 'std' },
     { theta: 'q_2', d: '0', a: '1', alpha: '0', joint: 'R', convention: 'std' },
   ],
+  trace: false,
 };
 
 export const DH_LIMIT = 12;

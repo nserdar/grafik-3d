@@ -421,6 +421,7 @@ export const EXAMPLES: readonly Example[] = [
                 { theta: 'q_2', d: '0', a: '1', alpha: '0', joint: 'R', convention: 'std' },
                 { theta: 'q_3', d: '0', a: '0.8', alpha: '0', joint: 'R', convention: 'std' },
               ],
+              trace: true,
             },
           },
         ],

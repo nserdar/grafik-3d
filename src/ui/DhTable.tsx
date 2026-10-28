@@ -61,7 +61,7 @@ export function DhTable({
   const current = stepping ? steps[Math.min(Math.floor(step.t), steps.length - 1)] : undefined;
   const sceneRow = stepping && step.sceneFrame !== null ? step.sceneFrame - 1 : null;
   const setRow = (i: number, patch: Partial<DhRow>) =>
-    onChange({ rows: rows.map((r, k) => (k === i ? { ...r, ...patch } : r)) });
+    onChange({ ...value, rows: rows.map((r, k) => (k === i ? { ...r, ...patch } : r)) });
   const convention = tableConvention(rows);
   // Denetim: diğer konvansiyondaki (karışıksa standart) eşdeğer tablo aynı T₀ₙ'i vermeli
   const other: DhConvention = convention === 'std' ? 'mdh' : 'std';
@@ -156,7 +156,7 @@ export function DhTable({
                     aria-label={s.removeRow(i + 1)}
                     title={s.removeRow(i + 1)}
                     disabled={rows.length <= 1}
-                    onClick={() => onChange({ rows: rows.filter((_, k) => k !== i) })}
+                    onClick={() => onChange({ ...value, rows: rows.filter((_, k) => k !== i) })}
                   >
                     ×
                   </button>
@@ -174,6 +174,7 @@ export function DhTable({
           onClick={() => {
             const last = rows[rows.length - 1];
             onChange({
+              ...value,
               rows: [
                 ...rows,
                 {
@@ -207,7 +208,7 @@ export function DhTable({
               type="button"
               className="text-button"
               title={s.convertHint}
-              onClick={() => onChange({ rows: convertTable(rows, c, isZero) })}
+              onClick={() => onChange({ ...value, rows: convertTable(rows, c, isZero) })}
             >
               {c === 'std' ? s.toStd : s.toMdh}
             </button>

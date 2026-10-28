@@ -10,6 +10,7 @@ import { issueMessage, useT, type Messages } from '../i18n/index.ts';
 import { AudioTraceControls } from './AudioTraceControls.tsx';
 import { DhTable } from './DhTable.tsx';
 import { FramePanel } from './FramePanel.tsx';
+import { RobotPanel } from './RobotPanel.tsx';
 import { GeodesicControls } from './GeodesicControls.tsx';
 import { useDisplay } from '../state/display.ts';
 import { geodesicCapable } from '../state/geodesics.ts';
@@ -75,7 +76,8 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
   const setInteracting = useObjects((s) => s.setInteracting);
   const playing = useObjects((s) => Boolean(s.playing[obj.id]));
   const setPlaying = useObjects((s) => s.setPlaying);
-  const resolution = useObjects((s) => resolveObjects(s.objects));
+  const objects = useObjects((s) => s.objects);
+  const resolution = resolveObjects(objects);
   const { values, points, issues, defined } = resolution;
   const clearFocus = useCallback(() => setFocus(null), [setFocus]);
 
@@ -369,8 +371,8 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             onChange={(dh) => update(obj.id, { dh })}
           />
         )}
-        {entry.kind === 'robot' && resolution.chains[obj.id] && (
-          <FramePanel m={resolution.chains[obj.id]!.at(-1)!} label={t.dh.endFrame} />
+        {entry.kind === 'robot' && (
+          <RobotPanel obj={obj} objects={objects} resolution={resolution} />
         )}
         {(entry.kind === 'curve' || entry.kind === 'particle') && (
           <RangeRow

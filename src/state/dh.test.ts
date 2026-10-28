@@ -40,7 +40,9 @@ describe('robot satırı (DH tablosu)', () => {
       code: 'undefined-symbol',
       detail: 'q_1,q_2',
     });
-    const broken = [robot('dh', { rows: [{ ...DEFAULT_DH.rows[0]!, theta: '\\sin(' }] })];
+    const broken = [
+      robot('dh', { rows: [{ ...DEFAULT_DH.rows[0]!, theta: '\\sin(' }], trace: false }),
+    ];
     expect(resolveObjects(broken).entries[broken[0]!.id]).toMatchObject({
       kind: 'error',
       issue: { code: 'syntax' },
@@ -53,6 +55,7 @@ describe('robot satırı (DH tablosu)', () => {
         { theta: 'q_1', d: '0.4', a: '0', alpha: '0', joint: 'R', convention: 'std' },
         { theta: '0', d: 'q_2', a: '0.3', alpha: '\\frac{\\pi}{2}', joint: 'P', convention: 'mdh' },
       ],
+      trace: true,
     };
     const scene = {
       objects: toPortable([robot('dh', dh), newObject('z=1')]),

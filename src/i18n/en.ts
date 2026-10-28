@@ -277,6 +277,27 @@ export const en: Messages = {
     toggle: (on) => (on ? 'Switch to basic level (hide advanced tools)' : 'Show advanced tools'),
   },
 
+  robot: {
+    joints: 'Joints',
+    revolute: 'Revolute joint (θ variable)',
+    prismatic: 'Prismatic joint (d variable)',
+    jointSlider: (name) => `${name} joint value`,
+    notSymbol: 'the variable cell is not a name (type e.g. q_1)',
+    undefined: (name) => `${name} is undefined`,
+    derived: 'derived parameter (no slider)',
+    outOfLimits: (min, max) => `out of limits [${min}, ${max}]`,
+    addSliders: (n) => `+ Joint sliders (${n})`,
+    addSlidersHint:
+      'Adds slider rows for undefined joint names with limits ±π (revolute) or [0, 1] (prismatic); the slider range of the row is the limit.',
+    trace: 'Tip trace',
+    traceHint: 'As the joints change (slider or playback) the path of the end effector is drawn.',
+    clearTrace: 'Clear trace',
+    matrix: 'Shown transform',
+    endFrame: (n) => `T₀${n} (tip)`,
+    link: (i) => `A${i} = T${i - 1},${i} (link ${i})`,
+    partial: (i) => `T₀${i}`,
+  },
+
   dh: {
     thetaHint: 'θ: angle between the x axes about z (the variable of a revolute joint)',
     dHint: 'd: offset along z (the variable of a prismatic joint)',

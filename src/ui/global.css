@@ -1889,3 +1889,43 @@ button,
   flex: 1;
   min-width: 100px;
 }
+
+/* İleri kinematik paneli */
+.robot-panel {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.robot-joints {
+  display: grid;
+  gap: 2px;
+}
+
+.robot-joint {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.robot-joint-name small {
+  color: var(--muted);
+}
+
+.robot-joint-note {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.robot-joint-value {
+  min-width: 90px;
+  text-align: right;
+  color: var(--muted);
+}
+
+.robot-out .robot-joint-value,
+.robot-limit {
+  color: var(--error);
+}
