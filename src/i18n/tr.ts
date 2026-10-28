@@ -309,6 +309,20 @@ export const tr = {
       'Tablo öbür konvansiyona çevrilip iki T₀ₙ aynı eklem değerleriyle karşılaştırılır (eleman başına en büyük fark).',
     joints: (n: number) => `${n} eklem`,
     endFrame: 'Uç çerçevesi T₀ₙ',
+    stepStart: 'Adım adım',
+    stepStop: 'Adım adımı kapat',
+    stepHint:
+      'Çerçeve tabandan uca ilkel dönüşümlerle ilerler (DH: θ → d → a → α, MDH: α → a → θ → d); hedef çerçeveler soluk, eklem eksenleri (z) ince çizgi. Satırın üstüne gelmek çerçevesini, çerçevenin üstüne gelmek satırını vurgular.',
+    stepGroup: 'Adım adım oynatıcı',
+    first: 'Başa',
+    prev: 'Önceki adım',
+    play: 'Oynat',
+    pause: 'Duraklat',
+    next: 'Sonraki adım',
+    last: 'Sona',
+    progress: 'İlerleme',
+    stepLabel: (n: number, total: number, row: number, op: string, cell: string, value: string) =>
+      `Adım ${n}/${total} · satır ${row}: ${op}(${cell} = ${value})`,
   },
 
   frame: {

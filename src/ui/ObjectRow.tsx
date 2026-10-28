@@ -362,7 +362,12 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
           <FramePanel m={resolution.frameValues[obj.id]!} />
         )}
         {entry.kind === 'robot' && (
-          <DhTable value={obj.dh} values={values} onChange={(dh) => update(obj.id, { dh })} />
+          <DhTable
+            id={obj.id}
+            value={obj.dh}
+            values={values}
+            onChange={(dh) => update(obj.id, { dh })}
+          />
         )}
         {entry.kind === 'robot' && resolution.chains[obj.id] && (
           <FramePanel m={resolution.chains[obj.id]!.at(-1)!} label={t.dh.endFrame} />

@@ -3,8 +3,10 @@ import { compile, type Params } from './compile.ts';
 import {
   chain,
   convertTable,
+  dhSteps,
   linkTransform,
   maxDifference,
+  partialChain,
   tableConvention,
   type DhConvention,
   type DhRow,
@@ -113,5 +115,50 @@ describe('DH ↔ MDH dönüştürücü', () => {
       expect(out.filter((r) => r.joint === 'P')).toHaveLength(1);
       for (const p of qs) expect(maxDifference(T0n(rows, p), T0n(out, p))).toBeLessThan(1e-12);
     }
+  });
+});
+
+describe('adım adım DH', () => {
+  const rows = numeric(PUMA.slice(0, 3), { q_1: 0.7, q_2: -0.4, q_3: 1.1 });
+
+  it('adım sırası: DH θ → d → a → α, MDH α → a → θ → d', () => {
+    expect(dhSteps(['std', 'mdh']).map((s) => `${s.row}${s.cell}`)).toEqual([
+      '0theta',
+      '0d',
+      '0a',
+      '0alpha',
+      '1alpha',
+      '1a',
+      '1theta',
+      '1d',
+    ]);
+  });
+
+  it('tam sayılarda hareketteki çerçeve zincirin çerçevesine oturur; t = 4n uç', () => {
+    const frames = chain(rows);
+    for (let i = 0; i <= rows.length; i++) {
+      const p = partialChain(rows, 4 * i);
+      expect(maxDifference(p.moving, frames[i]!)).toBeLessThan(1e-12);
+      expect(p.done).toHaveLength(Math.min(i, rows.length - 1) + 1);
+    }
+  });
+
+  it('kesir: θ adımının yarısında dönme yarı açı, ötelemede yarı yol', () => {
+    const half = partialChain(rows, 0.5);
+    expect(half.step).toBe(0);
+    expect(half.fraction).toBeCloseTo(0.5, 12);
+    expect(maxDifference(half.moving, rotation('z', 0.35))).toBeLessThan(1e-12);
+    // 2. satırın a adımı (step 6) yarıda: T₀₁·Rz(q₂)·Tz(0)·Tx(a₂/2)
+    const mid = partialChain(rows, 6.5);
+    const expected = [rotation('z', -0.4), translation(0.4318 / 2, 0, 0)].reduce(
+      multiply,
+      chain(rows)[1]!,
+    );
+    expect(maxDifference(mid.moving, expected)).toBeLessThan(1e-12);
+  });
+
+  it('sınırlar kırpılır', () => {
+    expect(maxDifference(partialChain(rows, -3).moving, chain(rows)[0]!)).toBe(0);
+    expect(maxDifference(partialChain(rows, 99).moving, chain(rows).at(-1)!)).toBeLessThan(1e-12);
   });
 });

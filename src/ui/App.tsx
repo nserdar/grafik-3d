@@ -20,6 +20,7 @@ import { FluxSync } from '../state/FluxSync.ts';
 import { IntegralSync } from '../state/IntegralSync.ts';
 import { PointDragSync } from '../state/PointDragSync.ts';
 import { DropLineSync } from '../state/DropLineSync.ts';
+import { DhStepSync } from '../state/DhStepSync.ts';
 import { GeodesicSync } from '../state/GeodesicSync.ts';
 import { GaussSync } from '../state/GaussSync.ts';
 import { StreamSync } from '../state/StreamSync.ts';
@@ -130,6 +131,7 @@ export function App() {
     const pointDrags = new PointDragSync(view);
     const gauss = new GaussSync(view);
     const geodesics = new GeodesicSync(view);
+    const dhSteps = new DhStepSync(view);
     const dropLines = new DropLineSync(view);
     dropLines.setEnabled(useDisplay.getState().dropLines);
     const unsubscribeDisplay = useDisplay.subscribe((s, prev) => {
@@ -166,6 +168,7 @@ export function App() {
       unsubscribeDisplay();
       dropLines.dispose();
       geodesics.dispose();
+      dhSteps.dispose();
       gauss.dispose();
       integrals.dispose();
       sync.dispose();

@@ -5,6 +5,7 @@ import { DEFAULT_DH, type DhSettings } from '../core/dh.ts';
 import { runJob } from '../geometry/jobs.ts';
 import { jobFor, resolveObjects } from './analyze.ts';
 import { fromPortable, newObject, toPortable } from './objects.ts';
+import { highlightedFrame, robotValues, useDhStep } from './dhStep.ts';
 import { decodeScene, encodeScene } from './share.ts';
 
 const robot = (latex: string, dh: DhSettings = DEFAULT_DH) => ({ ...newObject(latex), dh });
@@ -61,5 +62,22 @@ describe('robot satırı (DH tablosu)', () => {
     const back = decodeScene(encodeScene(scene))!;
     expect(back.objects[0]!.dh).toEqual(dh);
     expect(fromPortable(back.objects)[1]!.dh).toEqual(DEFAULT_DH);
+  });
+
+  it('adım adım: sayısal tablo ve iki yönlü vurgu (sahne öncelikli)', () => {
+    const objects = [newObject('q_1=0.4'), newObject('q_2=0.9'), robot('R=\\operatorname{dh}')];
+    const r = resolveObjects(objects);
+    expect(robotValues(objects[2]!.id, r)).toEqual([
+      { theta: 0.4, d: 0, a: 1, alpha: 0, convention: 'std' },
+      { theta: 0.9, d: 0, a: 1, alpha: 0, convention: 'std' },
+    ]);
+    expect(robotValues(objects[0]!.id, r)).toBeNull();
+    expect(highlightedFrame({ tableRow: 1, sceneFrame: null })).toBe(2);
+    expect(highlightedFrame({ tableRow: 1, sceneFrame: 1 })).toBe(1);
+    expect(highlightedFrame({ tableRow: null, sceneFrame: null })).toBeNull();
+    useDhStep.getState().start(objects[2]!.id);
+    expect(useDhStep.getState()).toMatchObject({ t: 0, playing: false });
+    useDhStep.getState().stop();
+    expect(useDhStep.getState().id).toBeNull();
   });
 });

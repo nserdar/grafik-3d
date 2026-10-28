@@ -1859,3 +1859,33 @@ button,
   gap: 6px;
   margin-top: 4px;
 }
+
+.dh-table .dh-active {
+  border-color: #f2c014;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #f2c014 45%, transparent);
+}
+
+.dh-table tr.dh-hover th,
+.dh-table tr:hover th {
+  color: #d9a300;
+}
+
+.dh-table tr.dh-hover {
+  background: color-mix(in srgb, #f2c014 12%, transparent);
+}
+
+.dh-step {
+  margin-top: 6px;
+}
+
+.dh-step-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.dh-step-range {
+  flex: 1;
+  min-width: 100px;
+}

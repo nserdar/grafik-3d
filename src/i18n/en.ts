@@ -306,6 +306,20 @@ export const en: Messages = {
       'The table is converted to the other convention and both T₀ₙ are compared at the same joint values (largest entry difference).',
     joints: (n) => `${n} joints`,
     endFrame: 'End frame T₀ₙ',
+    stepStart: 'Step by step',
+    stepStop: 'Close step by step',
+    stepHint:
+      'The frame moves from the base to the tip one elementary transform at a time (DH: θ → d → a → α, MDH: α → a → θ → d); target frames are faint, joint axes (z) are thin lines. Hovering a row highlights its frame, hovering a frame highlights its row.',
+    stepGroup: 'Step-by-step player',
+    first: 'To start',
+    prev: 'Previous step',
+    play: 'Play',
+    pause: 'Pause',
+    next: 'Next step',
+    last: 'To end',
+    progress: 'Progress',
+    stepLabel: (n, total, row, op, cell, value) =>
+      `Step ${n}/${total} · row ${row}: ${op}(${cell} = ${value})`,
   },
 
   frame: {

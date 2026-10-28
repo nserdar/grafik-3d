@@ -3,6 +3,7 @@ import {
   chain,
   convertTable,
   DH_LIMIT,
+  dhSteps,
   maxDifference,
   tableConvention,
   type DhConvention,
@@ -13,6 +14,7 @@ import {
 } from '../core/dh.ts';
 import { useT } from '../i18n/index.ts';
 import { evaluateConstant, parseDhCell } from '../state/analyze.ts';
+import { useDhStep } from '../state/dhStep.ts';
 import { MathField } from './MathField.tsx';
 
 const CELLS = ['theta', 'd', 'a', 'alpha'] as const;
@@ -40,10 +42,12 @@ function numeric(rows: readonly DhRow[], values: Params): DhValues[] | null {
  * verdiğinin canlı denetimi.
  */
 export function DhTable({
+  id,
   value,
   values,
   onChange,
 }: {
+  id: string;
   value: DhSettings;
   values: Params;
   onChange: (dh: DhSettings) => void;
@@ -51,11 +55,16 @@ export function DhTable({
   const t = useT();
   const s = t.dh;
   const { rows } = value;
+  const step = useDhStep();
+  const stepping = step.id === id;
+  const steps = dhSteps(rows.map((r) => r.convention));
+  const current = stepping ? steps[Math.min(Math.floor(step.t), steps.length - 1)] : undefined;
+  const sceneRow = stepping && step.sceneFrame !== null ? step.sceneFrame - 1 : null;
   const setRow = (i: number, patch: Partial<DhRow>) =>
     onChange({ rows: rows.map((r, k) => (k === i ? { ...r, ...patch } : r)) });
-  const current = tableConvention(rows);
+  const convention = tableConvention(rows);
   // Denetim: diğer konvansiyondaki (karışıksa standart) eşdeğer tablo aynı T₀ₙ'i vermeli
-  const other: DhConvention = current === 'std' ? 'mdh' : 'std';
+  const other: DhConvention = convention === 'std' ? 'mdh' : 'std';
   const converted = convertTable(rows, other, isZero);
   const a = numeric(rows, values);
   const b = numeric(converted, values);
@@ -100,12 +109,19 @@ export function DhTable({
             };
             const variable = r.joint === 'R' ? 'theta' : r.joint === 'P' ? 'd' : null;
             return (
-              <tr key={i}>
+              <tr
+                key={i}
+                className={sceneRow === i ? 'dh-hover' : undefined}
+                onPointerEnter={() => stepping && step.setTableRow(i)}
+                onPointerLeave={() => stepping && step.setTableRow(null)}
+              >
                 <th scope="row">{i + 1}</th>
                 {CELLS.map((c) => (
                   <td key={c}>
                     <MathField
-                      className={`range-field dh-cell${variable === c ? ' dh-var' : ''}`}
+                      className={`range-field dh-cell${variable === c ? ' dh-var' : ''}${
+                        current?.row === i && current.cell === c ? ' dh-active' : ''
+                      }`}
                       value={r[c]}
                       label={s.cell(names[c], i + 1)}
                       onChange={(v) => setRow(i, { [c]: v })}
@@ -174,8 +190,17 @@ export function DhTable({
         >
           {s.addRow}
         </button>
+        <button
+          type="button"
+          className="text-button"
+          aria-pressed={stepping}
+          title={s.stepHint}
+          onClick={() => (stepping ? step.stop() : step.start(id))}
+        >
+          {stepping ? s.stepStop : s.stepStart}
+        </button>
         {(['std', 'mdh'] as const)
-          .filter((c) => c !== current)
+          .filter((c) => c !== convention)
           .map((c) => (
             <button
               key={c}
@@ -188,6 +213,23 @@ export function DhTable({
             </button>
           ))}
       </div>
+      {stepping && (
+        <StepControls
+          total={steps.length}
+          label={
+            current
+              ? s.stepLabel(
+                  Math.min(Math.floor(step.t), steps.length - 1) + 1,
+                  steps.length,
+                  current.row + 1,
+                  PRIMITIVE_LABEL[current.kind],
+                  `${CELL_SYMBOL[current.cell]}${current.row + 1}`,
+                  rows[current.row]![current.cell],
+                )
+              : ''
+          }
+        />
+      )}
       <p className="geodesic-readout" role="status" title={s.checkHint}>
         {Number.isFinite(diff)
           ? s.check(
@@ -198,6 +240,85 @@ export function DhTable({
             )
           : s.checkUnavailable}
       </p>
+    </div>
+  );
+}
+
+const CELL_SYMBOL = { theta: 'θ', d: 'd', a: 'a', alpha: 'α' } as const;
+const PRIMITIVE_LABEL = { Rz: 'Rz', Tz: 'Tz', Tx: 'Tx', Rx: 'Rx' } as const;
+
+/** Adım adım oynatıcı: başa, önceki adım, oynat/duraklat, sonraki adım, sona ve sürgü. */
+function StepControls({ total, label }: { total: number; label: string }) {
+  const t = useT();
+  const s = t.dh;
+  const step = useDhStep();
+  const go = (v: number) => {
+    step.setPlaying(false);
+    step.setT(Math.min(total, Math.max(0, v)));
+  };
+  return (
+    <div className="dh-step">
+      <div className="dh-step-buttons" role="group" aria-label={s.stepGroup}>
+        <button
+          type="button"
+          className="text-button"
+          aria-label={s.first}
+          title={s.first}
+          onClick={() => go(0)}
+        >
+          ⏮
+        </button>
+        <button
+          type="button"
+          className="text-button"
+          aria-label={s.prev}
+          title={s.prev}
+          onClick={() => go(Math.ceil(step.t) - 1)}
+        >
+          ◀
+        </button>
+        <button
+          type="button"
+          className="text-button"
+          aria-label={step.playing ? s.pause : s.play}
+          title={step.playing ? s.pause : s.play}
+          onClick={() => step.setPlaying(!step.playing)}
+        >
+          {step.playing ? '⏸' : '▶'}
+        </button>
+        <button
+          type="button"
+          className="text-button"
+          aria-label={s.next}
+          title={s.next}
+          onClick={() => go(Math.floor(step.t) + 1)}
+        >
+          ▶|
+        </button>
+        <button
+          type="button"
+          className="text-button"
+          aria-label={s.last}
+          title={s.last}
+          onClick={() => go(total)}
+        >
+          ⏭
+        </button>
+        <input
+          type="range"
+          className="dh-step-range"
+          min={0}
+          max={total}
+          step={0.01}
+          value={step.t}
+          aria-label={s.progress}
+          aria-valuetext={label}
+          onChange={(e) => go(Number(e.target.value))}
+        />
+      </div>
+      <div className="geodesic-readout" aria-live="polite">
+        {label}
+      </div>
     </div>
   );
 }

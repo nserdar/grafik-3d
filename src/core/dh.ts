@@ -144,3 +144,59 @@ export function tableConvention(rows: readonly DhRow[]): DhConvention | null {
   const first = rows[0]?.convention;
   return first && rows.every((r) => r.convention === first) ? first : null;
 }
+
+// ——— Adım adım animasyon ———
+
+export type DhCell = 'theta' | 'd' | 'a' | 'alpha';
+
+/** Bir adım: satır ve o satırdaki ilkel dönüşüm (konvansiyonun sırasıyla). */
+export interface DhStep {
+  row: number;
+  cell: DhCell;
+  kind: Primitive;
+}
+
+/** Tablonun ilkel adımları: satır başına 4 (DH: θ → d → a → α, MDH: α → a → θ → d). */
+export function dhSteps(conventions: readonly DhConvention[]): DhStep[] {
+  return conventions.flatMap((c, row) =>
+    ORDER[c].map((kind) => ({ row, cell: FIELD[kind], kind })),
+  );
+}
+
+function primitive(kind: Primitive, v: number): Mat4 {
+  switch (kind) {
+    case 'Rz':
+      return rotation('z', v);
+    case 'Rx':
+      return rotation('x', v);
+    case 'Tz':
+      return translation(0, 0, v);
+    case 'Tx':
+      return translation(v, 0, 0);
+  }
+}
+
+/**
+ * Adım adım zincir: t ∈ [0, 4n] sürekli ilerleme (tam kısım adım, kesir o adımın oranı; dönme
+ * açısı ve öteleme oranla). `done`: tamamlanan satırların çerçeveleri T₀₀…T₀ᵢ, `moving`:
+ * hareketteki çerçeve T₀ᵢ · (satırın bitmiş ilkelleri) · ilkel(kesir · değer).
+ */
+export function partialChain(
+  rows: readonly DhValues[],
+  t: number,
+): { done: Mat4[]; moving: Mat4; step: number; fraction: number } {
+  const total = 4 * rows.length;
+  const frames = chain(rows);
+  if (total === 0) return { done: frames, moving: frames[0]!, step: 0, fraction: 0 };
+  const clamped = Math.min(Math.max(t, 0), total);
+  const step = Math.min(Math.floor(clamped), total - 1);
+  const fraction = clamped - step;
+  const row = Math.floor(step / 4);
+  const k = step % 4;
+  const r = rows[row]!;
+  const kinds = ORDER[r.convention];
+  let moving = frames[row]!;
+  for (let j = 0; j < k; j++) moving = multiply(moving, primitive(kinds[j]!, r[FIELD[kinds[j]!]]));
+  moving = multiply(moving, primitive(kinds[k]!, fraction * r[FIELD[kinds[k]!]]));
+  return { done: frames.slice(0, row + 1), moving, step, fraction };
+}

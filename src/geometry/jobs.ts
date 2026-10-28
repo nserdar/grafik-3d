@@ -9,6 +9,7 @@ import { coulombPotential } from '../core/charges.ts';
 import { sliceMap } from './sliceMap.ts';
 import { streamlineMesh } from './streamlines.ts';
 import { zeroSet } from './contour.ts';
+import { linkPart, mergePainted, triadParts } from './frameMesh.ts';
 import { arrowMesh, mergeMeshes, pointMesh, segmentMesh } from './markers.ts';
 import { boris, flowPath, rk4Drift } from '../core/boris.ts';
 import { withCurvatureColors, type CurvatureSpec } from './curvatureMap.ts';
@@ -191,23 +192,6 @@ export const DEFAULT_FIELD_OPTIONS: FieldOptions = {
 };
 /** Tüp yarıçapı, görüntü kutusunun en uzun kenarına oranla. */
 const TUBE_RADIUS = 0.006;
-/** Çerçeve eksenleri (doğrusal RGB): x kırmızı, y yeşil, z mavi; başlangıç gri. */
-const FRAME_COLORS: readonly (readonly [number, number, number])[] = [
-  [0.75, 0.03, 0.03],
-  [0.03, 0.34, 0.06],
-  [0.012, 0.21, 0.67],
-  [0.3, 0.3, 0.3],
-];
-
-/** Robot bağları (doğrusal RGB, açık gri). */
-const LINK_COLOR = [0.45, 0.45, 0.45] as const;
-
-function paint(mesh: MeshData, rgb: readonly [number, number, number]): MeshData {
-  const n = mesh.positions.length / 3;
-  const colors = new Float32Array(3 * n);
-  for (let i = 0; i < n; i++) colors.set(rgb, 3 * i);
-  return { ...mesh, colors };
-}
 /** Nokta ve ok boyutları, kutu boyuna oranla (dünya koordinatında). */
 const POINT_RADIUS = 0.012;
 const ARROW_HEAD_LENGTH = 0.045;
@@ -357,39 +341,17 @@ function buildMesh(job: MeshJob): MeshData {
       return implicitSurface((x, y, z) => f(x, y, z), job.bounds, job.resolution, df);
     }
     case 'frame': {
-      // Eksen üçlüsü: R'nin sütunları p'den başlayan oklar (x kırmızı, y yeşil, z mavi).
-      // Sütun boyları olduğu gibi: dik olmayan (doğrusal karıştırılmış) R kısa eksenle görünür.
       const k = job.scale;
       const { x, y, z } = scaleBounds(job.bounds, k);
       const span = Math.max(x[1] - x[0], y[1] - y[0], z[1] - z[0]);
       // Çok çerçevede (robot) oklar biraz incelir
       const thin = job.ms.length > 1 ? 0.7 : 1;
-      const size = {
-        shaft: span * TUBE_RADIUS * thin,
-        headLength: span * ARROW_HEAD_LENGTH * thin,
-        headRadius: span * ARROW_HEAD_RADIUS * thin,
-      };
-      const origin = (m: readonly number[]): Point3 => [m[3]! * k[0], m[7]! * k[1], m[11]! * k[2]];
       const parts: MeshData[] = [];
       job.ms.forEach((m, i) => {
-        const p = origin(m);
-        for (const c of [0, 1, 2]) {
-          const tip: Point3 = [
-            (m[3]! + job.axis * m[c]!) * k[0],
-            (m[7]! + job.axis * m[4 + c]!) * k[1],
-            (m[11]! + job.axis * m[8 + c]!) * k[2],
-          ];
-          parts.push(paint(arrowMesh(p, tip, size), FRAME_COLORS[c]!));
-        }
-        parts.push(paint(pointMesh(p, span * POINT_RADIUS), FRAME_COLORS[3]!));
-        if (job.links && i > 0) {
-          const link = segmentMesh(origin(job.ms[i - 1]!), p, span * TUBE_RADIUS * 2);
-          parts.push(paint(link, LINK_COLOR));
-        }
+        parts.push(...triadParts(m, job.axis, span, k, thin));
+        if (job.links && i > 0) parts.push(linkPart(job.ms[i - 1]!, m, span, k));
       });
-      const mesh = mergeMeshes(parts);
-      mesh.colors = Float32Array.from(parts.flatMap((q) => [...q.colors!]));
-      return toDataSpace(mesh, k);
+      return toDataSpace(mergePainted(parts), k);
     }
     case 'marker': {
       // Dünya koordinatında kur (eksen ölçeği uygulanmış): küre küre, ok yuvarlak kalsın.
