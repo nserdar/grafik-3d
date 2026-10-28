@@ -16,7 +16,7 @@ import type { SharedObject, SharedScene } from './share.ts';
  * Örnek galerisi: tek tıkla yüklenen hazır sahneler. Paylaşım biçimindedir (SharedScene),
  * yükleme bağlantıdan açmakla aynı yoldan geçer; geri al ile önceki sahneye dönülebilir.
  */
-export type ExampleGroup = 'surfaces' | 'calculus' | 'em' | 'dynamics' | 'traps';
+export type ExampleGroup = 'surfaces' | 'classics' | 'calculus' | 'em' | 'dynamics' | 'traps';
 
 export interface Example {
   id: string;
@@ -72,6 +72,8 @@ function scene(
 }
 
 const HEIGHT: Partial<ShadingSettings> = { colorMode: 'height', contours: true };
+/** Gauss eğriliğine göre boyama (klasik yüzeylerde): izometri ve sabit K görünsün. */
+const CURVATURE: Partial<ShadingSettings> = { colorMode: 'K', grid: true };
 
 export const EXAMPLES: readonly Example[] = [
   {
@@ -232,6 +234,139 @@ export const EXAMPLES: readonly Example[] = [
         { shading: HEIGHT },
       ]),
       {},
+      true,
+    ),
+  },
+  // Klasik yüzeyler: minimal yüzeyler (H = 0), sabit negatif eğrilik, kendini kesenler.
+  {
+    id: 'catenoid',
+    group: 'classics',
+    title: { tr: 'Katenoid (minimal, K < 0)', en: 'Catenoid (minimal, K < 0)' },
+    scene: scene(
+      rows([
+        '\\left(\\cosh v\\cos u,\\cosh v\\sin u,v\\right)',
+        { v: ['-1.5', '1.5'], shading: CURVATURE },
+      ]),
+      { x: ['-3', '3'], y: ['-3', '3'], z: ['-3', '3'] },
+      true,
+    ),
+  },
+  {
+    id: 'helicoid',
+    group: 'classics',
+    title: { tr: 'Helikoid (minimal, cetvelli)', en: 'Helicoid (minimal, ruled)' },
+    scene: scene(
+      rows([
+        '\\left(\\sinh v\\sin u,-\\sinh v\\cos u,u\\right)',
+        { u: ['-\\pi', '\\pi'], v: ['-1.5', '1.5'], shading: CURVATURE },
+      ]),
+      { x: ['-3.5', '3.5'], y: ['-3.5', '3.5'], z: ['-3.5', '3.5'] },
+      true,
+    ),
+  },
+  {
+    id: 'bending',
+    group: 'classics',
+    title: {
+      tr: 'Katenoid ↔ helikoid bükme (▶; K renkleri noktada sabit: izometri)',
+      en: 'Catenoid ↔ helicoid bending (▶; K colours stay put: isometry)',
+    },
+    scene: scene(
+      rows(
+        [
+          '\\alpha=0',
+          { slider: ['0', '\\frac{\\pi}{2}'], animation: { mode: 'bounce', speed: 0.5 } },
+        ],
+        [
+          '\\left(\\cos\\alpha\\sinh v\\sin u+\\sin\\alpha\\cosh v\\cos u,-\\cos\\alpha\\sinh v\\cos u+\\sin\\alpha\\cosh v\\sin u,u\\cos\\alpha+v\\sin\\alpha\\right)',
+          { u: ['-\\pi', '\\pi'], v: ['-1.5', '1.5'], shading: CURVATURE },
+        ],
+      ),
+      { x: ['-3.5', '3.5'], y: ['-3.5', '3.5'], z: ['-3.5', '3.5'] },
+      true,
+    ),
+  },
+  {
+    id: 'enneper',
+    group: 'classics',
+    title: {
+      tr: 'Enneper yüzeyi (minimal, kendini keser)',
+      en: 'Enneper surface (minimal, self-intersecting)',
+    },
+    scene: scene(
+      rows([
+        '\\left(v\\cos u-\\frac{v^3\\cos\\left(3u\\right)}{3},-v\\sin u-\\frac{v^3\\sin\\left(3u\\right)}{3},v^2\\cos\\left(2u\\right)\\right)',
+        { v: ['0', '1.6'], shading: CURVATURE },
+      ]),
+      { x: ['-3', '3'], y: ['-3', '3'], z: ['-3', '3'] },
+      true,
+    ),
+  },
+  {
+    id: 'scherk',
+    group: 'classics',
+    title: {
+      tr: 'Scherk yüzeyi (minimal, dama tahtası)',
+      en: "Scherk's surface (minimal, checkerboard)",
+    },
+    scene: scene(
+      rows(['z=\\ln\\left(\\frac{\\cos y}{\\cos x}\\right)', { shading: CURVATURE }]),
+      { x: ['-4.6', '4.6'], y: ['-4.6', '4.6'], z: ['-4', '4'] },
+      true,
+    ),
+  },
+  {
+    id: 'pseudosphere',
+    group: 'classics',
+    title: { tr: 'Psödoküre (her yerde K = −1)', en: 'Pseudosphere (K = −1 everywhere)' },
+    scene: scene(
+      rows([
+        '\\left(\\frac{\\cos u}{\\cosh v},\\frac{\\sin u}{\\cosh v},v-\\tanh v\\right)',
+        { v: ['-4', '4'], shading: CURVATURE },
+      ]),
+      { x: ['-1.5', '1.5'], y: ['-1.5', '1.5'], z: ['-3.5', '3.5'] },
+      true,
+    ),
+  },
+  {
+    id: 'dini',
+    group: 'classics',
+    title: {
+      tr: 'Dini yüzeyi (burgulu psödoküre, K = −1)',
+      en: "Dini's surface (twisted pseudosphere, K = −1)",
+    },
+    scene: scene(
+      rows([
+        '\\left(\\cos u\\sin v,\\sin u\\sin v,\\cos v+\\ln\\left(\\tan\\frac{v}{2}\\right)+0.2u\\right)',
+        { u: ['0', '4\\pi'], v: ['0.1', '2'], shading: CURVATURE },
+      ]),
+      { x: ['-1.5', '1.5'], y: ['-1.5', '1.5'], z: ['-3.5', '3.5'] },
+      true,
+    ),
+  },
+  {
+    id: 'klein',
+    group: 'classics',
+    title: {
+      tr: 'Klein şişesi (8 biçimli, yönlendirilemez)',
+      en: 'Klein bottle (figure-8, non-orientable)',
+    },
+    scene: scene(
+      rows([
+        '\\left(\\left(2+\\cos\\frac{u}{2}\\sin v-\\sin\\frac{u}{2}\\sin\\left(2v\\right)\\right)\\cos u,\\left(2+\\cos\\frac{u}{2}\\sin v-\\sin\\frac{u}{2}\\sin\\left(2v\\right)\\right)\\sin u,\\sin\\frac{u}{2}\\sin v+\\cos\\frac{u}{2}\\sin\\left(2v\\right)\\right)',
+        { v: ['0', '2\\pi'], shading: HEIGHT },
+      ]),
+      { x: ['-3.5', '3.5'], y: ['-3.5', '3.5'], z: ['-3.5', '3.5'] },
+      true,
+    ),
+  },
+  {
+    id: 'roman',
+    group: 'classics',
+    title: { tr: 'Steiner Roma yüzeyi (örtük)', en: 'Steiner Roman surface (implicit)' },
+    scene: scene(
+      rows(['x^2y^2+y^2z^2+z^2x^2-xyz=0', { shading: HEIGHT }]),
+      { x: ['-0.6', '0.6'], y: ['-0.6', '0.6'], z: ['-0.6', '0.6'] },
       true,
     ),
   },

@@ -15,6 +15,11 @@ export function applySharedScene(scene: SharedScene) {
   pendingCamera = scene.camera;
 }
 
+/** Örneğin satırlarını mevcut sahneye ekler; kutu, kamera ve sunum adımları değişmez. */
+export function addSharedScene(scene: SharedScene) {
+  useObjects.getState().append(scene.objects);
+}
+
 /** Açılışta adres çubuğundaki sahneyi yükler; geçerli bir sahne yoksa false. */
 export function loadSceneFromUrl(): boolean {
   const scene = sceneFromHash(location.hash);

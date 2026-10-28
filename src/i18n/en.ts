@@ -114,9 +114,11 @@ export const en: Messages = {
 
   examples: {
     button: 'Examples',
-    hint: 'The example replaces the list; use undo to go back.',
+    hint: 'The example replaces the list; use undo to go back. On classic surfaces, + adds it to the current scene.',
+    add: (title) => `Add to the current scene: ${title}`,
     groups: {
       surfaces: 'Surfaces and curves',
+      classics: 'Classic surfaces',
       calculus: 'Vector calculus',
       em: 'Electromagnetism',
       dynamics: 'Dynamical systems',
@@ -304,6 +306,7 @@ export const en: Messages = {
     focusCanvas: 'Focus the scene (keyboard navigation)',
     toggle: (label, on) => `${label}: ${on ? 'turn off' : 'turn on'}`,
     example: (title) => `Example: ${title}`,
+    addExample: (title) => `Add to scene: ${title}`,
     shortcuts: 'Keyboard shortcuts',
   },
 

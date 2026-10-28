@@ -322,6 +322,24 @@ body {
   font-size: 13px;
 }
 
+.examples-row {
+  display: flex;
+  align-items: stretch;
+}
+
+.share-manual.examples-menu .examples-row > button:first-child {
+  flex: 1;
+}
+
+.share-manual.examples-menu button.examples-add {
+  flex: none;
+  width: 28px;
+  padding: 0;
+  text-align: center;
+  font-size: 16px;
+  color: var(--muted);
+}
+
 .share-manual.examples-menu button:hover,
 .share-manual.examples-menu button:focus-visible {
   background: var(--line);

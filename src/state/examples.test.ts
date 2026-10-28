@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOUNDS } from '../core/bounds.ts';
 import { evaluateText } from '../core/boundsText.ts';
+import { curvatureValues } from '../geometry/curvatureMap.ts';
 import { runJob } from '../geometry/jobs.ts';
 import { entryOf, jobFor, resolveObjects } from './analyze.ts';
 import { EXAMPLES } from './examples.ts';
-import { fromPortable } from './objects.ts';
+import { fromPortable, useObjects } from './objects.ts';
+import { addSharedScene } from './sceneUrl.ts';
 import { decodeScene, encodeScene } from './share.ts';
 
 describe('örnek galerisi', () => {
@@ -40,5 +42,46 @@ describe('örnek galerisi', () => {
     for (const ex of EXAMPLES) {
       expect(decodeScene(encodeScene(ex.scene))).toEqual(ex.scene);
     }
+  });
+
+  it('katenoid ↔ helikoid bükme izometridir: K her (u, v) noktasında aynı, H = 0 (minimal)', () => {
+    const ex = EXAMPLES.find((e) => e.id === 'bending')!;
+    const bounds = { x: [-3.5, 3.5], y: [-3.5, 3.5], z: [-3.5, 3.5] } as const;
+    const at = (alpha: string, mode: 'K' | 'H') => {
+      const objects = fromPortable(ex.scene.objects);
+      objects[0]!.latex = `\\alpha=${alpha}`;
+      objects[1]!.shading = { ...objects[1]!.shading, colorMode: mode };
+      const resolution = resolveObjects(objects);
+      const job = jobFor(objects[1]!, bounds, resolution, 'draft')!;
+      if (job.kind !== 'surface' || !job.curvature) throw new Error('eğrilikli yüzey işi yok');
+      return curvatureValues(runJob(job), job.curvature, job.params);
+    };
+    const catenoid = at('0', 'K');
+    for (const alpha of ['0.6', '1.5707963']) {
+      const K = at(alpha, 'K');
+      expect(K.length).toBe(catenoid.length);
+      let checked = 0;
+      K.forEach((k, i) => {
+        if (!Number.isFinite(k)) return;
+        // Katenoidde K = −1/cosh⁴ v; bükmede değişmez (Gauss'un Theorema Egregium'u)
+        expect(k).toBeCloseTo(catenoid[i]!, 8);
+        expect(k).toBeLessThan(0);
+        checked++;
+      });
+      expect(checked).toBeGreaterThan(100);
+      for (const h of at(alpha, 'H'))
+        if (Number.isFinite(h)) expect(Math.abs(h)).toBeLessThan(1e-9);
+    }
+  });
+
+  it('hazır yüzey mevcut sahneye eklenir: eski satırlar kalır, ilk yeni satır odaklanır', () => {
+    useObjects.getState().replaceAll([]);
+    const before = useObjects.getState().objects.map((o) => o.id);
+    addSharedScene(EXAMPLES.find((e) => e.id === 'bending')!.scene);
+    const { objects, focusId } = useObjects.getState();
+    expect(objects.slice(0, before.length).map((o) => o.id)).toEqual(before);
+    expect(objects).toHaveLength(before.length + 2);
+    expect(focusId).toBe(objects[before.length]!.id);
+    expect(objects.at(-1)!.latex).toContain('\\sinh v');
   });
 });

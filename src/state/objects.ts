@@ -84,6 +84,8 @@ interface ObjectsState {
    * kimliğini korur (sunum adımı: sahne aynı satırın yeni ağını eskisinden biçimlendirerek geçer).
    */
   replaceAll: (objects: PortableObject[], keepIds?: boolean) => void;
+  /** Satırları listenin sonuna ekler (hazır yüzeyi mevcut sahneye katmak); ilki odaklanır. */
+  append: (objects: PortableObject[]) => void;
 }
 
 let counter = 0;
@@ -182,6 +184,12 @@ export const useObjects = create<ObjectsState>((set) => ({
       drawState: keepIds ? s.drawState : {},
       playing: {},
     })),
+
+  append: (list) =>
+    set((s) => {
+      const added = fromPortable(list);
+      return added.length > 0 ? { objects: [...s.objects, ...added], focusId: added[0]!.id } : s;
+    }),
 }));
 
 function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {

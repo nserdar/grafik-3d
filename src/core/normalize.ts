@@ -213,10 +213,20 @@ function normalizeImplicitProduct(op: OperatorNode): MathNode {
   const out: MathNode[] = [];
   for (let i = 0; i < factors.length; i++) {
     const f = factors[i]!;
-    const name = f.type === 'SymbolNode' ? canonicalFunction((f as SymbolNode).name) : null;
     const next = factors[i + 1];
+    // "-sin x" math.js'te (−sin)·x olarak gelir: işaret fonksiyon adının etrafındadır.
+    const sign = f.type === 'OperatorNode' ? (f as OperatorNode) : null;
+    const signed =
+      sign &&
+      (sign.fn === 'unaryMinus' || sign.fn === 'unaryPlus') &&
+      sign.args[0]?.type === 'SymbolNode'
+        ? (sign.args[0] as SymbolNode)
+        : null;
+    const symbol = f.type === 'SymbolNode' ? (f as SymbolNode) : signed;
+    const name = symbol ? canonicalFunction(symbol.name) : null;
     if (name && next) {
-      out.push(normalizeCall((f as SymbolNode).name, [normalize(next)]));
+      const call = normalizeCall(symbol!.name, [normalize(next)]);
+      out.push(signed ? new math.OperatorNode(sign!.op as never, sign!.fn as never, [call]) : call);
       i++;
     } else {
       out.push(normalize(f));

@@ -8,7 +8,7 @@ import { redo, undo } from '../state/history.ts';
 import { useObjects } from '../state/objects.ts';
 import { usePanels } from '../state/panels.ts';
 import { captureStep, usePresentation } from '../state/presentation.ts';
-import { applySharedScene, flushUrl } from '../state/sceneUrl.ts';
+import { addSharedScene, applySharedScene, flushUrl } from '../state/sceneUrl.ts';
 import { speakable } from '../core/speech.ts';
 import { announce } from './announce.ts';
 import type { Searchable } from './commandSearch.ts';
@@ -168,6 +168,14 @@ export function buildCommands(view: SceneView, t: Messages, openShortcuts: () =>
       title: t.palette.example(ex.title[lang]),
       keywords: t.examples.groups[ex.group],
       run: () => applySharedScene(ex.scene),
+    })),
+    // Hazır yüzeyler mevcut sahneye de eklenebilir (başka bir grafikle karşılaştırmak için).
+    ...EXAMPLES.filter((ex) => ex.group === 'classics').map((ex) => ({
+      id: `add-example-${ex.id}`,
+      group: 'examples' as const,
+      title: t.palette.addExample(ex.title[lang]),
+      keywords: `${t.examples.groups[ex.group]} ekle add`,
+      run: () => addSharedScene(ex.scene),
     })),
     {
       id: 'shortcuts',

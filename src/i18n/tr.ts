@@ -113,9 +113,11 @@ export const tr = {
 
   examples: {
     button: 'Örnekler',
-    hint: 'Seçilen örnek listenin yerini alır; geri al ile dönebilirsiniz.',
+    hint: 'Seçilen örnek listenin yerini alır; geri al ile dönebilirsiniz. Klasik yüzeylerde + mevcut sahneye ekler.',
+    add: (title: string) => `Mevcut sahneye ekle: ${title}`,
     groups: {
       surfaces: 'Yüzeyler ve eğriler',
+      classics: 'Klasik yüzeyler',
       calculus: 'Vektör analizi',
       em: 'Elektromanyetizma',
       dynamics: 'Dinamik sistemler',
@@ -306,6 +308,7 @@ export const tr = {
     focusCanvas: 'Sahneye odaklan (klavyeyle gezinme)',
     toggle: (label: string, on: boolean) => `${label}: ${on ? 'kapat' : 'aç'}`,
     example: (title: string) => `Örnek: ${title}`,
+    addExample: (title: string) => `Sahneye ekle: ${title}`,
     shortcuts: 'Klavye kısayolları',
   },
 
