@@ -39,6 +39,8 @@ export class GaussSync {
   private wanted: string | null = null;
   private meshVersion: Object3D | null = null;
   private rect: InsetRect | null = null;
+  /** Tantriks gösterilen eğri satırı (yüzey Gauss haritası yokken). */
+  private curveId: string | null = null;
 
   constructor(private readonly view: SceneView) {
     this.container = view.renderer.domElement.parentElement!;
@@ -63,7 +65,8 @@ export class GaussSync {
   }
 
   private setTitle() {
-    this.label.textContent = MESSAGES[useLang.getState().lang].gauss.title;
+    const t = MESSAGES[useLang.getState().lang];
+    this.label.textContent = this.curveId ? t.curveExtras.tantrixTitle : t.gauss.title;
   }
 
   dispose() {
@@ -81,6 +84,26 @@ export class GaussSync {
       (o) =>
         o.visible && o.probe.enabled && o.probe.gauss && entryOf(o, resolution).kind !== 'curve',
     );
+    // Yüzey yoksa: tantriksi istenen eğri satırı (aynı köşe küresinde T(t))
+    if (!obj) {
+      const curveRow = objects.find(
+        (o) =>
+          o.visible &&
+          o.probe.enabled &&
+          o.probe.extras.includes('tantrix') &&
+          entryOf(o, resolution).kind === 'curve',
+      );
+      const probe = curveRow && probeOf(curveRow, resolution, this.view.getBounds());
+      if (curveRow && probe?.kind === 'curve' && probe.extras.tantrix) {
+        this.showTantrix(curveRow.id, probe.T, probe.extras.tantrix);
+        return;
+      }
+    }
+    if (this.curveId) {
+      this.curveId = null;
+      this.inset.setCurve(null);
+      this.setTitle();
+    }
     this.wanted = obj?.id ?? null;
     const mesh = obj ? surfaceMesh(this.view.getObject(obj.id)) : null;
     if (!obj || !mesh) {
@@ -141,6 +164,35 @@ export class GaussSync {
     });
   }
 
+  /** Eğri satırı: köşe küresinde tantriks ve probun T'si. */
+  private showTantrix(
+    id: string,
+    T: readonly number[] | null,
+    pieces: { T: readonly number[][]; t: readonly number[] }[],
+  ) {
+    this.id = null;
+    this.meshVersion = null;
+    this.wanted = null;
+    this.curveId = id;
+    useGauss.setState({ id: null, ratio: NaN, triangles: 0 });
+    this.inset.clearSurface();
+    this.inset.setCurve(pieces);
+    this.inset.setProbe(T, null);
+    this.inset.setTheme(this.view.backgroundColor());
+    this.setTitle();
+    this.view.setAfterDraw((renderer) => {
+      const { width, height } = this.view.visibleSize();
+      this.rect = GaussInset.rect(width, height);
+      this.placeLabel(this.rect);
+      this.inset.render(
+        renderer,
+        this.view.viewDirection(),
+        this.rect,
+        this.view.backgroundColor(),
+      );
+    });
+  }
+
   private placeLabel(r: InsetRect) {
     this.label.hidden = false;
     const s = this.label.style;
@@ -152,7 +204,7 @@ export class GaussSync {
 
   /** Küreye basış: probu o normale sahip noktaya taşır (sahne döndürülmez). */
   private onPointerDown = (e: PointerEvent) => {
-    if (!this.id || !this.rect || e.button !== 0) return;
+    if ((!this.id && !this.curveId) || !this.rect || e.button !== 0) return;
     const box = this.view.renderer.domElement.getBoundingClientRect();
     const x = e.clientX - box.left - this.rect.left;
     const y = e.clientY - box.top - this.rect.top;
@@ -160,6 +212,14 @@ export class GaussSync {
     e.stopPropagation();
     e.preventDefault();
     const n = this.inset.pickNormal(x, y, this.rect.size);
+    if (this.curveId) {
+      // Tantriks: o teğete en yakın t'ye taşı
+      const t = n ? this.inset.nearestT(n) : null;
+      const store = useObjects.getState();
+      const row = store.objects.find((o) => o.id === this.curveId);
+      if (row && t !== null) store.update(row.id, { probe: { ...row.probe, t } });
+      return;
+    }
     const at = n && this.inset.nearestPoint(n);
     if (!at) return;
     const store = useObjects.getState();

@@ -8,6 +8,7 @@ import { ISSUE_CATEGORY, type Issue, type IssueCategory } from '../core/issues.t
 import { issueMessage, useT, type Messages } from '../i18n/index.ts';
 import { AudioTraceControls } from './AudioTraceControls.tsx';
 import { useHighlight } from '../state/highlight.ts';
+import { CURVE_EXTRAS } from '../core/curveExtras.ts';
 import {
   analyze,
   entryOf,
@@ -248,6 +249,27 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
               <option value="frenet">{t.probe.frenet}</option>
               <option value="bishop">{t.probe.bishop}</option>
             </select>
+            <div className="extras-row" role="group" aria-label={t.curveExtras.label}>
+              {CURVE_EXTRAS.map((x) => (
+                <label key={x} className="field-check" title={t.curveExtras.titles[x]}>
+                  <input
+                    type="checkbox"
+                    checked={obj.probe.extras.includes(x)}
+                    onChange={(e) =>
+                      update(obj.id, {
+                        probe: {
+                          ...obj.probe,
+                          extras: e.target.checked
+                            ? [...obj.probe.extras.filter((y) => y !== x), x]
+                            : obj.probe.extras.filter((y) => y !== x),
+                        },
+                      })
+                    }
+                  />
+                  {t.curveExtras[x]}
+                </label>
+              ))}
+            </div>
             <label className="field-check">
               <input
                 type="checkbox"

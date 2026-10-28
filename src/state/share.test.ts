@@ -192,6 +192,7 @@ describe('prob ayarları', () => {
       along: true,
       shape: true,
       gauss: true,
+      extras: ['evolute', 'darboux'] as ('evolute' | 'darboux')[],
     };
     const open = { ...scene, objects: [obj('z=x', { probe })] };
     expect(decodeScene(encodeScene(open))!.objects[0]!.probe).toEqual({
@@ -203,6 +204,7 @@ describe('prob ayarları', () => {
       along: true,
       shape: true,
       gauss: true,
+      extras: ['evolute', 'darboux'],
     });
   });
 });

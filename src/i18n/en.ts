@@ -215,6 +215,28 @@ export const en: Messages = {
     close: 'Close',
   },
 
+  curveExtras: {
+    label: 'Extras',
+    evolute: 'Evolute',
+    tantrix: 'Tantrix',
+    comb: 'Curvature comb',
+    sphere: 'Osculating sphere',
+    darboux: 'Darboux',
+    titles: {
+      evolute: 'Evolute: the path of the centres of curvature r + N/κ',
+      tantrix:
+        'Tantrix: the trace of the unit tangent T(t) on the unit sphere (in the corner; tap the sphere to move the probe)',
+      comb: 'Curvature comb: tooth length proportional to κ, pointing away from the centre of curvature',
+      sphere: 'Osculating sphere: the sphere with third-order contact (none on a planar curve)',
+      darboux:
+        'Darboux vector ω = τT + κB: angular velocity of the Frenet frame (per unit arc length)',
+    },
+    tantrixTitle: 'Tantrix T(t)',
+    sphereRow: (c, r) => `${c}  R = ${r}`,
+    sphereNone: 'undefined (τ = 0: planar point)',
+    darbouxRow: (w, n) => `${w}  |ω| = √(κ² + τ²) = ${n}`,
+  },
+
   gauss: {
     toggle: 'Linked Gauss map (unit sphere in the corner)',
     title: 'Gauss map n(p)',

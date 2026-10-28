@@ -218,6 +218,27 @@ export const tr = {
     close: 'Kapat',
   },
 
+  curveExtras: {
+    label: 'Ekler',
+    evolute: 'Evolüt',
+    tantrix: 'Tantriks',
+    comb: 'Eğrilik tarağı',
+    sphere: 'Salınım küresi',
+    darboux: 'Darboux',
+    titles: {
+      evolute: 'Evolüt: eğrilik merkezlerinin yolu r + N/κ',
+      tantrix:
+        "Tantriks: birim teğet T(t)'nin birim küredeki izi (köşede; küreye dokunmak probu taşır)",
+      comb: 'Eğrilik tarağı: diş boyu κ ile orantılı, eğrilik merkezinin tersine',
+      sphere: 'Salınım küresi: eğriye 3. mertebeden değen küre (düzlemsel eğride yok)',
+      darboux: 'Darboux vektörü ω = τT + κB: Frenet çerçevesinin açısal hızı (yay başına)',
+    },
+    tantrixTitle: 'Tantriks T(t)',
+    sphereRow: (c: string, r: string) => `${c}  R = ${r}`,
+    sphereNone: 'tanımsız (τ = 0: düzlemsel nokta)',
+    darbouxRow: (w: string, n: string) => `${w}  |ω| = √(κ² + τ²) = ${n}`,
+  },
+
   gauss: {
     toggle: 'Bağlı Gauss haritası (köşede birim küre)',
     title: 'Gauss haritası n(p)',

@@ -62,6 +62,12 @@ export class GaussInset {
   private readonly ball: Mesh;
   private readonly wire: LineSegments;
   private positions: Float32Array | null = null;
+  private readonly curve = new LineSegments(
+    new BufferGeometry(),
+    new LineBasicMaterial({ color: 0xd55e00 }),
+  );
+  /** Tantriks noktaları ve t değerleri (küreye tıklayınca en yakın T'nin t'si). */
+  private curvePoints: { T: number[][]; t: number[] } | null = null;
 
   constructor() {
     this.ball = new Mesh(
@@ -80,7 +86,7 @@ export class GaussInset {
     this.patch.renderOrder = 2;
     this.marker.renderOrder = 3;
     this.marker.visible = false;
-    this.scene.add(this.ball, this.wire, this.image, this.patch, this.marker);
+    this.scene.add(this.ball, this.wire, this.image, this.patch, this.curve, this.marker);
     this.camera.up.set(0, 0, 1);
   }
 
@@ -119,6 +125,48 @@ export class GaussInset {
     g.setIndex(Array.from(indices));
     this.image.geometry.dispose();
     this.image.geometry = g;
+  }
+
+  /** Yüzey görüntüsünü kaldırır (eğri tantriksi gösterilirken). */
+  clearSurface() {
+    this.positions = null;
+    this.image.geometry.dispose();
+    this.image.geometry = new BufferGeometry();
+  }
+
+  /** Küre üzerinde bir eğri (tantriks: birim teğetlerin izi); null kaldırır. */
+  setCurve(pieces: { T: readonly number[][]; t: readonly number[] }[] | null) {
+    const seg: number[] = [];
+    const T: number[][] = [];
+    const ts: number[] = [];
+    for (const p of pieces ?? []) {
+      for (let i = 0; i < p.T.length; i++) {
+        T.push([...p.T[i]!]);
+        ts.push(p.t[i]!);
+        if (i > 0) seg.push(...p.T[i - 1]!, ...p.T[i]!);
+      }
+    }
+    this.curvePoints = pieces ? { T, t: ts } : null;
+    this.curve.geometry.dispose();
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(Float32Array.from(seg), 3));
+    this.curve.geometry = g;
+  }
+
+  /** Tantrikste `n`'ye en yakın teğetin t'si. */
+  nearestT(n: Vector3): number | null {
+    const c = this.curvePoints;
+    if (!c || c.T.length === 0) return null;
+    let best = -Infinity;
+    let at = 0;
+    c.T.forEach((T, i) => {
+      const d = T[0]! * n.x + T[1]! * n.y + T[2]! * n.z;
+      if (d > best) {
+        best = d;
+        at = i;
+      }
+    });
+    return c.t[at]!;
   }
 
   /** Probun normali (küredeki nokta) ve yamanın görüntüsü (üçgen konumları dizisi). */

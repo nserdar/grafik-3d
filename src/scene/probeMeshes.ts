@@ -4,7 +4,9 @@ import {
   DoubleSide,
   Group,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
+  SphereGeometry,
 } from 'three';
 import type { Scale } from '../core/bounds.ts';
 import { dupinCurve, type SurfaceShape } from '../core/curvature.ts';
@@ -34,6 +36,9 @@ export const PROBE_COLORS = {
   k2: '#009e73',
   dupinPositive: '#b2182b',
   dupinNegative: '#2166ac',
+  /** Eğri ekleri: eğrilik tarağı ve Darboux vektörü (evolüt ve küre salınım çemberi renginde) */
+  comb: '#8c8c99',
+  darboux: '#0072b2',
 } as const;
 
 /** Sürüklenebilir tutamaklar: nokta ve yön okunun ucu. */
@@ -282,8 +287,56 @@ export function buildCurveProbe(probe: CurveView, scale: Scale, span: number): G
     );
   }
 
+  addCurveExtras(group, probe, p, scale, span);
+
   const point = mesh(pointMesh(p, span * SIZE.point), PROBE_COLORS.point);
   point.userData.probeHandle = 'point' satisfies ProbeHandle;
   group.add(point);
   return group;
+}
+
+/** Eğri ekleri: evolüt, eğrilik tarağı, salınım küresi, Darboux vektörü (tantriks köşede). */
+function addCurveExtras(group: Group, probe: CurveView, p: Point3, scale: Scale, span: number) {
+  const x = probe.extras;
+  const thin = span * SIZE.shaft * 0.6;
+  if (x.evolute?.length) {
+    const pieces = x.evolute.map((piece) => piece.map((q) => mul(q, scale)));
+    group.add(mesh(tubeMesh(pieces, thin, 6), PROBE_COLORS.circle));
+  }
+  if (x.comb?.length) {
+    // Dişler bir atlayarak (bant gibi sık görünmesin); uç çizgisi tüm örneklerden
+    const teeth = x.comb
+      .filter((d, i) => i % 2 === 0 && d.tip.some((v, k) => v !== d.base[k]))
+      .map((d) => [mul(d.base, scale), mul(d.tip, scale)]);
+    const tips = x.comb.map((d) => mul(d.tip, scale));
+    group.add(mesh(tubeMesh([...teeth, tips], thin * 0.7, 5), PROBE_COLORS.comb));
+  }
+  const sphere = x.sphere;
+  if (sphere && sphere.radius * Math.max(...scale) < MAX_CIRCLE * span) {
+    const ball = new Mesh(
+      new SphereGeometry(sphere.radius, 32, 20),
+      new MeshBasicMaterial({
+        color: PROBE_COLORS.circle,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.3,
+      }),
+    );
+    ball.position.set(...mul(sphere.center, scale));
+    ball.scale.set(...scale);
+    group.add(ball);
+  }
+  if (x.darboux) {
+    const w = unit(mul(x.darboux, scale));
+    group.add(
+      mesh(
+        arrowMesh(p, add(p, w, span * SIZE.normal * 1.2), {
+          shaft: span * SIZE.shaft,
+          headLength: span * SIZE.head,
+          headRadius: span * SIZE.headRadius,
+        }),
+        PROBE_COLORS.darboux,
+      ),
+    );
+  }
 }

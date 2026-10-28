@@ -1,3 +1,4 @@
+import type { CurveExtra } from './curveExtras.ts';
 import { explicitShape, implicitShape, type SurfaceShape } from './curvature.ts';
 import { formatNumber } from './format.ts';
 
@@ -134,6 +135,8 @@ export interface ProbeSettings {
   shape: boolean;
   /** Bağlı Gauss haritası: köşede birim küre, probun normali ve çevresindeki yamanın görüntüsü. */
   gauss: boolean;
+  /** Eğri probunda ekler: evolüt, tantriks, eğrilik tarağı, salınım küresi, Darboux vektörü. */
+  extras: CurveExtra[];
 }
 
 export const DEFAULT_PROBE: ProbeSettings = {
@@ -145,6 +148,7 @@ export const DEFAULT_PROBE: ProbeSettings = {
   along: false,
   shape: false,
   gauss: false,
+  extras: [],
 };
 
 const num = (v: number) => formatNumber(v, 3);

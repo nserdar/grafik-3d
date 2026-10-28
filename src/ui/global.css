@@ -1631,3 +1631,10 @@ button,
   font-size: 11px;
   pointer-events: none;
 }
+
+.extras-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  width: 100%;
+}

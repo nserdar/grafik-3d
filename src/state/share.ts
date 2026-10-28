@@ -6,6 +6,7 @@ import {
   type AnimationSettings,
   type PlayMode,
 } from '../core/animate.ts';
+import { CURVE_EXTRAS, type CurveExtra } from '../core/curveExtras.ts';
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
 import { DEFAULT_SHADING, isCurvatureMode, type ShadingSettings } from '../core/shading.ts';
@@ -101,7 +102,7 @@ interface CompactStep {
     /** Kaydırıcı oynatma kipi ve hızı (varsayılandan farklıysa). */
     a?: Partial<AnimationSettings>;
     /** Prob: açık mı, konum, yön açısı (yalnızca açıksa yazılır). */
-    p?: { a?: number[]; t?: number; u?: number; f?: 'b'; l?: 1; s?: 1; g?: 1 };
+    p?: { a?: number[]; t?: number; u?: number; f?: 'b'; l?: 1; s?: 1; g?: 1; x?: string };
   }[];
   b?: { x?: AxisText; y?: AxisText; z?: AxisText };
   e?: 1;
@@ -227,7 +228,7 @@ function diff<K extends string, T extends object>(key: K, value: T, defaults: T)
 const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
 
 function probeCompact(p: ProbeSettings): {
-  p?: { a?: number[]; t?: number; u?: number; f?: 'b'; l?: 1; s?: 1; g?: 1 };
+  p?: { a?: number[]; t?: number; u?: number; f?: 'b'; l?: 1; s?: 1; g?: 1; x?: string };
 } {
   if (!p.enabled) return {};
   return {
@@ -239,9 +240,19 @@ function probeCompact(p: ProbeSettings): {
       ...(p.along ? { l: 1 as const } : {}),
       ...(p.shape ? { s: 1 as const } : {}),
       ...(p.gauss ? { g: 1 as const } : {}),
+      ...(p.extras.length ? { x: p.extras.map((e) => EXTRA_CODES[e]).join('') } : {}),
     },
   };
 }
+
+/** Eğri ekleri bağlantıda tek harfle. */
+const EXTRA_CODES: Record<CurveExtra, string> = {
+  evolute: 'e',
+  tantrix: 't',
+  comb: 'c',
+  sphere: 's',
+  darboux: 'd',
+};
 
 function probeSettings(v: unknown): ProbeSettings {
   if (!isRecord(v)) return DEFAULT_PROBE;
@@ -260,6 +271,10 @@ function probeSettings(v: unknown): ProbeSettings {
     along: v.l === 1,
     shape: v.s === 1,
     gauss: v.g === 1,
+    extras:
+      typeof v.x === 'string'
+        ? CURVE_EXTRAS.filter((e) => (v.x as string).includes(EXTRA_CODES[e]))
+        : [],
   };
 }
 

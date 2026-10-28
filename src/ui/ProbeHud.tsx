@@ -388,6 +388,34 @@ function CurveRows({ probe }: { probe: CurveView }) {
           value={`${n3(probe.curvature)}  R = ${n3(probe.osculating?.radius ?? NaN)}`}
         />
         <Row color={PROBE_COLORS.circle} label="τ" value={n3(probe.torsion)} />
+        {probe.extras.darboux !== undefined && (
+          <Row
+            color={PROBE_COLORS.darboux}
+            label="ω"
+            value={
+              probe.extras.darboux
+                ? t.curveExtras.darbouxRow(
+                    vec(probe.extras.darboux),
+                    n3(Math.hypot(...probe.extras.darboux)),
+                  )
+                : '—'
+            }
+          />
+        )}
+        {probe.extras.sphere !== undefined && (
+          <Row
+            color={PROBE_COLORS.circle}
+            label={t.curveExtras.sphere}
+            value={
+              probe.extras.sphere
+                ? t.curveExtras.sphereRow(
+                    vec(probe.extras.sphere.center),
+                    n3(probe.extras.sphere.radius),
+                  )
+                : t.curveExtras.sphereNone
+            }
+          />
+        )}
         <Row color={PROBE_COLORS.point} label="s" value={n3(probe.arcLength)} />
         {probe.bishop && (
           <>

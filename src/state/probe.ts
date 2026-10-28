@@ -1,6 +1,15 @@
 import type { Bounds } from '../core/bounds.ts';
 import type { Entry } from '../core/classify.ts';
 import type { Params } from '../core/compile.ts';
+import {
+  curvatureComb,
+  curveSamples,
+  darboux,
+  evolute,
+  osculatingSphere,
+  tantrix,
+  type CurveExtra,
+} from '../core/curveExtras.ts';
 import { curveProbe, type CurveJet, type CurveProbe } from '../core/curveProbe.ts';
 import { bishopFrames } from '../core/rmf.ts';
 import { bindDual, toDualSource } from '../core/dual.ts';
@@ -42,7 +51,23 @@ export interface CurveView extends CurveProbe {
   bishop: { M1: Vec3; M2: Vec3; k1: number; k2: number; theta: number } | null;
   /** Eğri boyunca örnek çerçeveler (Frenet'te κ ≈ 0 olan yerler atlanır). */
   along: FrameSample[] | null;
+  /** Seçilen ekler (veri koordinatında). */
+  extras: CurveExtrasView;
 }
+
+export interface CurveExtrasView {
+  evolute?: Vec3[][];
+  tantrix?: { T: Vec3[]; t: number[] }[];
+  comb?: { base: Vec3; tip: Vec3 }[];
+  sphere?: { center: Vec3; radius: number } | null;
+  darboux?: Vec3 | null;
+}
+
+/** Ekler için eğri boyunca örnek sayısı. */
+export const EXTRA_SAMPLES = 240;
+/** Tarak dişinin en uzun hali ve evolütün en uzak merkezi, kutu boyuna oranla. */
+const COMB_LENGTH = 0.15;
+const EVOLUTE_REACH = 2;
 
 /** Yüzey ya da eğri probu. */
 export type AnyProbe = Probe | CurveView;
@@ -137,7 +162,7 @@ export function probeOf(
     if (!range) return null;
     const t = clampT(obj.probe.t ?? (range[0] + range[1]) / 2, range);
     const probe = curveProbe(surface.jet, t, range[0]);
-    return probe && curveView(probe, surface.jet, range, obj.probe);
+    return probe && curveView(probe, surface.jet, range, obj.probe, span(bounds));
   }
   return probeAt(surface, obj.probe.at ?? center(bounds), obj.probe.angle, bounds);
 }
@@ -152,6 +177,7 @@ function curveView(
   jet: CurveJet,
   range: readonly [number, number],
   settings: PlotObject['probe'],
+  boxSpan: number,
 ): CurveView {
   const [start, end] = range;
   const samples = settings.along
@@ -191,5 +217,31 @@ function curveView(
       if (p?.T && p.N && p.B) along.push({ point: p.point, T: p.T, U: p.N, V: p.B });
     }
   }
-  return { ...probe, frame: settings.frame, bishop, along };
+  return {
+    ...probe,
+    frame: settings.frame,
+    bishop,
+    along,
+    extras: curveExtras(probe, jet, range, settings.extras, boxSpan),
+  };
+}
+
+function curveExtras(
+  probe: CurveProbe,
+  jet: CurveJet,
+  range: readonly [number, number],
+  wanted: readonly CurveExtra[],
+  boxSpan: number,
+): CurveExtrasView {
+  if (wanted.length === 0) return {};
+  const on = (e: CurveExtra) => wanted.includes(e);
+  const samples =
+    on('evolute') || on('tantrix') || on('comb') ? curveSamples(jet, range, EXTRA_SAMPLES) : [];
+  return {
+    ...(on('evolute') ? { evolute: evolute(samples, EVOLUTE_REACH * boxSpan) } : {}),
+    ...(on('tantrix') ? { tantrix: tantrix(samples) } : {}),
+    ...(on('comb') ? { comb: curvatureComb(samples, COMB_LENGTH * boxSpan) } : {}),
+    ...(on('sphere') ? { sphere: osculatingSphere(jet, probe, range[0]) } : {}),
+    ...(on('darboux') ? { darboux: darboux(probe) } : {}),
+  };
 }
