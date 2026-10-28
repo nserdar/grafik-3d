@@ -431,6 +431,33 @@ export const EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'gimbal',
+    group: 'robotics',
+    title: {
+      tr: 'Gimbal kilidi: ZYX halkaları — θ → ±90° iken dış ve orta halka çakışır (▶)',
+      en: 'Gimbal lock: ZYX rings — at θ → ±90° the outer and middle rings coincide (▶)',
+    },
+    scene: scene(
+      rows(
+        ['\\psi=0.6', { slider: ['-\\pi', '\\pi'] }],
+        [
+          '\\theta=0.3',
+          {
+            slider: ['-\\frac{\\pi}{2}', '\\frac{\\pi}{2}'],
+            animation: { mode: 'bounce', speed: 0.25 },
+          },
+        ],
+        ['\\phi=0.4', { slider: ['-\\pi', '\\pi'] }],
+        'R=\\operatorname{rotz}\\left(\\psi\\right)\\operatorname{roty}\\left(\\theta\\right)\\operatorname{rotx}\\left(\\phi\\right)',
+        '\\left(-1.8\\sin t\\sin\\psi,1.8\\sin t\\cos\\psi,1.8\\cos t\\right)',
+        '\\left(1.6\\left(-\\cos t\\sin\\psi+\\sin t\\cos\\psi\\cos\\theta\\right),1.6\\left(\\cos t\\cos\\psi+\\sin t\\sin\\psi\\cos\\theta\\right),-1.6\\sin t\\sin\\theta\\right)',
+        '\\left(1.4\\left(\\cos t\\cos\\psi\\cos\\theta+\\sin t\\left(\\cos\\psi\\sin\\theta\\cos\\phi+\\sin\\psi\\sin\\phi\\right)\\right),1.4\\left(\\cos t\\sin\\psi\\cos\\theta+\\sin t\\left(\\sin\\psi\\sin\\theta\\cos\\phi-\\cos\\psi\\sin\\phi\\right)\\right),1.4\\left(-\\cos t\\sin\\theta+\\sin t\\cos\\theta\\cos\\phi\\right)\\right)',
+      ),
+      { x: ['-2.2', '2.2'], y: ['-2.2', '2.2'], z: ['-2.2', '2.2'] },
+      true,
+    ),
+  },
+  {
     id: 'slerp',
     group: 'robotics',
     title: {

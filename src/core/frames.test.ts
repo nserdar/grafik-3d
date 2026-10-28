@@ -93,3 +93,17 @@ describe('çerçeve satırları', () => {
     expect(classify('T=trans(1,2)')).toMatchObject({ kind: 'error', issue: { code: 'arity' } });
   });
 });
+
+describe('quat ve rotaxis', () => {
+  it('quat(1,1,0,0) = rotx(π/2); rotaxis(0,0,2,θ) = rotz(θ)', async () => {
+    const { resolveParams } = await import('./params.ts');
+    const r = resolveParams([
+      { id: 'a', entry: classify('Q=quat(1,1,0,0)') },
+      { id: 'b', entry: classify('K=rotaxis(0,0,2,0.7)') },
+      { id: 'c', entry: classify('Z=quat(0,0,0,0)') },
+    ]);
+    close(r.frames.Q!, rotation('x', Math.PI / 2), 12);
+    close(r.frames.K!, rotation('z', 0.7), 12);
+    expect(r.issues.c?.code).toBe('invalid-value');
+  });
+});

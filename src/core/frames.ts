@@ -9,12 +9,21 @@ import { ParseIssue } from './issues.ts';
  * Satırda yazılabilenler: matris değişmezi (4 × 4, 3 × 4 ya da yalnızca dönme 3 × 3),
  * rotx/roty/rotz(θ), trans(x, y, z), başka çerçeve adları, çarpım (bileşke), T^{-1}, sayıyla
  * çarpım ve toplam (ör. doğrusal karışım (1 − s)A + sB, slerp ile karşılaştırmak için) ve
+ * quat(w, x, y, z) (normalleştirilir), rotaxis(x, y, z, θ) (eksen-açı) ve
  * slerp(A, B, s): dönme kuaterniyon küresel aradeğerlemesiyle, öteleme doğrusal — matris
  * elemanları doğrusal karıştırılmaz (karıştırılırsa R dik olmaktan çıkar, eksenler kısalır).
  */
 export type Mat4 = readonly number[];
 
-export const FRAME_FUNCTIONS = ['rotx', 'roty', 'rotz', 'trans', 'slerp'] as const;
+export const FRAME_FUNCTIONS = [
+  'rotx',
+  'roty',
+  'rotz',
+  'trans',
+  'slerp',
+  'quat',
+  'rotaxis',
+] as const;
 
 export const IDENTITY: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
@@ -333,6 +342,22 @@ function evaluate(node: MathNode, values: Params, frames: Readonly<Record<string
           return translation(num(0), num(1), num(2));
         case 'slerp':
           return slerpFrame(mat(0), mat(1), num(2));
+        case 'quat': {
+          // Birim kuaterniyona normalleştirilir; sıfırda tanımsız
+          const q = [num(0), num(1), num(2), num(3)];
+          const n = Math.hypot(...q);
+          if (n === 0) throw new ParseIssue('invalid-value', 'quat');
+          return frameOf(q.map((c) => c / n) as unknown as Quaternion, [0, 0, 0]);
+        }
+        case 'rotaxis': {
+          // Rodrigues: (x, y, z) ekseni çevresinde θ
+          const k = [num(0), num(1), num(2)];
+          const n = Math.hypot(...k);
+          if (n === 0) throw new ParseIssue('invalid-value', 'rotaxis');
+          const s = Math.sin(num(3) / 2) / n;
+          const q = [Math.cos(num(3) / 2), k[0]! * s, k[1]! * s, k[2]! * s];
+          return frameOf(q as unknown as Quaternion, [0, 0, 0]);
+        }
       }
       throw new ParseIssue('unsupported', fn.fn.name);
     }

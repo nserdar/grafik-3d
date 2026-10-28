@@ -277,6 +277,21 @@ export const en: Messages = {
     toggle: (on) => (on ? 'Switch to basic level (hide advanced tools)' : 'Show advanced tools'),
   },
 
+  rotation: {
+    title: 'Rotation representations',
+    zyxHint: 'ZYX Euler (yaw ψ, pitch θ, roll φ): R = Rz(ψ)·Ry(θ)·Rx(φ)',
+    zyzHint: 'ZYZ Euler: R = Rz(φ)·Ry(θ)·Rz(ψ), θ ∈ [0°, 180°]',
+    axis: 'Axis-angle',
+    axisHint: 'Angle θ about the unit axis k (Rodrigues); θ ∈ [0°, 180°]',
+    quat: 'Quaternion',
+    quatHint: 'Unit quaternion q = (w, x, y, z), w ≥ 0 (q and −q are the same rotation)',
+    lockZYX: 'gimbal lock: θ = ±90°, only ψ ∓ φ is determined (φ set to 0)',
+    lockZYZ: 'gimbal lock: θ = 0° or 180°, only φ ± ψ is determined (ψ set to 0)',
+    nearLock: 'near gimbal lock: the outer angles are very sensitive to small rotations',
+    lockHint:
+      'The first and third rotations fall on the same axis: one degree of freedom is lost. Euler angles are not unique in this pose; quaternions and axis-angle are unaffected.',
+  },
+
   robot: {
     joints: 'Joints',
     revolute: 'Revolute joint (θ variable)',
@@ -345,6 +360,7 @@ export const en: Messages = {
 
   frame: {
     matrix: '4×4 homogeneous transform',
+    cell: (i, j) => `Matrix (${i}, ${j})`,
     rigid: (angle) => `✓ rigid transform (RᵀR = I, det R = 1) · rotation ${angle}°`,
     notRigid: (error, det) =>
       `⚠ not rigid: max|RᵀR − I| = ${error}, det R = ${det} (axes distorted)`,

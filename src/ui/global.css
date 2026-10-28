@@ -1929,3 +1929,64 @@ button,
 .robot-limit {
   color: var(--error);
 }
+
+/* Dönme gösterimleri */
+.number-field {
+  width: 58px;
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.number-field:disabled {
+  border-color: transparent;
+}
+
+.frame-matrix .number-field {
+  width: 52px;
+  color: inherit;
+}
+
+.rotation-panel {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.rotation-panel summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.rotation-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+}
+
+.rotation-label {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.rotation-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.rotation-unit {
+  color: var(--muted);
+}
+
+.rotation-lock {
+  color: var(--error);
+}

@@ -280,6 +280,21 @@ export const tr = {
       on ? 'Temel düzeye geç (ileri araçları gizle)' : 'İleri araçları göster',
   },
 
+  rotation: {
+    title: 'Dönme gösterimleri',
+    zyxHint: 'ZYX Euler (yaw ψ, pitch θ, roll φ): R = Rz(ψ)·Ry(θ)·Rx(φ)',
+    zyzHint: 'ZYZ Euler: R = Rz(φ)·Ry(θ)·Rz(ψ), θ ∈ [0°, 180°]',
+    axis: 'Eksen-açı',
+    axisHint: 'Birim eksen k çevresinde θ (Rodrigues); θ ∈ [0°, 180°]',
+    quat: 'Kuaterniyon',
+    quatHint: 'Birim kuaterniyon q = (w, x, y, z), w ≥ 0 (q ile −q aynı dönme)',
+    lockZYX: 'gimbal kilidi: θ = ±90°, yalnızca ψ ∓ φ belirli (φ = 0 alındı)',
+    lockZYZ: 'gimbal kilidi: θ = 0° ya da 180°, yalnızca φ ± ψ belirli (ψ = 0 alındı)',
+    nearLock: 'gimbal kilidine yakın: dış açılar küçük dönmeye çok duyarlı',
+    lockHint:
+      'Birinci ve üçüncü dönme aynı eksene düştü: bir serbestlik derecesi kayboldu. Bu duruşta Euler açıları tek değil; kuaterniyon ve eksen-açı etkilenmez.',
+  },
+
   robot: {
     joints: 'Eklemler',
     revolute: 'Döner eklem (θ değişken)',
@@ -348,6 +363,7 @@ export const tr = {
 
   frame: {
     matrix: '4×4 homojen dönüşüm',
+    cell: (i: number, j: number) => `Matris (${i}, ${j})`,
     rigid: (angle: string) => `✓ katı dönüşüm (RᵀR = I, det R = 1) · dönme ${angle}°`,
     notRigid: (error: string, det: string) =>
       `⚠ katı değil: max|RᵀR − I| = ${error}, det R = ${det} (eksenler bozuk)`,

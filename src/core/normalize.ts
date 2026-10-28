@@ -55,6 +55,8 @@ export const FUNCTIONS: Record<string, readonly [number, number]> = {
   rotz: [1, 1],
   trans: [3, 3],
   slerp: [3, 3],
+  quat: [4, 4],
+  rotaxis: [4, 4],
 };
 
 /** ∂e/∂v ve F'nin i'inci bileşeni için iç düğüm adları (kullanıcı yazamaz). */

@@ -361,7 +361,14 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
           <ParticlePanel info={drawState.particle} />
         )}
         {entry.kind === 'frame' && resolution.frameValues[obj.id] && (
-          <FramePanel m={resolution.frameValues[obj.id]!} />
+          <FramePanel
+            m={resolution.frameValues[obj.id]!}
+            onWrite={(rhs) =>
+              update(obj.id, {
+                latex: entry.name ? `${obj.latex.slice(0, obj.latex.indexOf('=') + 1)}${rhs}` : rhs,
+              })
+            }
+          />
         )}
         {entry.kind === 'robot' && (
           <DhTable
