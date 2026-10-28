@@ -11,7 +11,7 @@ const cell = (v: number) => formatNumber(Math.abs(v) < 5e-4 ? 0 : v, 3);
  * Çerçeve satırının 4 × 4 matrisi ve katılık denetimi. R dik değilse (ör. matris elemanları
  * doğrusal karıştırıldığında) sapma ve det R gösterilir: eksenler kısalır, çerçeve bozulur.
  */
-export function FramePanel({ m }: { m: Mat4 }) {
+export function FramePanel({ m, label }: { m: Mat4; label?: string }) {
   const t = useT();
   const { orthoError, det, rowError } = frameCheck(m);
   const rigid =
@@ -21,6 +21,7 @@ export function FramePanel({ m }: { m: Mat4 }) {
   const angle = (rotationAngle(m) * 180) / Math.PI;
   return (
     <div className="integral-panel frame-panel">
+      {label && <div className="integral-note">{label}</div>}
       <table className="frame-matrix" aria-label={t.frame.matrix}>
         <tbody>
           {[0, 1, 2, 3].map((i) => (

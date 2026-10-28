@@ -198,6 +198,7 @@ function expandEntry(entry: Entry, f: (n: MathNode) => MathNode): Entry {
     case 'empty':
     case 'error':
     case 'integral':
+    case 'robot':
       return entry;
     case 'explicit':
     case 'implicit':

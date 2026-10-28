@@ -407,7 +407,9 @@ function matrixFrom(node: MathNode, values: Params): Mat4 {
  */
 export function promoteFrames<R extends { id: string; entry: Entry }>(rows: readonly R[]): R[] {
   const names = new Set<string>();
-  for (const r of rows) if (r.entry.kind === 'frame' && r.entry.name) names.add(r.entry.name);
+  for (const r of rows)
+    if ((r.entry.kind === 'frame' || r.entry.kind === 'robot') && r.entry.name)
+      names.add(r.entry.name);
   if (names.size === 0) return [...rows];
   const out = [...rows];
   let changed = true;

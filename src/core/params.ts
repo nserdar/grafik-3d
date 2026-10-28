@@ -1,5 +1,6 @@
 import type { Entry, PointRef, Vec3 } from './classify.ts';
 import { compile, type Params } from './compile.ts';
+import { chain } from './dh.ts';
 import { evaluateFrame, type Mat4 } from './frames.ts';
 import { ParseIssue, type Issue } from './issues.ts';
 
@@ -14,6 +15,8 @@ export interface ParamResolution {
   frames: Readonly<Record<string, Mat4>>;
   /** Satır kimliği → çerçeve (adsız çerçeveler dahil). */
   frameValues: Readonly<Record<string, Mat4>>;
+  /** Robot satırı → [T₀₀, T₀₁, …, T₀ₙ]. */
+  chains: Readonly<Record<string, Mat4[]>>;
   /** Listede tanımı olan tüm adlar (hesaplanamasalar bile): "kaydırıcı ekle" bunları önermez. */
   defined: ReadonlySet<string>;
   /** Satır kimliği → sorun (tanımsız ad, döngü, çift tanım…). */
@@ -38,7 +41,7 @@ export function resolveParams(rows: readonly { id: string; entry: Entry }[]): Pa
   const nameOf = (e: Entry) =>
     e.kind === 'parameter' ||
     e.kind === 'function' ||
-    ((e.kind === 'point' || e.kind === 'frame') && e.name)
+    ((e.kind === 'point' || e.kind === 'frame' || e.kind === 'robot') && e.name)
       ? e.name
       : undefined;
   const count = new Map<string, number>();
@@ -117,14 +120,45 @@ export function resolveParams(rows: readonly { id: string; entry: Entry }[]): Pa
     else issues[id] = { code: 'invalid-value', detail: name };
   }
 
-  // Çerçeveler: parametrelere ve başka çerçevelere bağlı olabilir (bileşke T₂ = T₁·rotz(a)).
+  // Robotlar (DH tablosu): yalnızca parametrelere bağlı; adlıysa uç çerçevesi T₀ₙ o ad.
   const frames: Record<string, Mat4> = {};
+  const chains: Record<string, Mat4[]> = {};
   const frameValues: Record<string, Mat4> = {};
+  for (const row of rows) {
+    const e = row.entry;
+    if (e.kind !== 'robot' || issues[row.id]) continue;
+    const missing = e.deps.filter((d) => !(d in values));
+    if (missing.length > 0) {
+      issues[row.id] = { code: 'undefined-symbol', detail: missing.join(',') };
+      continue;
+    }
+    const num = (n: Parameters<typeof compile>[0]) => compile(n, [])(values);
+    const links = e.links.map((l) => ({
+      theta: num(l.theta),
+      d: num(l.d),
+      a: num(l.a),
+      alpha: num(l.alpha),
+      convention: l.convention,
+    }));
+    if (!links.every((l) => [l.theta, l.d, l.a, l.alpha].every(Number.isFinite))) {
+      issues[row.id] = { code: 'invalid-value', detail: e.name ?? 'DH' };
+      continue;
+    }
+    const c = chain(links);
+    chains[row.id] = c;
+    if (e.name) {
+      frames[e.name] = c[c.length - 1]!;
+      frameValues[row.id] = c[c.length - 1]!;
+    }
+  }
+
+  // Çerçeveler: parametrelere ve başka çerçevelere bağlı olabilir (bileşke T₂ = T₁·rotz(a)).
+
   const frameState = new Map<string, 'visiting' | 'done' | 'failed'>();
   const computeFrame = (id: string, entry: Extract<Entry, { kind: 'frame' }>, stack: string[]) => {
     const missing: string[] = [];
     for (const d of entry.deps) {
-      if (d in values) continue;
+      if (d in values || d in frames) continue;
       if (frameDefs.has(d) && evaluateNamedFrame(d, stack)) continue;
       missing.push(d);
     }
@@ -176,7 +210,14 @@ export function resolveParams(rows: readonly { id: string; entry: Entry }[]): Pa
   // Diğer satırlar: kullandıkları adlar (parametre ya da nokta) tanımlı mı?
   for (const row of rows) {
     const e = row.entry;
-    if (e.kind === 'parameter' || e.kind === 'frame' || !('deps' in e) || issues[row.id]) continue;
+    if (
+      e.kind === 'parameter' ||
+      e.kind === 'frame' ||
+      e.kind === 'robot' ||
+      !('deps' in e) ||
+      issues[row.id]
+    )
+      continue;
     if (e.kind === 'point' && e.name) continue; // yukarıda denetlendi
     const missing = e.deps.filter((d) => !(d in values) && !(d in points));
     if (missing.length > 0) {
@@ -184,7 +225,7 @@ export function resolveParams(rows: readonly { id: string; entry: Entry }[]): Pa
     }
   }
 
-  return { values, points, frames, frameValues, issues, defined: new Set(count.keys()) };
+  return { values, points, frames, frameValues, chains, issues, defined: new Set(count.keys()) };
 }
 
 /** Nokta argümanının konumu; tanımsızsa ya da sayı değilse null. */

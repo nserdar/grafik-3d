@@ -277,6 +277,37 @@ export const en: Messages = {
     toggle: (on) => (on ? 'Switch to basic level (hide advanced tools)' : 'Show advanced tools'),
   },
 
+  dh: {
+    thetaHint: 'θ: angle between the x axes about z (the variable of a revolute joint)',
+    dHint: 'd: offset along z (the variable of a prismatic joint)',
+    aHint: "a: link length along x (Craig's a_{i−1} in MDH)",
+    alphaHint: "α: twist between the z axes about x (Craig's α_{i−1} in MDH)",
+    joint: 'Joint',
+    convention: 'Conv.',
+    conventionHint:
+      'DH (standard): A = Rz(θ) Tz(d) Tx(a) Rx(α). MDH (modified, Craig): A = Rx(α_{i−1}) Tx(a_{i−1}) Rz(θ) Tz(d). Selectable per row.',
+    revolute: 'Revolute',
+    prismatic: 'Prismatic',
+    fixed: 'Fixed',
+    remove: 'Remove',
+    cell: (name, row) => `${name} (row ${row})`,
+    jointOf: (row) => `Row ${row} joint type`,
+    conventionOf: (row) => `Row ${row} convention`,
+    removeRow: (row) => `Remove row ${row}`,
+    addRow: '+ Joint',
+    toStd: 'Convert to standard DH',
+    toMdh: 'Convert to modified DH (Craig)',
+    convertHint:
+      'The table is expanded into elementary transforms and regrouped into the target pattern in order; T₀ₙ is preserved exactly (a fixed row is added at the start or end when needed).',
+    check: (target, rows, diff, ok) =>
+      `${ok ? '✓' : '⚠'} Equivalent ${target} table (${rows} rows) gives the same T₀ₙ: max difference ${diff}`,
+    checkUnavailable: 'T₀ₙ equality check: the table cannot be evaluated',
+    checkHint:
+      'The table is converted to the other convention and both T₀ₙ are compared at the same joint values (largest entry difference).',
+    joints: (n) => `${n} joints`,
+    endFrame: 'End frame T₀ₙ',
+  },
+
   frame: {
     matrix: '4×4 homogeneous transform',
     rigid: (angle) => `✓ rigid transform (RᵀR = I, det R = 1) · rotation ${angle}°`,
@@ -537,6 +568,7 @@ export const en: Messages = {
     integral: 'Integral',
     particle: 'Charged particle',
     frame: 'Frame',
+    robot: 'Robot (DH table)',
   },
 
   issueCategories: {

@@ -2,7 +2,8 @@ import { promoteFrames } from '../core/frames.ts';
 import type { MathNode } from 'mathjs';
 import { convertLatexToAsciiMath } from 'mathlive';
 import { DEFAULT_BOUNDS, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
-import { classify, type Entry, type Vec3 } from '../core/classify.ts';
+import { classify, depsOf, type Entry, type RobotLink, type Vec3 } from '../core/classify.ts';
+import type { DhSettings } from '../core/dh.ts';
 import type { CurvatureMode } from '../core/curvature.ts';
 import { toDualSource, type DualSource } from '../core/dual.ts';
 import { isCurvatureMode } from '../core/shading.ts';
@@ -17,7 +18,7 @@ import {
   type IntegralRefs,
   type ParticleRefs,
 } from '../core/integralRefs.ts';
-import type { Issue } from '../core/issues.ts';
+import { ParseIssue, type Issue } from '../core/issues.ts';
 import { latexToText } from '../core/latex.ts';
 import { math } from '../core/math.ts';
 import { parseExpression } from '../core/normalize.ts';
@@ -86,6 +87,7 @@ let lastResolution: ObjectsResolution = {
   points: {},
   frames: {},
   frameValues: {},
+  chains: {},
   issues: {},
   defined: new Set(),
   entries: {},
@@ -102,7 +104,9 @@ export function resolveObjects(objects: readonly PlotObject[]): ObjectsResolutio
   if (objects !== lastObjects) {
     const raw = objects.map((o) => ({ id: o.id, entry: analyze(o.latex).entry }));
     const expanded = expandFunctions(raw);
-    const rows = promoteFrames(objects.map((o) => ({ id: o.id, entry: expanded.entries[o.id]! })));
+    const rows = promoteFrames(
+      objects.map((o) => ({ id: o.id, entry: withRobotTable(expanded.entries[o.id]!, o) })),
+    );
     const entries = { ...expanded.entries };
     for (const r of rows) entries[r.id] = r.entry;
     const params = resolveParams(rows);
@@ -128,6 +132,36 @@ export function resolveObjects(objects: readonly PlotObject[]): ObjectsResolutio
     lastObjects = objects;
   }
   return lastResolution;
+}
+
+const robotCache = new WeakMap<DhSettings, { links: RobotLink[]; deps: string[] } | Issue>();
+
+/** DH hücresini (LaTeX) ayrıştırır. */
+export function parseDhCell(latex: string): MathNode {
+  return parseExpression(preprocess(latexToText(latex, convertLatexToAsciiMath)));
+}
+
+/** Robot satırına tablonun ayrıştırılmış hücrelerini ekler; bozuk hücrede sorun girdisi. */
+function withRobotTable(entry: Entry, obj: PlotObject): Entry {
+  if (entry.kind !== 'robot') return entry;
+  let parsed = robotCache.get(obj.dh);
+  if (!parsed) {
+    try {
+      const links: RobotLink[] = obj.dh.rows.map((r) => ({
+        theta: parseDhCell(r.theta),
+        d: parseDhCell(r.d),
+        a: parseDhCell(r.a),
+        alpha: parseDhCell(r.alpha),
+        convention: r.convention,
+      }));
+      const nodes = links.flatMap((l) => [l.theta, l.d, l.a, l.alpha]);
+      parsed = { links, deps: depsOf(nodes) };
+    } catch (e) {
+      parsed = e instanceof ParseIssue ? e.toIssue() : { code: 'syntax' };
+    }
+    robotCache.set(obj.dh, parsed);
+  }
+  return 'code' in parsed ? { kind: 'error', issue: parsed } : { ...entry, ...parsed };
 }
 
 /** Satırın açılmış girdisi (çözüm yoksa ham sınıflandırma). */
@@ -202,7 +236,13 @@ export function jobFor(
   if (!('deps' in entry)) return null;
   if (entry.kind === 'frame') {
     const m = resolution.frameValues[obj.id];
-    return m ? { kind: 'frame', m, bounds, scale } : null;
+    return m ? { kind: 'frame', ms: [m], axis: 1, links: false, bounds, scale } : null;
+  }
+  if (entry.kind === 'robot') {
+    const ms = resolution.chains[obj.id];
+    // Eksen boyu kutunun en uzun kenarının 0,1'i (robot boyutları kutuyla birlikte seçilir)
+    const side = Math.max(...(['x', 'y', 'z'] as const).map((a) => bounds[a][1] - bounds[a][0]));
+    return ms ? { kind: 'frame', ms, axis: 0.1 * side, links: true, bounds, scale } : null;
   }
   if (entry.deps.some((d) => !(d in values) && !(d in points))) return null;
   const params = pickParams(values, entry.deps);

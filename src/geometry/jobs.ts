@@ -63,9 +63,15 @@ export type MeshJob =
       resolution: number;
     }
   | {
-      /** Koordinat çerçevesi: 4 × 4 (satır düzeni), ana thread'de hesaplanmış. */
+      /**
+       * Koordinat çerçeveleri: 4 × 4'ler (satır düzeni), ana thread'de hesaplanmış. `axis`: eksen
+       * oklarının boyu (veri birimi; sütun boyu 1 iken), `links`: ardışık başlangıçları birleştiren
+       * bağlar (robot kolu).
+       */
       kind: 'frame';
-      m: readonly number[];
+      ms: readonly (readonly number[])[];
+      axis: number;
+      links: boolean;
       bounds: Bounds;
       scale: Scale;
     }
@@ -192,6 +198,9 @@ const FRAME_COLORS: readonly (readonly [number, number, number])[] = [
   [0.012, 0.21, 0.67],
   [0.3, 0.3, 0.3],
 ];
+
+/** Robot bağları (doğrusal RGB, açık gri). */
+const LINK_COLOR = [0.45, 0.45, 0.45] as const;
 
 function paint(mesh: MeshData, rgb: readonly [number, number, number]): MeshData {
   const n = mesh.positions.length / 3;
@@ -353,22 +362,31 @@ function buildMesh(job: MeshJob): MeshData {
       const k = job.scale;
       const { x, y, z } = scaleBounds(job.bounds, k);
       const span = Math.max(x[1] - x[0], y[1] - y[0], z[1] - z[0]);
-      const m = job.m;
-      const p: Point3 = [m[3]! * k[0], m[7]! * k[1], m[11]! * k[2]];
+      // Çok çerçevede (robot) oklar biraz incelir
+      const thin = job.ms.length > 1 ? 0.7 : 1;
       const size = {
-        shaft: span * TUBE_RADIUS,
-        headLength: span * ARROW_HEAD_LENGTH,
-        headRadius: span * ARROW_HEAD_RADIUS,
+        shaft: span * TUBE_RADIUS * thin,
+        headLength: span * ARROW_HEAD_LENGTH * thin,
+        headRadius: span * ARROW_HEAD_RADIUS * thin,
       };
-      const parts = [0, 1, 2].map((c) => {
-        const tip: Point3 = [
-          (m[3]! + m[c]!) * k[0],
-          (m[7]! + m[4 + c]!) * k[1],
-          (m[11]! + m[8 + c]!) * k[2],
-        ];
-        return paint(arrowMesh(p, tip, size), FRAME_COLORS[c]!);
+      const origin = (m: readonly number[]): Point3 => [m[3]! * k[0], m[7]! * k[1], m[11]! * k[2]];
+      const parts: MeshData[] = [];
+      job.ms.forEach((m, i) => {
+        const p = origin(m);
+        for (const c of [0, 1, 2]) {
+          const tip: Point3 = [
+            (m[3]! + job.axis * m[c]!) * k[0],
+            (m[7]! + job.axis * m[4 + c]!) * k[1],
+            (m[11]! + job.axis * m[8 + c]!) * k[2],
+          ];
+          parts.push(paint(arrowMesh(p, tip, size), FRAME_COLORS[c]!));
+        }
+        parts.push(paint(pointMesh(p, span * POINT_RADIUS), FRAME_COLORS[3]!));
+        if (job.links && i > 0) {
+          const link = segmentMesh(origin(job.ms[i - 1]!), p, span * TUBE_RADIUS * 2);
+          parts.push(paint(link, LINK_COLOR));
+        }
       });
-      parts.push(paint(pointMesh(p, span * POINT_RADIUS), FRAME_COLORS[3]!));
       const mesh = mergeMeshes(parts);
       mesh.colors = Float32Array.from(parts.flatMap((q) => [...q.colors!]));
       return toDataSpace(mesh, k);

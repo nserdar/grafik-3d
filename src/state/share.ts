@@ -7,6 +7,7 @@ import {
   type PlayMode,
 } from '../core/animate.ts';
 import { CURVE_EXTRAS, type CurveExtra } from '../core/curveExtras.ts';
+import { DEFAULT_DH, DH_LIMIT, type DhRow, type DhSettings } from '../core/dh.ts';
 import { DEFAULT_GEODESIC, type GeodesicSettings } from '../core/geodesicSettings.ts';
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
@@ -53,6 +54,7 @@ export interface SharedObject {
   /** Kesişim hedefi satır sırasıyla (kimlikler bağlantıdan yüklemede yenilenir). */
   sections: SectionSettings<number>;
   geodesic: GeodesicSettings;
+  dh: DhSettings;
 }
 
 export type AxisText = readonly [string, string];
@@ -135,6 +137,7 @@ function compactStep(scene: SharedStep): CompactStep {
       ...probeCompact(o.probe),
       ...diff('k', o.sections, DEFAULT_SECTIONS as SectionSettings<number>),
       ...diff('j', o.geodesic, DEFAULT_GEODESIC),
+      ...dhCompact(o.dh),
     })),
   };
   const b: Compact['b'] = {};
@@ -192,6 +195,7 @@ function decodeStep(raw: Record<string, unknown>): SharedStep {
       probe: probeSettings(o.p),
       sections: sectionSettings(o.k),
       geodesic: geodesicSettings(o.j),
+      dh: dhSettings(o.d),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -264,6 +268,42 @@ function geodesicSettings(v: unknown): GeodesicSettings {
     length: str(g.length, d.length),
     circles: g.circles === true,
   };
+}
+
+/** DH tablosu bağlantıda satır başına [θ, d, a, α, tür] (tür: R/P/F, modifiyede sonda "m"). */
+function dhCompact(dh: DhSettings): { d?: string[][] } {
+  if (JSON.stringify(dh) === JSON.stringify(DEFAULT_DH)) return {};
+  return {
+    d: dh.rows.map((r) => [
+      r.theta,
+      r.d,
+      r.a,
+      r.alpha,
+      r.joint + (r.convention === 'mdh' ? 'm' : ''),
+    ]),
+  };
+}
+
+function dhSettings(v: unknown): DhSettings {
+  if (!Array.isArray(v)) return DEFAULT_DH;
+  const rows: DhRow[] = [];
+  for (const r of v.slice(0, DH_LIMIT)) {
+    if (!Array.isArray(r) || r.length !== 5) continue;
+    const cells = r.slice(0, 4).map((c) => text(c, LIMITS.range));
+    const kind = typeof r[4] === 'string' ? r[4] : '';
+    const joint = kind[0];
+    if (cells.some((c) => c === null) || (joint !== 'R' && joint !== 'P' && joint !== 'F'))
+      continue;
+    rows.push({
+      theta: cells[0]!,
+      d: cells[1]!,
+      a: cells[2]!,
+      alpha: cells[3]!,
+      joint,
+      convention: kind[1] === 'm' ? 'mdh' : 'std',
+    });
+  }
+  return rows.length > 0 ? { rows } : DEFAULT_DH;
 }
 
 /** Eğri ekleri bağlantıda tek harfle. */

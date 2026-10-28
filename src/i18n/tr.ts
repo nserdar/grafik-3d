@@ -280,6 +280,37 @@ export const tr = {
       on ? 'Temel düzeye geç (ileri araçları gizle)' : 'İleri araçları göster',
   },
 
+  dh: {
+    thetaHint: 'θ: x eksenleri arasındaki açı, z ekseni çevresinde (döner eklemin değişkeni)',
+    dHint: 'd: z ekseni boyunca öteleme (prizmatik eklemin değişkeni)',
+    aHint: "a: x ekseni boyunca bağ uzunluğu (MDH'de Craig'in a_{i−1}'i)",
+    alphaHint: "α: z eksenleri arasındaki burulma, x çevresinde (MDH'de Craig'in α_{i−1}'i)",
+    joint: 'Eklem',
+    convention: 'Konv.',
+    conventionHint:
+      'DH (standart): A = Rz(θ) Tz(d) Tx(a) Rx(α). MDH (modifiye, Craig): A = Rx(α_{i−1}) Tx(a_{i−1}) Rz(θ) Tz(d). Satır başına seçilebilir.',
+    revolute: 'Döner',
+    prismatic: 'Prizmatik',
+    fixed: 'Sabit',
+    remove: 'Sil',
+    cell: (name: string, row: number) => `${name} (satır ${row})`,
+    jointOf: (row: number) => `Satır ${row} eklem türü`,
+    conventionOf: (row: number) => `Satır ${row} konvansiyonu`,
+    removeRow: (row: number) => `Satır ${row}'i sil`,
+    addRow: '+ Eklem',
+    toStd: "Standart DH'ye çevir",
+    toMdh: "Modifiye DH'ye (Craig) çevir",
+    convertHint:
+      'Tablo ilkel dönüşümlere açılır ve sıra bozulmadan hedef kalıba yerleştirilir; T₀ₙ aynen korunur (gerekirse başa ya da sona sabit satır eklenir).',
+    check: (target: string, rows: number, diff: string, ok: boolean) =>
+      `${ok ? '✓' : '⚠'} Eşdeğer ${target} tablosu (${rows} satır) aynı T₀ₙ: en büyük fark ${diff}`,
+    checkUnavailable: 'T₀ₙ eşitlik denetimi: tablo hesaplanamıyor',
+    checkHint:
+      'Tablo öbür konvansiyona çevrilip iki T₀ₙ aynı eklem değerleriyle karşılaştırılır (eleman başına en büyük fark).',
+    joints: (n: number) => `${n} eklem`,
+    endFrame: 'Uç çerçevesi T₀ₙ',
+  },
+
   frame: {
     matrix: '4×4 homojen dönüşüm',
     rigid: (angle: string) => `✓ katı dönüşüm (RᵀR = I, det R = 1) · dönme ${angle}°`,
@@ -537,6 +568,7 @@ export const tr = {
     integral: 'İntegral',
     particle: 'Yüklü parçacık',
     frame: 'Çerçeve',
+    robot: 'Robot (DH tablosu)',
   } satisfies Record<EntryKind, string>,
 
   /** Hata etiketleri (mesajın başında). */

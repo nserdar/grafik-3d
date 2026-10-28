@@ -1803,3 +1803,59 @@ button,
 .frame-warn {
   color: var(--error);
 }
+
+/* DH tablo editörü */
+.dh-editor {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.dh-table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.dh-table th {
+  padding: 2px 4px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+}
+
+.dh-table td {
+  padding: 2px 2px;
+}
+
+.dh-table .dh-cell {
+  min-width: 44px;
+  max-width: 88px;
+  font-size: 13px;
+}
+
+.dh-table .dh-var {
+  border-color: var(--accent);
+}
+
+.dh-table select {
+  font-size: 12px;
+}
+
+.dh-remove {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dh-remove:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.dh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}

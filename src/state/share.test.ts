@@ -1,3 +1,4 @@
+import { DEFAULT_DH } from '../core/dh.ts';
 import { compressToEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ANIMATION } from '../core/animate.ts';
@@ -30,6 +31,7 @@ const obj = (latex: string, patch: Partial<SharedObject> = {}): SharedObject => 
   probe: DEFAULT_PROBE,
   sections: DEFAULT_SECTIONS,
   geodesic: DEFAULT_GEODESIC,
+  dh: DEFAULT_DH,
   ...patch,
 });
 

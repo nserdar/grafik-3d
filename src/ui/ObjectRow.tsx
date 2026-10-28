@@ -8,6 +8,7 @@ import { formatNumber } from '../core/format.ts';
 import { ISSUE_CATEGORY, type Issue, type IssueCategory } from '../core/issues.ts';
 import { issueMessage, useT, type Messages } from '../i18n/index.ts';
 import { AudioTraceControls } from './AudioTraceControls.tsx';
+import { DhTable } from './DhTable.tsx';
 import { FramePanel } from './FramePanel.tsx';
 import { GeodesicControls } from './GeodesicControls.tsx';
 import { useDisplay } from '../state/display.ts';
@@ -359,6 +360,12 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         )}
         {entry.kind === 'frame' && resolution.frameValues[obj.id] && (
           <FramePanel m={resolution.frameValues[obj.id]!} />
+        )}
+        {entry.kind === 'robot' && (
+          <DhTable value={obj.dh} values={values} onChange={(dh) => update(obj.id, { dh })} />
+        )}
+        {entry.kind === 'robot' && resolution.chains[obj.id] && (
+          <FramePanel m={resolution.chains[obj.id]!.at(-1)!} label={t.dh.endFrame} />
         )}
         {(entry.kind === 'curve' || entry.kind === 'particle') && (
           <RangeRow
@@ -1216,6 +1223,10 @@ export function statusOf(
       error: false,
     };
   }
+  if (entry.kind === 'robot') {
+    const joints = obj.dh.rows.filter((r) => r.joint !== 'F').length;
+    return { text: `${t.kinds.robot} · ${t.dh.joints(joints)}`, error: false };
+  }
   if (entry.kind === 'particle' && entry.mode === 'flow')
     return { text: t.flowLabel, error: false };
   if (entry.kind === 'surface' && entry.coords) {
@@ -1231,7 +1242,12 @@ export function statusOf(
 /** Parametreler ve çizilmeyen fonksiyonlar sahnede görünmez: renk ve göster/gizle yok. */
 function hasColor(entry: Entry): boolean {
   // Çerçevenin eksen renkleri sabit (x kırmızı, y yeşil, z mavi)
-  if (entry.kind === 'parameter' || entry.kind === 'integral' || entry.kind === 'frame')
+  if (
+    entry.kind === 'parameter' ||
+    entry.kind === 'integral' ||
+    entry.kind === 'frame' ||
+    entry.kind === 'robot'
+  )
     return false;
   if (entry.kind === 'function') return isSurfaceFunction(entry);
   return true;

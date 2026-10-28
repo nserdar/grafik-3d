@@ -58,6 +58,11 @@ export type Entry =
   | { kind: 'point'; name?: string; comps: Vec3<MathNode>; deps: string[] }
   /** 4 × 4 homojen dönüşüm (koordinat çerçevesi); deps hem parametre hem çerçeve adları. */
   | { kind: 'frame'; name?: string; expr: MathNode; deps: string[] }
+  /**
+   * DH tablolu robot ("R = dh"): tablo satırın ayarındadır; hücreler liste düzeyinde
+   * ayrıştırılıp `links`'e konur (analyze.ts). Ad varsa uç çerçevesi T₀ₙ o addır.
+   */
+  | { kind: 'robot'; name?: string; links: RobotLink[]; deps: string[] }
   /** <a,b,c> (orijinden) ya da vector(A, B): A'dan B'ye ok. */
   | { kind: 'vector'; name?: string; from: PointRef; to: PointRef; deps: string[] }
   | { kind: 'segment'; name?: string; from: PointRef; to: PointRef; deps: string[] }
@@ -155,6 +160,7 @@ function classifyUnsafe(line: string): Entry {
 function classifyBody(s: string): Entry {
   const sides = splitTopLevel(s, '=');
   if (sides.length > 2) throw new ParseIssue('multiple-equals');
+  if (ROBOT_RE.test(sides[sides.length - 1]!.trim())) return classifyRobot(sides);
   if (looksLikeFrame(s)) return classifyFrame(sides);
 
   if (sides.length === 1) return classifyBare(s);
@@ -271,6 +277,26 @@ function classifyBare(s: string): Entry {
   rejectVariables(vars, ['x', 'y']);
   if (vars.size === 0) throw new ParseIssue('not-an-object');
   return { kind: 'explicit', axis: 'z', expr, deps: depsOf([expr]) };
+}
+
+/** "dh" anahtar sözcüğü (MathLive harf harf "d h" verebilir). */
+const ROBOT_RE = /^d\s*h$/i;
+
+export interface RobotLink {
+  theta: MathNode;
+  d: MathNode;
+  a: MathNode;
+  alpha: MathNode;
+  convention: 'std' | 'mdh';
+}
+
+function classifyRobot(sides: string[]): Entry {
+  if (sides.length === 1) return { kind: 'robot', links: [], deps: [] };
+  const lhs = sides[0]!.trim();
+  if (!NAME_RE.test(lhs) || !isSingleSymbol(lhs) || COORDS.includes(lhs as Axis))
+    throw new ParseIssue('invalid-equation');
+  if (RESERVED.has(lhs)) throw new ParseIssue('reserved-name', lhs);
+  return { kind: 'robot', name: lhs, links: [], deps: [] };
 }
 
 /** T = rotz(θ)·trans(1, 0, 0), T = [[…]] ya da adsız çerçeve ifadesi. */

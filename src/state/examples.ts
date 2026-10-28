@@ -1,4 +1,5 @@
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
+import { DEFAULT_DH, type DhSettings } from '../core/dh.ts';
 import { DEFAULT_GEODESIC, type GeodesicSettings } from '../core/geodesicSettings.ts';
 import { DEFAULT_PROBE } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
@@ -37,6 +38,7 @@ interface ObjectPatch {
   shading?: Partial<ShadingSettings>;
   animation?: Partial<AnimationSettings>;
   geodesic?: Partial<GeodesicSettings>;
+  dh?: DhSettings;
 }
 
 /** Satır: renkler sırayla Okabe–Ito paletinden. */
@@ -57,6 +59,7 @@ function rows(...items: (string | [string, ObjectPatch])[]): SharedObject[] {
       probe: DEFAULT_PROBE,
       sections: { ...DEFAULT_SECTIONS, ...p.sections },
       geodesic: { ...DEFAULT_GEODESIC, ...p.geodesic },
+      dh: p.dh ?? DEFAULT_DH,
     };
   });
 }
@@ -387,6 +390,42 @@ export const EXAMPLES: readonly Example[] = [
         'T_3=T_2\\begin{pmatrix}0&0&1&0\\\\0&1&0&0\\\\-1&0&0&1\\\\0&0&0&1\\end{pmatrix}',
       ),
       { x: ['-3', '3'], y: ['-3', '3'], z: ['-1.5', '3'] },
+      true,
+    ),
+  },
+  {
+    id: 'dh-3r',
+    group: 'robotics',
+    title: {
+      tr: 'DH tablosu: dirsekli 3R kol (DH ↔ MDH dönüştürücü, T₀ₙ denetimi) (▶)',
+      en: 'DH table: articulated 3R arm (DH ↔ MDH converter, T₀ₙ check) (▶)',
+    },
+    scene: scene(
+      rows(
+        ['q_1=0.6', { slider: ['-\\pi', '\\pi'] }],
+        ['q_2=0.5', { slider: ['-\\pi', '\\pi'], animation: { mode: 'bounce', speed: 0.5 } }],
+        ['q_3=-1', { slider: ['-\\pi', '\\pi'] }],
+        [
+          'R=\\operatorname{dh}',
+          {
+            dh: {
+              rows: [
+                {
+                  theta: 'q_1',
+                  d: '0.5',
+                  a: '0',
+                  alpha: '\\frac{\\pi}{2}',
+                  joint: 'R',
+                  convention: 'std',
+                },
+                { theta: 'q_2', d: '0', a: '1', alpha: '0', joint: 'R', convention: 'std' },
+                { theta: 'q_3', d: '0', a: '0.8', alpha: '0', joint: 'R', convention: 'std' },
+              ],
+            },
+          },
+        ],
+      ),
+      { x: ['-2', '2'], y: ['-2', '2'], z: ['-0.5', '2.5'] },
       true,
     ),
   },
