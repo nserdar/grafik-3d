@@ -1,3 +1,4 @@
+import type { CurvatureStats } from '../geometry/curvatureMap.ts';
 import { create } from 'zustand';
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
 import { DEFAULT_GEODESIC, type GeodesicSettings } from '../core/geodesicSettings.ts';
@@ -52,6 +53,8 @@ export interface DrawState {
   mapRange?: readonly [number, number];
   /** Eğriliğe göre boyamada renk ölçeğinin aralığı. */
   curvature?: readonly [number, number];
+  /** Eğriliğe göre boyamada sayısal öz-denetim (∫∫K dA, max |H|, χ). */
+  curvatureStats?: CurvatureStats;
   /** Integral satırının sonucu; hesaplanırken `pending`. */
   integral?: IntegralResult;
   pending?: true;
@@ -205,6 +208,7 @@ function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {
     a.curvature?.[1] === b.curvature?.[1] &&
     a.pending === b.pending &&
     JSON.stringify(a.integral) === JSON.stringify(b.integral) &&
+    JSON.stringify(a.curvatureStats) === JSON.stringify(b.curvatureStats) &&
     JSON.stringify(a.particle) === JSON.stringify(b.particle)
   );
 }

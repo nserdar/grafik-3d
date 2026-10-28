@@ -106,6 +106,13 @@ export function buildCommands(view: SceneView, t: Messages, openShortcuts: () =>
       run: () => usePanels.getState().setAr(true),
     },
     {
+      id: 'self-check',
+      group: 'tools',
+      title: t.selfCheck.button,
+      keywords: 'test doğrulama verify gauss bonnet eğrilik curvature minimal öz denetim',
+      run: () => usePanels.getState().setSelfCheck(true),
+    },
+    {
       id: 'present',
       group: 'tools',
       title: t.present.button,

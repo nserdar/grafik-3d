@@ -176,6 +176,7 @@ export class SceneSync {
           ...(magnitude ? { magnitude } : {}),
           ...(map?.range ? { mapRange: map.range } : {}),
           ...(mesh.curvatureRange ? { curvature: mesh.curvatureRange } : {}),
+          ...(mesh.curvatureStats ? { curvatureStats: mesh.curvatureStats } : {}),
         };
         this.onDrawState(id, Object.keys(state).length ? state : null);
       },

@@ -28,6 +28,7 @@ import { getMeshClient } from '../worker/client.ts';
 import { ArDialog } from './ArDialog.tsx';
 import { CommandPalette } from './CommandPalette.tsx';
 import { ObjectPanel } from './ObjectPanel.tsx';
+import { SelfCheckDialog } from './SelfCheckDialog.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
 import { ProbeHud } from './ProbeHud.tsx';
 import { Announcer, SceneSummary } from './SceneSummary.tsx';
@@ -219,6 +220,8 @@ export function App() {
   // ağlar hesaplanınca. Parametre adresten silinir (yenileyince yeniden açılmasın).
   const arOpen = usePanels((s) => s.ar);
   const closeAr = useCallback(() => usePanels.getState().setAr(false), []);
+  const selfCheckOpen = usePanels((s) => s.selfCheck);
+  const closeSelfCheck = useCallback(() => usePanels.getState().setSelfCheck(false), []);
   useEffect(() => {
     if (!view || new URLSearchParams(location.search).get('ar') !== '1') return;
     history.replaceState(null, '', `${location.pathname}${location.hash}`);
@@ -251,6 +254,7 @@ export function App() {
         )}
         {shortcutsOpen && <ShortcutsDialog onClose={closeShortcuts} />}
         {view && arOpen && <ArDialog view={view} onClose={closeAr} />}
+        {selfCheckOpen && <SelfCheckDialog onClose={closeSelfCheck} />}
         <SceneSummary />
         <Announcer />
         {view && (presenting || (embedded && hasSteps)) && (

@@ -166,6 +166,9 @@ export const en: Messages = {
     curvatureHint:
       'Blue negative, white zero, red positive. The sign of H and κ depends on the normal (up for z = f(x, y); a sphere with outward normal has H = −1/r); K does not.',
     opacity: 'Opacity',
+    checkHint:
+      'Numerical self-check: ∫∫K dA over the drawn part (exact K at the nodes, trapezoid rule). On a closed surface Gauss–Bonnet gives ∫∫K dA = 2πχ, with χ = V − E + F taken independently from the mesh topology. A minimal surface has H ≡ 0.',
+    minimal: 'minimal',
   },
 
   field: {
@@ -264,6 +267,32 @@ export const en: Messages = {
     label: 'Gauss',
     ratio: (r, k) => `image area / patch area = ${r}  (K = ${k})`,
     hint: "The sphere shows the image of the surface's unit normals (colour: height on the surface). Yellow: the patch around the probe; the area ratio approaches K, and on a saddle the image is reversed (negative). Tap the sphere: the probe moves to the point with that normal.",
+  },
+
+  selfCheck: {
+    button: 'Numerical self-checks',
+    title: 'Numerical self-checks',
+    intro:
+      "Surfaces with known answers go through the app's own drawing pipeline (parsing, dual derivatives, mesh). On closed surfaces Gauss–Bonnet: ∫∫K dA = 2πχ, with χ counted independently from the mesh topology.",
+    case: 'Case',
+    expected: 'Expected',
+    computed: 'Computed',
+    result: 'Result',
+    pass: 'passed',
+    fail: 'failed',
+    running: 'Running…',
+    summary: (passed, total) => `${passed}/${total} checks passed`,
+    rerun: 'Run again',
+    add: 'Add to scene',
+    cases: {
+      sphere: 'Sphere r = 2 (parametric)',
+      torus: 'Torus R = 3, r = 1 (parametric)',
+      implicitSphere: 'Sphere r = 3 (implicit)',
+      implicitTorus: 'Torus R = 2, r = 1 (implicit)',
+      catenoid: 'Catenoid (minimal)',
+      helicoid: 'Helicoid (minimal)',
+      pseudosphere: 'Pseudosphere (K ≡ −1)',
+    },
   },
 
   ar: {

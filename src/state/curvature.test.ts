@@ -4,7 +4,7 @@ import type { CurvatureMode } from '../core/curvature.ts';
 import { DEFAULT_SHADING } from '../core/shading.ts';
 import { curvatureValues } from '../geometry/curvatureMap.ts';
 import { runJob } from '../geometry/jobs.ts';
-import { jobFor, resolveObjects } from './analyze.ts';
+import { jobFor, resolveObjects, type Quality } from './analyze.ts';
 import { newObject, type PlotObject } from './objects.ts';
 
 const row = (latex: string, mode: CurvatureMode): PlotObject => ({
@@ -57,5 +57,59 @@ describe('eğriliğe göre boyama (uçtan uca)', () => {
     const obj = newObject('z=xy');
     const job = jobFor(obj, DEFAULT_BOUNDS, resolveObjects([obj]), 'draft')!;
     expect('curvature' in job && job.curvature).toBeFalsy();
+  });
+});
+
+describe('sayısal öz-denetimler (Gauss–Bonnet, minimal yüzey)', () => {
+  const stats = (obj: PlotObject, quality: Quality = 'full') => {
+    const job = jobFor(obj, DEFAULT_BOUNDS, resolveObjects([obj]), quality)!;
+    return runJob(job).curvatureStats!;
+  };
+  const surface = (latex: string, v: [string, string]) => ({
+    ...row(latex, 'K'),
+    vRange: v,
+  });
+
+  it('parametrik küre: ∫∫K dA = 4π, kapalı, χ = 2', () => {
+    const s = stats(
+      surface('\\left(2\\sin v\\cos u,2\\sin v\\sin u,2\\cos v\\right)', ['0', '\\pi']),
+    );
+    expect(s.chi).toBe(2);
+    expect(s.totalK / (4 * Math.PI)).toBeCloseTo(1, 2);
+    expect(s.area / (16 * Math.PI)).toBeCloseTo(1, 2);
+    expect(s.maxH).toBeCloseTo(0.5, 6);
+  });
+
+  it('parametrik tor: ∫∫K dA = 0, χ = 0', () => {
+    const s = stats(
+      surface(
+        '\\left(\\left(3+\\cos v\\right)\\cos u,\\left(3+\\cos v\\right)\\sin u,\\sin v\\right)',
+        ['0', '2\\pi'],
+      ),
+    );
+    expect(s.chi).toBe(0);
+    expect(Math.abs(s.totalK)).toBeLessThan(1e-6);
+    expect(s.area / (12 * Math.PI ** 2)).toBeCloseTo(1, 3);
+  });
+
+  it('örtük küre: ∫∫K dA ≈ 4π, χ = 2', () => {
+    const s = stats(row('x^2+y^2+z^2=9', 'K'));
+    expect(s.chi).toBe(2);
+    expect(s.totalK / (4 * Math.PI)).toBeCloseTo(1, 1);
+  });
+
+  it('katenoid minimal: max |H| ≈ 0; açık (χ yok), ∫∫K dA < 0', () => {
+    const s = stats(surface('\\left(\\cosh v\\cos u,\\cosh v\\sin u,v\\right)', ['-1', '1']));
+    expect(s.maxH).toBeLessThan(1e-9);
+    expect(s.chi).toBeNull();
+    // Kapalı biçim: −4π tanh(1)
+    expect(s.totalK / (-4 * Math.PI * Math.tanh(1))).toBeCloseTo(1, 3);
+  });
+
+  it('açık eyer z = xy: alan √(1 + x² + y²) ile, sınırlı', () => {
+    const s = stats(row('z=xy', 'K'), 'draft');
+    expect(s.chi).toBeNull();
+    expect(s.totalK).toBeLessThan(0);
+    expect(s.area).toBeGreaterThan(100);
   });
 });

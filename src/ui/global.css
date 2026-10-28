@@ -1502,6 +1502,73 @@ button,
   margin: 0;
 }
 
+/* Sayısal öz-denetimler */
+.self-check-intro {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.self-check-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.self-check-table th,
+.self-check-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: normal;
+}
+
+.self-check-table thead th {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.self-check-table tbody th {
+  white-space: nowrap;
+}
+
+.self-check-add {
+  margin-left: 4px;
+  padding: 0 5px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.self-check-add:hover,
+.self-check-add:focus-visible {
+  background: var(--line);
+  color: var(--fg);
+}
+
+.self-check-pass {
+  color: #2e9d57;
+  font-weight: 700;
+}
+
+.self-check-fail {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.self-check-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
 /* Sahnede üstüne gelinen nesnenin satırı */
 .obj.obj-linked {
   background: color-mix(in srgb, var(--accent) 10%, transparent);

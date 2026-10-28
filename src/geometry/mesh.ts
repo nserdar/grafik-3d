@@ -1,3 +1,4 @@
+import type { CurvatureStats } from './curvatureMap.ts';
 import type { InstanceData } from './field.ts';
 
 /** Yörüngenin enerji bilgisi (m = 1 birimleri). */
@@ -32,6 +33,8 @@ export interface MeshData {
   role?: 'stream' | 'map' | 'curl' | 'equipotential' | 'section' | 'intersection' | 'projection';
   /** Eğriliğe göre boyamada renk ölçeğinin aralığı (sıfıra göre simetrik). */
   curvatureRange?: [number, number];
+  /** Eğriliğe göre boyamada sayısal öz-denetim (∫∫K dA, max |H|, χ). */
+  curvatureStats?: CurvatureStats;
   /** Renk ölçeğinin değer aralığı (akım çizgilerinde |F|, dilim haritasında gösterilen büyüklük). */
   range?: [number, number];
   /** Nesne rengi yerine bu renk (curl okları gibi ayrı katmanlar). */

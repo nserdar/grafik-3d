@@ -165,6 +165,9 @@ export const tr = {
     curvatureHint:
       'Mavi negatif, beyaz sıfır, kırmızı pozitif. H ve κ işareti normal yönüne bağlı (açık yüzeyde yukarı; küre dışa normalle H = −1/r); K bağlı değil.',
     opacity: 'Opaklık',
+    checkHint:
+      'Sayısal öz-denetim: ∫∫K dA çizilen parça üzerinde (düğümlerde kesin K, yamuk kuralı). Kapalı yüzeyde Gauss–Bonnet ∫∫K dA = 2πχ; χ = V − E + F ağın topolojisinden, bağımsız. Minimal yüzeyde H ≡ 0.',
+    minimal: 'minimal',
   },
 
   field: {
@@ -266,6 +269,32 @@ export const tr = {
     label: 'Gauss',
     ratio: (r: string, k: string) => `görüntü alanı / yama alanı = ${r}  (K = ${k})`,
     hint: "Küre, yüzeyin birim normallerinin görüntüsü (renk yüzeydeki yükseklik). Sarı: probun çevresindeki yama; alan oranı K'ya yaklaşır, eyerde görüntü ters döner (negatif). Küreye dokunun: prob o normale sahip noktaya gider.",
+  },
+
+  selfCheck: {
+    button: 'Sayısal öz-denetimler',
+    title: 'Sayısal öz-denetimler',
+    intro:
+      'Bilinen yanıtı olan yüzeyler uygulamanın kendi çizim hattından geçirilir (ayrıştırma, dual türevler, ağ). Kapalı yüzeylerde Gauss–Bonnet: ∫∫K dA = 2πχ, χ ağın topolojisinden bağımsız sayılır.',
+    case: 'Durum',
+    expected: 'Beklenen',
+    computed: 'Hesaplanan',
+    result: 'Sonuç',
+    pass: 'geçti',
+    fail: 'kaldı',
+    running: 'Çalışıyor…',
+    summary: (passed: number, total: number) => `${passed}/${total} denetim geçti`,
+    rerun: 'Yeniden çalıştır',
+    add: 'Sahneye ekle',
+    cases: {
+      sphere: 'Küre r = 2 (parametrik)',
+      torus: 'Tor R = 3, r = 1 (parametrik)',
+      implicitSphere: 'Küre r = 3 (örtük)',
+      implicitTorus: 'Tor R = 2, r = 1 (örtük)',
+      catenoid: 'Katenoid (minimal)',
+      helicoid: 'Helikoid (minimal)',
+      pseudosphere: 'Psödoküre (K ≡ −1)',
+    },
   },
 
   ar: {
