@@ -66,7 +66,7 @@ Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%
 
 ## v0.5 — Diferansiyel geometri (~5–7 hafta)
 
-- [ ] [36] Yüzeyi K, H, κ₁, κ₂'ye göre renklendir (açık, parametrik ve Goldman formülleriyle örtük) — M ([6] üzerine)
+- [x] [36] **Eğriliğe göre boyama**: yüzey satırının Renk seçiminde Gauss K, ortalama H, asal κ₁ ≥ κ₂ (core/curvature.ts): açık yüzeyde f'nin, parametrikte bileşenlerin (düğümün u, v'si ağdaki parametrelerden), örtükte Goldman (2005) formülleriyle F'nin gradyanı ve Hessian'ından; türevler [6]'daki dual sayılarla kesin (order 2), worker'da düğüm başına. Iraksak renk (mavi−beyaz−kırmızı), %2 yüzdelik kırpmalı simetrik ölçek ve satırda gösterge (dilim haritasıyla ortak mapColors). İşaret kuralı H = −½ div n (açık: normal yukarı; örtük: ∇F; parametrik: r_u × r_v). Testler: analitik küre/paraboloid/eyer/tor, örtük ⇔ açık tutarlılığı, uçtan uca (örtük küre her düğümde K = 1/9, tor ±). Tarayıcıda doğrulandı (tor: dış kırmızı, iç mavi, ölçek ±0,498). Not: GLB/PNG/video dışa aktarımına da girer (köşe rengi); ikinci türevi olmayan fonksiyonlarda (floor, mod…) boyama yapılmaz; tekil noktalarda (kutuplar, koni ucu) değer kırpılır
 - [ ] [37] Nokta okuma paneli (E, F, G, L, M, N, K, H, κ₁, κ₂), asal yön glifleri, umbilikler, Dupin indikatrisi, Euler normal kesit kadranı — M
 - [ ] [38] Bağlı Gauss haritası küresi — M
 - [ ] [39] Eğri ekstraları: evolüt, tantriks, eğrilik tarağı, salınım küresi, Darboux vektörü — M

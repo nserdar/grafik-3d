@@ -42,7 +42,10 @@ describe('eğriliğe göre boyama (uçtan uca)', () => {
 
   it('parametrik tor: dışta K > 0, içte K < 0 (u, v düğüm parametrelerinden)', () => {
     const obj = {
-      ...row('\\left(\\left(3+\\cos v\\right)\\cos u,\\left(3+\\cos v\\right)\\sin u,\\sin v\\right)', 'K'),
+      ...row(
+        '\\left(\\left(3+\\cos v\\right)\\cos u,\\left(3+\\cos v\\right)\\sin u,\\sin v\\right)',
+        'K',
+      ),
       vRange: ['0', '2\\pi'] as [string, string],
     };
     const { values } = build(obj);
