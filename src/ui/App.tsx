@@ -11,6 +11,7 @@ import { applyDisplayToDocument, labelScaleOf, useDisplay } from '../state/displ
 import { isEmbed } from '../state/embed.ts';
 import { goToStep, usePresentation } from '../state/presentation.ts';
 import { useHighlight } from '../state/highlight.ts';
+import { usePanels } from '../state/panels.ts';
 import { isManualClock, onManualClockChange, startClock } from '../state/clock.ts';
 import { onHistoryKey, startHistory } from '../state/history.ts';
 import { ProbeSync } from '../state/ProbeSync.ts';
@@ -22,6 +23,7 @@ import { DropLineSync } from '../state/DropLineSync.ts';
 import { StreamSync } from '../state/StreamSync.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
+import { ArDialog } from './ArDialog.tsx';
 import { CommandPalette } from './CommandPalette.tsx';
 import { ObjectPanel } from './ObjectPanel.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
@@ -206,6 +208,18 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey, { capture: true });
   }, [embedded]);
 
+  // "AR'da görüntüle" penceresi; ?ar=1 bağlantısı (masaüstündeki QR kodu) açılışta açar,
+  // ağlar hesaplanınca. Parametre adresten silinir (yenileyince yeniden açılmasın).
+  const arOpen = usePanels((s) => s.ar);
+  const closeAr = useCallback(() => usePanels.getState().setAr(false), []);
+  useEffect(() => {
+    if (!view || new URLSearchParams(location.search).get('ar') !== '1') return;
+    history.replaceState(null, '', `${location.pathname}${location.hash}`);
+    void getMeshClient()
+      .idle()
+      .then(() => usePanels.getState().setAr(true));
+  }, [view]);
+
   // Sunum ve gömme kipinde panel ve araç çubuğu yok: sahne tüm alanı kaplar.
   const chromeless = presenting || embedded;
   useEffect(() => {
@@ -229,6 +243,7 @@ export function App() {
           <CommandPalette view={view} onClose={closePalette} openShortcuts={openShortcuts} />
         )}
         {shortcutsOpen && <ShortcutsDialog onClose={closeShortcuts} />}
+        {view && arOpen && <ArDialog view={view} onClose={closeAr} />}
         <SceneSummary />
         <Announcer />
         {view && (presenting || (embedded && hasSteps)) && (

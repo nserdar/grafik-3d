@@ -13,6 +13,7 @@ import {
   type Object3D,
 } from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { USDZExporter } from 'three/addons/exporters/USDZExporter.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { viridis } from '../geometry/field.ts';
 import type { SceneView } from '../scene/SceneView.ts';
@@ -113,20 +114,24 @@ function heightColoring(mesh: Mesh): ((p: Vector3) => [number, number, number]) 
 }
 
 /**
- * glTF ikili (GLB): parça başına bir ağ, PBR malzeme (renk, saydamlık, çift yüz), köşe
- * renkleri ve kırışık açısına göre yumuşatılmış normaller. y yukarı (glTF kuralı).
+ * Parçalardan dışa aktarım sahnesi: parça başına bir ağ, PBR malzeme (renk, saydamlık, çift
+ * yüz), köşe renkleri ve kırışık açısına göre yumuşatılmış normaller; y yukarı (glTF ve USD
+ * kuralı). `flatColors`: köşe renkleri yerine parçanın ortalama rengi (Quick Look köşe rengini
+ * göstermez).
  */
-export async function writeGlb(parts: readonly ExportPart[]): Promise<ArrayBuffer> {
+export function exportScene(parts: readonly ExportPart[], flatColors = false): Scene {
   const scene = new Scene();
   for (const part of parts) {
     let geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(toYUp(part.tris.positions), 3));
-    if (part.tris.colors) geometry.setAttribute('color', new BufferAttribute(part.tris.colors, 3));
+    const colors = flatColors ? null : part.tris.colors;
+    if (colors) geometry.setAttribute('color', new BufferAttribute(colors, 3));
     // Pürüzsüz yüzeyler yumuşak, okların kenarları keskin kalsın
     geometry = toCreasedNormals(geometry, Math.PI / 6);
+    const base = part.tris.colors && flatColors ? meanColor(part.tris.colors) : part.color;
     const material = new MeshStandardMaterial({
-      color: part.tris.colors ? 0xffffff : new Color(...part.color),
-      vertexColors: part.tris.colors !== null,
+      color: colors ? 0xffffff : new Color(...base),
+      vertexColors: colors !== null,
       roughness: 0.6,
       metalness: 0,
       side: DoubleSide,
@@ -137,12 +142,38 @@ export async function writeGlb(parts: readonly ExportPart[]): Promise<ArrayBuffe
     mesh.name = part.name;
     scene.add(mesh);
   }
-  const result = await new GLTFExporter().parseAsync(scene, { binary: true });
+  return scene;
+}
+
+/** Sahnenin ağ ve malzemelerini bırakır. */
+export function disposeScene(scene: Scene) {
   scene.traverse((o) => {
     if (o instanceof Mesh) {
       o.geometry.dispose();
       (o.material as MeshStandardMaterial).dispose();
     }
   });
+}
+
+function meanColor(c: Float32Array): [number, number, number] {
+  const sum = [0, 0, 0];
+  for (let i = 0; i < c.length; i++) sum[i % 3] = sum[i % 3]! + c[i]!;
+  const n = Math.max(1, c.length / 3);
+  return [sum[0]! / n, sum[1]! / n, sum[2]! / n];
+}
+
+/** glTF ikili (GLB). */
+export async function writeGlb(parts: readonly ExportPart[]): Promise<ArrayBuffer> {
+  const scene = exportScene(parts);
+  const result = await new GLTFExporter().parseAsync(scene, { binary: true });
+  disposeScene(scene);
   return result as ArrayBuffer;
+}
+
+/** USDZ (iOS Quick Look): köşe renkleri parça başına ortalama renge iner. */
+export async function writeUsdz(parts: readonly ExportPart[]): Promise<Uint8Array> {
+  const scene = exportScene(parts, true);
+  const result = await new USDZExporter().parseAsync(scene, { quickLookCompatible: true });
+  disposeScene(scene);
+  return result;
 }

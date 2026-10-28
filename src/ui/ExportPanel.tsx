@@ -6,6 +6,7 @@ import { PNG_SCALES, renderPng, type PngScale } from '../export/png.ts';
 import { videoFileName } from '../record/plan.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { useObjects } from '../state/objects.ts';
+import { usePanels } from '../state/panels.ts';
 import { Segmented } from './RecordPanel.tsx';
 
 type ModelFormat = 'stl' | 'obj' | 'glb';
@@ -223,6 +224,13 @@ export function ExportPanel({ view, onClose }: { view: SceneView; onClose: () =>
         onClick={() => void exportModel()}
       >
         {busy === 'model' ? t.export.working : t.export.downloadModel}
+      </button>
+      <button
+        type="button"
+        className="record-link"
+        onClick={() => usePanels.getState().setAr(true)}
+      >
+        {t.ar.button}
       </button>
       {message && (
         <p className={message.error ? 'record-error' : 'record-hint'} role="status">

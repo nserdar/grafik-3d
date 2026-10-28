@@ -99,6 +99,13 @@ export function buildCommands(view: SceneView, t: Messages, openShortcuts: () =>
       run: panel('export'),
     },
     {
+      id: 'ar',
+      group: 'tools',
+      title: t.ar.button,
+      keywords: 'ar artırılmış augmented usdz quick look webxr telefon',
+      run: () => usePanels.getState().setAr(true),
+    },
+    {
       id: 'present',
       group: 'tools',
       title: t.present.button,
