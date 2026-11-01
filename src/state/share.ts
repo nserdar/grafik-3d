@@ -195,7 +195,7 @@ function decodeStep(raw: Record<string, unknown>): SharedStep {
       probe: probeSettings(o.p),
       sections: sectionSettings(o.k),
       geodesic: geodesicSettings(o.j),
-      dh: dhSettings(o.d, o.dt, o.dj),
+      dh: dhSettings(o.d, o.dt, o.dj, o.de),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -271,10 +271,16 @@ function geodesicSettings(v: unknown): GeodesicSettings {
 }
 
 /** DH tablosu bağlantıda satır başına [θ, d, a, α, tür] (tür: R/P/F, modifiyede sonda "m"). */
-function dhCompact(dh: DhSettings): { d?: string[][]; dt?: 1; dj?: 'v' | 'w' } {
+function dhCompact(dh: DhSettings): {
+  d?: string[][];
+  dt?: 1;
+  dj?: 'v' | 'w';
+  de?: 'v' | 'f';
+} {
   const trace = {
     ...(dh.trace ? { dt: 1 as const } : {}),
     ...(dh.jacobian ? { dj: dh.jacobian } : {}),
+    ...(dh.ellipsoid ? { de: dh.ellipsoid === 'velocity' ? ('v' as const) : ('f' as const) } : {}),
   };
   if (JSON.stringify(dh.rows) === JSON.stringify(DEFAULT_DH.rows)) return trace;
   return {
@@ -289,10 +295,12 @@ function dhCompact(dh: DhSettings): { d?: string[][]; dt?: 1; dj?: 'v' | 'w' } {
   };
 }
 
-function dhSettings(v: unknown, trace: unknown, jacobian: unknown): DhSettings {
+function dhSettings(v: unknown, trace: unknown, jacobian: unknown, ellipsoid: unknown): DhSettings {
   const extra: Omit<DhSettings, 'rows'> = {
     trace: trace === 1,
     ...(jacobian === 'v' || jacobian === 'w' ? { jacobian } : {}),
+    ...(ellipsoid === 'v' ? { ellipsoid: 'velocity' as const } : {}),
+    ...(ellipsoid === 'f' ? { ellipsoid: 'force' as const } : {}),
   };
   if (!Array.isArray(v)) return { ...DEFAULT_DH, ...extra };
   const rows: DhRow[] = [];

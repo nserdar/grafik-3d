@@ -11,6 +11,7 @@ import { useRobotTrace } from '../state/robotTrace.ts';
 import { missingJointSliders, robotJoints } from '../state/robotJoints.ts';
 import { IkPanel } from './IkPanel.tsx';
 import { JacobianTable } from './JacobianTable.tsx';
+import { ManipulabilityPanel } from './ManipulabilityPanel.tsx';
 import { FramePanel } from './FramePanel.tsx';
 import { Slider } from './Slider.tsx';
 
@@ -212,6 +213,25 @@ export function RobotPanel({
             <option value="w">J_ω</option>
           </select>
         </label>
+        <label className="field-check" title={s.ellipsoidHint}>
+          {s.ellipsoid}
+          <select
+            aria-label={s.ellipsoid}
+            value={obj.dh.ellipsoid ?? ''}
+            onChange={(e) => {
+              const v = e.target.value;
+              const dh = { ...obj.dh };
+              delete dh.ellipsoid;
+              update(obj.id, {
+                dh: v === 'velocity' || v === 'force' ? { ...dh, ellipsoid: v } : dh,
+              });
+            }}
+          >
+            <option value="">{s.jacobianOff}</option>
+            <option value="velocity">{s.velocity}</option>
+            <option value="force">{s.force}</option>
+          </select>
+        </label>
         <label className="field-check" title={drag ? s.dragHint : s.dragDisabled}>
           <input
             type="checkbox"
@@ -231,6 +251,13 @@ export function RobotPanel({
       </div>
       {obj.dh.jacobian && rows && (
         <JacobianTable rows={rows} joints={obj.dh.rows.map((r) => r.joint)} />
+      )}
+      {obj.dh.ellipsoid && rows && (
+        <ManipulabilityPanel
+          kind={obj.dh.ellipsoid}
+          rows={rows}
+          joints={obj.dh.rows.map((r) => r.joint)}
+        />
       )}
       {matrix && <FramePanel m={matrix} />}
       <IkPanel obj={obj} joints={joints} tip={chainFrames?.[n]} />

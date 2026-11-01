@@ -325,6 +325,16 @@ export const en: Messages = {
     jacobianHint:
       'Geometric Jacobian columns as arrows at the tip: J_v is the tip velocity for unit joint speed, J_ω the angular velocity contribution. Colours match the column headings below.',
     jacobianOff: 'off',
+    ellipsoid: 'Ellipsoid',
+    velocity: 'velocity',
+    force: 'force',
+    ellipsoidHint:
+      'At the tip, from the position Jacobian J_v. The velocity ellipsoid holds the tip velocities from unit joint speed (semi-axes σᵢuᵢ); the force ellipsoid holds the tip forces balanced by unit joint torque (semi-axes uᵢ/σᵢ): same axes, reciprocal lengths. Force is capped at 0.3 × the box for display. Directions a planar arm can never reach are not counted.',
+    velocityFormula: 'Velocity ellipsoid: ẋᵀ(JJᵀ)⁻¹ẋ ≤ 1',
+    forceFormula: 'Force ellipsoid: fᵀ(JJᵀ)f ≤ 1',
+    manipulability: (w, rank) => `w = √det(JJᵀ) = ${w} (rank ${rank})`,
+    singular: 'Singular: the tip cannot move along the red arrow',
+    nearSingular: 'Near singular: motion along the red arrow needs very large joint speeds',
     drag: 'Drag the tip (DLS)',
     dragHint:
       'Drag the yellow handle at the tip: adaptive damped least squares inverse kinematics writes the joint sliders (limits respected). If the target cannot be reached, a red line runs from the tip to it.',

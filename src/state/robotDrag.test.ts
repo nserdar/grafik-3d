@@ -71,3 +71,16 @@ describe('uçtan sürükleme', () => {
     expect(b.objects[0]!.dh).toEqual(DEFAULT_DH);
   });
 });
+
+describe('elipsoit ayarı', () => {
+  it('bağlantıda taşınır', () => {
+    const bounds = { x: ['-5', '5'], y: ['-5', '5'], z: ['-5', '5'] } as const;
+    for (const ellipsoid of ['velocity', 'force'] as const) {
+      const on = { ...newObject('dh'), dh: { ...DEFAULT_DH, ellipsoid } };
+      const back = decodeScene(
+        encodeScene({ objects: toPortable([on]), bounds, equalScale: false }),
+      )!;
+      expect(back.objects[0]!.dh.ellipsoid).toBe(ellipsoid);
+    }
+  });
+});

@@ -328,6 +328,16 @@ export const tr = {
     jacobianHint:
       'Geometrik Jacobian sütunları uçta ok: J_v, eklem birim hızla hareket ederken ucun doğrusal hızı; J_ω açısal hız katkısı. Renkler aşağıdaki sütun başlıklarıyla aynı.',
     jacobianOff: 'kapalı',
+    ellipsoid: 'Elipsoit',
+    velocity: 'hız',
+    force: 'kuvvet',
+    ellipsoidHint:
+      'Uçta konum Jacobian J_v ile. Hız elipsoidi birim eklem hızlarının verdiği uç hızları (yarı eksenler σᵢuᵢ), kuvvet elipsoidi birim eklem torklarıyla dengelenen uç kuvvetleri (yarı eksenler uᵢ/σᵢ): eksenler aynı, uzunluklar ters. Kuvvet gösterimde kutunun 0,3 katıyla sınırlanır. Düzlemsel kolda yapısal olmayan yön sayılmaz.',
+    velocityFormula: 'Hız elipsoidi: ẋᵀ(JJᵀ)⁻¹ẋ ≤ 1',
+    forceFormula: 'Kuvvet elipsoidi: fᵀ(JJᵀ)f ≤ 1',
+    manipulability: (w: string, rank: number) => `w = √det(JJᵀ) = ${w} (rank ${rank})`,
+    singular: 'Tekil: kırmızı ok yönünde uç hareket edemez',
+    nearSingular: 'Tekilliğe yakın: kırmızı ok yönünde hareket çok büyük eklem hızı ister',
     drag: 'Uçtan sürükle (DLS)',
     dragHint:
       'Uçtaki sarı tutamacı sürükleyin: uyarlamalı sönümlü en küçük kareler ters kinematiği eklem kaydırıcılarını yazar (limitlere uyar). Hedef ulaşılamazsa kırmızı çizgi uçtan hedefe uzanır.',

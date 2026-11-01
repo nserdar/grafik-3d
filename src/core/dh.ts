@@ -26,6 +26,8 @@ export interface DhSettings {
   trace: boolean;
   /** Jacobian okları: J_v (doğrusal) ya da J_ω (açısal); yoksa kapalı. */
   jacobian?: 'v' | 'w';
+  /** Uçta elipsoit: hız ({Jq̇ : ‖q̇‖ ≤ 1}) ya da kuvvet ({f : ‖Jᵀf‖ ≤ 1}); yoksa kapalı. */
+  ellipsoid?: 'velocity' | 'force';
 }
 
 /** Yeni satırın tablosu: düzlemsel 2R kol (q₁, q₂ kaydırıcıyla). */

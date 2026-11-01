@@ -459,6 +459,35 @@ const BASE_EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'manipulability',
+    group: 'robotics',
+    title: {
+      tr: 'Manipülabilite: 2R kolda hız elipsoidi, q₂ → 0 iken tekillik (▶)',
+      en: 'Manipulability: velocity ellipsoid of a 2R arm, singular as q₂ → 0 (▶)',
+    },
+    scene: scene(
+      rows(
+        ['q_1=0.5', { slider: ['-\\pi', '\\pi'] }],
+        ['q_2=1.5', { slider: ['0', '\\pi'], animation: { mode: 'bounce', speed: 0.25 } }],
+        [
+          'R=\\operatorname{dh}',
+          {
+            dh: {
+              rows: [
+                { theta: 'q_1', d: '0', a: '1', alpha: '0', joint: 'R', convention: 'std' },
+                { theta: 'q_2', d: '0', a: '0.8', alpha: '0', joint: 'R', convention: 'std' },
+              ],
+              trace: false,
+              ellipsoid: 'velocity',
+            },
+          },
+        ],
+      ),
+      { x: ['-2.2', '2.2'], y: ['-2.2', '2.2'], z: ['-1', '1'] },
+      true,
+    ),
+  },
+  {
     id: 'slerp',
     group: 'robotics',
     title: {
