@@ -109,6 +109,19 @@ function resolveAxes(
   }
 }
 
+/**
+ * Tek duruşun w değeri ve σ_r/σ₁ oranı (rank önceden bilinir: Monte Carlo'da hızlı yol).
+ */
+export function poseIndex(
+  columns: readonly Pick<JacobianColumn, 'v'>[],
+  rank: number,
+): { w: number; ratio: number } {
+  const { sigma } = singular(columns);
+  let w = 1;
+  for (let i = 0; i < rank; i++) w *= sigma[i]!;
+  return { w: rank > 0 ? w : 0, ratio: rank > 0 && sigma[0] > 0 ? sigma[rank - 1]! / sigma[0] : 0 };
+}
+
 export function manipulability(
   rows: readonly DhValues[],
   joints: readonly JointType[],

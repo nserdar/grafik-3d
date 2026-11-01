@@ -7,6 +7,7 @@ import { robotValues } from './dhStep.ts';
 import { newObject, toPortable } from './objects.ts';
 import { armScale, ikJoints } from './robotDrag.ts';
 import { robotJoints } from './robotJoints.ts';
+import { workspaceJob } from './RobotWorkspaceSync.ts';
 import { decodeScene, encodeScene } from './share.ts';
 
 function scene(id: string) {
@@ -82,5 +83,37 @@ describe('elipsoit ayarı', () => {
       )!;
       expect(back.objects[0]!.dh.ellipsoid).toBe(ellipsoid);
     }
+  });
+});
+
+describe('çalışma alanı işi', () => {
+  it('eklem değeri değişince iş aynı, limit ya da sabit hücre değişince farklı', () => {
+    const p = ROBOT_PRESETS.find((x) => x.id === 'scara')!;
+    const make = (q1: number, limit = '2') => {
+      const objects = [
+        { ...newObject(`q_1=${q1}`), slider: ['-2', limit] as [string, string] },
+        ...[0.8, 0.1, 0].map((v, i) => ({
+          ...newObject(`q_${i + 2}=${v}`),
+          slider: p.limits[i + 1]!,
+        })),
+        { ...newObject('dh'), dh: { rows: p.rows, trace: false, workspace: 5000 } },
+      ];
+      return workspaceJob(objects.at(-1)!, objects, resolveObjects(objects))!;
+    };
+    const a = make(0.4);
+    expect(JSON.stringify(make(-1))).toBe(JSON.stringify(a));
+    expect(JSON.stringify(make(0.4, '3'))).not.toBe(JSON.stringify(a));
+    expect(a.vars.map((v) => v.kind)).toEqual(['R', 'R', 'P', 'R']);
+    expect(a.vars[2]!.limits).toEqual([0, 0.3]);
+    expect(a.count).toBe(5000);
+  });
+
+  it('örnek sayısı bağlantıda yalnızca izinli değerlerle', () => {
+    const bounds = { x: ['-5', '5'], y: ['-5', '5'], z: ['-5', '5'] } as const;
+    const on = { ...newObject('dh'), dh: { ...DEFAULT_DH, workspace: 20000 } };
+    const scene = { objects: toPortable([on]), bounds, equalScale: false };
+    expect(decodeScene(encodeScene(scene))!.objects[0]!.dh.workspace).toBe(20000);
+    on.dh.workspace = 7;
+    expect(decodeScene(encodeScene(scene))!.objects[0]!.dh.workspace).toBeUndefined();
   });
 });

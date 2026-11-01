@@ -325,6 +325,17 @@ export const en: Messages = {
     jacobianHint:
       'Geometric Jacobian columns as arrows at the tip: J_v is the tip velocity for unit joint speed, J_ω the angular velocity contribution. Colours match the column headings below.',
     jacobianOff: 'off',
+    workspace: 'Workspace',
+    workspaceThousand: 'k points',
+    workspaceHint:
+      'Monte Carlo: joints are sampled uniformly within their limits and the tip of each pose is drawn (colour: manipulability w). Recomputed when the table or limits change, not with the joint sliders.',
+    workspaceScale: 'Manipulability colour scale',
+    workspaceStats: (count, reach, mean, near) =>
+      `${count} points · farthest reach ${reach} · mean w ${mean} · near singular ${near}%`,
+    workspacePending: 'Computing…',
+    workspaceFailed: 'The workspace could not be computed',
+    workspaceWarning:
+      'Density is not quality: dense regions are the image of uniform joint sampling; colour shows manipulability. The outline is only as good as the sampling, not an exact boundary.',
     ellipsoid: 'Ellipsoid',
     velocity: 'velocity',
     force: 'force',

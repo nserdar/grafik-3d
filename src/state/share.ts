@@ -7,7 +7,7 @@ import {
   type PlayMode,
 } from '../core/animate.ts';
 import { CURVE_EXTRAS, type CurveExtra } from '../core/curveExtras.ts';
-import { DEFAULT_DH, DH_LIMIT, type DhRow, type DhSettings } from '../core/dh.ts';
+import { DEFAULT_DH, DH_LIMIT, WORKSPACE_COUNTS, type DhRow, type DhSettings } from '../core/dh.ts';
 import { DEFAULT_GEODESIC, type GeodesicSettings } from '../core/geodesicSettings.ts';
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
@@ -195,7 +195,7 @@ function decodeStep(raw: Record<string, unknown>): SharedStep {
       probe: probeSettings(o.p),
       sections: sectionSettings(o.k),
       geodesic: geodesicSettings(o.j),
-      dh: dhSettings(o.d, o.dt, o.dj, o.de),
+      dh: dhSettings(o.d, o.dt, o.dj, o.de, o.dw),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -276,11 +276,13 @@ function dhCompact(dh: DhSettings): {
   dt?: 1;
   dj?: 'v' | 'w';
   de?: 'v' | 'f';
+  dw?: number;
 } {
   const trace = {
     ...(dh.trace ? { dt: 1 as const } : {}),
     ...(dh.jacobian ? { dj: dh.jacobian } : {}),
     ...(dh.ellipsoid ? { de: dh.ellipsoid === 'velocity' ? ('v' as const) : ('f' as const) } : {}),
+    ...(dh.workspace ? { dw: dh.workspace } : {}),
   };
   if (JSON.stringify(dh.rows) === JSON.stringify(DEFAULT_DH.rows)) return trace;
   return {
@@ -295,12 +297,19 @@ function dhCompact(dh: DhSettings): {
   };
 }
 
-function dhSettings(v: unknown, trace: unknown, jacobian: unknown, ellipsoid: unknown): DhSettings {
+function dhSettings(
+  v: unknown,
+  trace: unknown,
+  jacobian: unknown,
+  ellipsoid: unknown,
+  workspace: unknown,
+): DhSettings {
   const extra: Omit<DhSettings, 'rows'> = {
     trace: trace === 1,
     ...(jacobian === 'v' || jacobian === 'w' ? { jacobian } : {}),
     ...(ellipsoid === 'v' ? { ellipsoid: 'velocity' as const } : {}),
     ...(ellipsoid === 'f' ? { ellipsoid: 'force' as const } : {}),
+    ...(WORKSPACE_COUNTS.includes(workspace as number) ? { workspace: workspace as number } : {}),
   };
   if (!Array.isArray(v)) return { ...DEFAULT_DH, ...extra };
   const rows: DhRow[] = [];

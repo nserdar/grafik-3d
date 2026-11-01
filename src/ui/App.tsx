@@ -26,6 +26,7 @@ import { RobotDragSync } from '../state/RobotDragSync.ts';
 import { RobotEllipsoidSync } from '../state/RobotEllipsoidSync.ts';
 import { RobotJacobianSync } from '../state/RobotJacobianSync.ts';
 import { RobotTraceSync } from '../state/RobotTraceSync.ts';
+import { RobotWorkspaceSync } from '../state/RobotWorkspaceSync.ts';
 import { GeodesicSync } from '../state/GeodesicSync.ts';
 import { GaussSync } from '../state/GaussSync.ts';
 import { StreamSync } from '../state/StreamSync.ts';
@@ -141,6 +142,7 @@ export function App() {
     const iks = new IkSync(view);
     const jacobians = new RobotJacobianSync(view);
     const ellipsoids = new RobotEllipsoidSync(view);
+    const workspaces = new RobotWorkspaceSync(view, getMeshClient());
     const robotDrags = new RobotDragSync(view);
     const dropLines = new DropLineSync(view);
     dropLines.setEnabled(useDisplay.getState().dropLines);
@@ -183,6 +185,7 @@ export function App() {
       iks.dispose();
       jacobians.dispose();
       ellipsoids.dispose();
+      workspaces.dispose();
       robotDrags.dispose();
       gauss.dispose();
       integrals.dispose();

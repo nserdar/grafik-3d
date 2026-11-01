@@ -328,6 +328,17 @@ export const tr = {
     jacobianHint:
       'Geometrik Jacobian sütunları uçta ok: J_v, eklem birim hızla hareket ederken ucun doğrusal hızı; J_ω açısal hız katkısı. Renkler aşağıdaki sütun başlıklarıyla aynı.',
     jacobianOff: 'kapalı',
+    workspace: 'Çalışma alanı',
+    workspaceThousand: 'bin nokta',
+    workspaceHint:
+      'Monte Carlo: eklemler limitleri içinde düzgün örneklenir, her duruşun uç noktası çizilir (renk: manipülabilite w). Tablo ya da limit değişince yeniden hesaplanır, eklem kaydırıcısıyla değişmez.',
+    workspaceScale: 'Manipülabilite renk ölçeği',
+    workspaceStats: (count: number, reach: string, mean: string, near: string) =>
+      `${count} nokta · en uzak erişim ${reach} · ortalama w ${mean} · tekilliğe yakın %${near}`,
+    workspacePending: 'Hesaplanıyor…',
+    workspaceFailed: 'Çalışma alanı hesaplanamadı',
+    workspaceWarning:
+      'Yoğunluk kalite değildir: sık bölgeler eklem uzayındaki düzgün örneklemenin izdüşümüdür; manipülabiliteyi renk gösterir. Sınır da örneklemeyle sınırlıdır, kesin sınır değildir.',
     ellipsoid: 'Elipsoit',
     velocity: 'hız',
     force: 'kuvvet',

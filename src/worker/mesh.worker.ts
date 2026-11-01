@@ -1,5 +1,6 @@
 import { expose, transfer } from 'comlink';
 import { runJob, type MeshJob } from '../geometry/jobs.ts';
+import { sampleWorkspace, type WorkspaceJob, type WorkspaceResult } from '../geometry/workspace.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 import { runIntegral, type IntegralJob, type IntegralResult } from '../geometry/integralJob.ts';
 
@@ -16,6 +17,12 @@ const api = {
     const ms = performance.now() - t0;
     // Diziler kopyalanmadan ana thread'e devredilir.
     return transfer({ mesh, ms }, buffersOf(mesh) as Transferable[]);
+  },
+
+  /** Monte Carlo robot çalışma alanı. */
+  workspace(job: WorkspaceJob): WorkspaceResult {
+    const r = sampleWorkspace(job);
+    return transfer(r, [r.positions.buffer, r.colors.buffer] as Transferable[]);
   },
 
   /** Çizgi/yüzey/hacim integralleri (Stokes ve diverjans doğrulaması). */

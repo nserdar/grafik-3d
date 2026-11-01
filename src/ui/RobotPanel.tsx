@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { linkTransform } from '../core/dh.ts';
+import { linkTransform, WORKSPACE_COUNTS } from '../core/dh.ts';
 import { formatNumber } from '../core/format.ts';
 import { presetSliders, ROBOT_PRESETS, type RobotPreset } from '../core/robots.ts';
 import { useLang, useT } from '../i18n/index.ts';
@@ -14,6 +14,7 @@ import { JacobianTable } from './JacobianTable.tsx';
 import { ManipulabilityPanel } from './ManipulabilityPanel.tsx';
 import { FramePanel } from './FramePanel.tsx';
 import { Slider } from './Slider.tsx';
+import { WorkspacePanel } from './WorkspacePanel.tsx';
 
 /**
  * İleri kinematik paneli: eklem kaydırıcıları (parametre satırlarını yazar; limit = kaydırıcı
@@ -232,6 +233,26 @@ export function RobotPanel({
             <option value="force">{s.force}</option>
           </select>
         </label>
+        <label className="field-check" title={s.workspaceHint}>
+          {s.workspace}
+          <select
+            aria-label={s.workspace}
+            value={obj.dh.workspace ?? 0}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              const dh = { ...obj.dh };
+              delete dh.workspace;
+              update(obj.id, { dh: v > 0 ? { ...dh, workspace: v } : dh });
+            }}
+          >
+            <option value={0}>{s.jacobianOff}</option>
+            {WORKSPACE_COUNTS.map((c) => (
+              <option key={c} value={c}>
+                {formatNumber(c / 1000, 0)} {s.workspaceThousand}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="field-check" title={drag ? s.dragHint : s.dragDisabled}>
           <input
             type="checkbox"
@@ -259,6 +280,7 @@ export function RobotPanel({
           joints={obj.dh.rows.map((r) => r.joint)}
         />
       )}
+      {obj.dh.workspace && <WorkspacePanel id={obj.id} />}
       {matrix && <FramePanel m={matrix} />}
       <IkPanel obj={obj} joints={joints} tip={chainFrames?.[n]} />
     </div>

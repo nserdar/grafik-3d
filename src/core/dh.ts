@@ -28,6 +28,8 @@ export interface DhSettings {
   jacobian?: 'v' | 'w';
   /** Uçta elipsoit: hız ({Jq̇ : ‖q̇‖ ≤ 1}) ya da kuvvet ({f : ‖Jᵀf‖ ≤ 1}); yoksa kapalı. */
   ellipsoid?: 'velocity' | 'force';
+  /** Monte Carlo çalışma alanı: örnek sayısı; yoksa kapalı. */
+  workspace?: number;
 }
 
 /** Yeni satırın tablosu: düzlemsel 2R kol (q₁, q₂ kaydırıcıyla). */
@@ -40,6 +42,8 @@ export const DEFAULT_DH: DhSettings = {
 };
 
 export const DH_LIMIT = 12;
+/** Monte Carlo çalışma alanında seçilebilen örnek sayıları. */
+export const WORKSPACE_COUNTS: readonly number[] = [5000, 20000, 50000];
 
 /** Sayısal satır (hücreler hesaplanmış). */
 export interface DhValues {

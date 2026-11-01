@@ -1,3 +1,4 @@
+import type { WorkspaceJob, WorkspaceResult } from '../geometry/workspace.ts';
 import { wrap, type Remote } from 'comlink';
 import type { IntegralJob, IntegralResult } from '../geometry/integralJob.ts';
 import type { MeshJob } from '../geometry/jobs.ts';
@@ -16,6 +17,24 @@ export class MeshClient {
   private readonly integrals = new LatestScheduler<IntegralJob, IntegralResult>((job) =>
     this.remote.integrate(job),
   );
+
+  private readonly workspaces = new LatestScheduler<WorkspaceJob, WorkspaceResult>((job) =>
+    this.remote.workspace(job),
+  );
+
+  /** Çalışma alanı işi: robot başına en son istek çalışır. */
+  requestWorkspace(
+    id: string,
+    job: WorkspaceJob,
+    onDone: (r: WorkspaceResult) => void,
+    onError?: (e: unknown) => void,
+  ) {
+    this.workspaces.request(id, job, onDone, onError);
+  }
+
+  cancelWorkspace(id: string) {
+    this.workspaces.cancel(id);
+  }
 
   /** Integral işi: satır başına en son istek çalışır (ağ işlerinden bağımsız kuyruk). */
   requestIntegral(
