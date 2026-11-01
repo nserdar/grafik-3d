@@ -30,6 +30,8 @@ export function ObjectPanel({ onInsetChange }: { onInsetChange: (px: number) => 
         height: sheet.height,
         bottom: sheet.keyboard,
         transform: `translateY(${sheet.height - sheet.visible}px)`,
+        // Yarı açıkken panelin alt kısmı ekran dışında: liste sonu da kaydırılabilsin
+        ['--sheet-hidden' as string]: `${sheet.height - sheet.visible}px`,
       }
     : undefined;
 

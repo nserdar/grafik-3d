@@ -1,3 +1,4 @@
+import type { TrajectorySettings } from './trajectory.ts';
 import { IDENTITY, multiply, rotation, translation, type Mat4 } from './frames.ts';
 
 /**
@@ -30,6 +31,8 @@ export interface DhSettings {
   ellipsoid?: 'velocity' | 'force';
   /** Monte Carlo çalışma alanı: örnek sayısı; yoksa kapalı. */
   workspace?: number;
+  /** Noktadan noktaya eklem yörüngesi. */
+  trajectory?: TrajectorySettings;
 }
 
 /** Yeni satırın tablosu: düzlemsel 2R kol (q₁, q₂ kaydırıcıyla). */

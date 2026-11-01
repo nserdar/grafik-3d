@@ -8,6 +8,15 @@ import {
 } from '../core/animate.ts';
 import { CURVE_EXTRAS, type CurveExtra } from '../core/curveExtras.ts';
 import { DEFAULT_DH, DH_LIMIT, WORKSPACE_COUNTS, type DhRow, type DhSettings } from '../core/dh.ts';
+import {
+  MAX_BLEND,
+  MAX_DURATION,
+  MIN_BLEND,
+  MIN_DURATION,
+  PROFILES,
+  type Profile,
+  type TrajectorySettings,
+} from '../core/trajectory.ts';
 import { DEFAULT_GEODESIC, type GeodesicSettings } from '../core/geodesicSettings.ts';
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
@@ -195,7 +204,7 @@ function decodeStep(raw: Record<string, unknown>): SharedStep {
       probe: probeSettings(o.p),
       sections: sectionSettings(o.k),
       geodesic: geodesicSettings(o.j),
-      dh: dhSettings(o.d, o.dt, o.dj, o.de, o.dw),
+      dh: dhSettings(o.d, o.dt, o.dj, o.de, o.dw, o.dy),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -270,6 +279,36 @@ function geodesicSettings(v: unknown): GeodesicSettings {
   };
 }
 
+function trajectoryCompact(t: TrajectorySettings): [string, number, number, number[], number[]] {
+  return [t.profile, t.duration, t.blend, t.a, t.b];
+}
+
+/** Yörünge (bağlantıdan): profil ve sayılar geçersizse yok sayılır, sınırlar kırpılır. */
+function trajectorySettings(v: unknown): { trajectory?: TrajectorySettings } {
+  if (!Array.isArray(v) || v.length !== 5) return {};
+  const [profile, duration, blend, a, b] = v as unknown[];
+  const list = (x: unknown): x is number[] =>
+    Array.isArray(x) && x.length > 0 && x.length <= DH_LIMIT && x.every(isFiniteNumber);
+  if (
+    !PROFILES.includes(profile as Profile) ||
+    !isFiniteNumber(duration) ||
+    !isFiniteNumber(blend) ||
+    !list(a) ||
+    !list(b) ||
+    a.length !== b.length
+  )
+    return {};
+  return {
+    trajectory: {
+      profile: profile as Profile,
+      duration: Math.min(MAX_DURATION, Math.max(MIN_DURATION, duration)),
+      blend: Math.min(MAX_BLEND, Math.max(MIN_BLEND, blend)),
+      a,
+      b,
+    },
+  };
+}
+
 /** DH tablosu bağlantıda satır başına [θ, d, a, α, tür] (tür: R/P/F, modifiyede sonda "m"). */
 function dhCompact(dh: DhSettings): {
   d?: string[][];
@@ -277,12 +316,14 @@ function dhCompact(dh: DhSettings): {
   dj?: 'v' | 'w';
   de?: 'v' | 'f';
   dw?: number;
+  dy?: [string, number, number, number[], number[]];
 } {
   const trace = {
     ...(dh.trace ? { dt: 1 as const } : {}),
     ...(dh.jacobian ? { dj: dh.jacobian } : {}),
     ...(dh.ellipsoid ? { de: dh.ellipsoid === 'velocity' ? ('v' as const) : ('f' as const) } : {}),
     ...(dh.workspace ? { dw: dh.workspace } : {}),
+    ...(dh.trajectory ? { dy: trajectoryCompact(dh.trajectory) } : {}),
   };
   if (JSON.stringify(dh.rows) === JSON.stringify(DEFAULT_DH.rows)) return trace;
   return {
@@ -303,6 +344,7 @@ function dhSettings(
   jacobian: unknown,
   ellipsoid: unknown,
   workspace: unknown,
+  trajectory: unknown,
 ): DhSettings {
   const extra: Omit<DhSettings, 'rows'> = {
     trace: trace === 1,
@@ -310,6 +352,7 @@ function dhSettings(
     ...(ellipsoid === 'v' ? { ellipsoid: 'velocity' as const } : {}),
     ...(ellipsoid === 'f' ? { ellipsoid: 'force' as const } : {}),
     ...(WORKSPACE_COUNTS.includes(workspace as number) ? { workspace: workspace as number } : {}),
+    ...trajectorySettings(trajectory),
   };
   if (!Array.isArray(v)) return { ...DEFAULT_DH, ...extra };
   const rows: DhRow[] = [];

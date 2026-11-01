@@ -11,17 +11,28 @@ import { robotValues } from './dhStep.ts';
 import { useObjects } from './objects.ts';
 import { useSettings } from './settings.ts';
 
-/** Eklem renkleri (panelde sütun başlıkları da aynı). */
-export const JOINT_COLORS = [
-  '#e69f00',
-  '#56b4e9',
-  '#009e73',
-  '#cc79a7',
-  '#d55e00',
-  '#0072b2',
-  '#9467bd',
-  '#7f7f7f',
+/** Eklem renkleri (global.css --joint-N ile aynı, zemine göre; 8'den sonrası çevrilmez, gri). */
+const JOINT_LIGHT = [
+  '#2a78d6',
+  '#eb6834',
+  '#1baf7a',
+  '#eda100',
+  '#e87ba4',
+  '#008300',
+  '#6250d6',
+  '#e34948',
 ];
+const JOINT_DARK = [
+  '#3987e5',
+  '#d95926',
+  '#199e70',
+  '#c98500',
+  '#d55181',
+  '#008300',
+  '#9085e9',
+  '#e66767',
+];
+const FOLD = '#808080';
 
 /**
  * Jacobian sütunları: uçtan başlayan oklar. J_v kipinde her ok, o eklem birim hızla dönerken
@@ -72,6 +83,8 @@ export class RobotJacobianSync {
       headRadius: span * FRAME_SIZES.headRadius * 0.8,
     };
     const parts: MeshData[] = [];
+    const { l } = new Color(this.view.backgroundColor()).getHSL({ h: 0, s: 0, l: 0 });
+    const palette = l < 0.5 ? JOINT_DARK : JOINT_LIGHT;
     for (const obj of objects) {
       const kind = obj.dh.jacobian;
       if (!kind || !obj.visible) continue;
@@ -85,7 +98,7 @@ export class RobotJacobianSync {
       columns.forEach((c, i) => {
         const d = kind === 'v' ? c.v : c.w;
         const to: Point3 = [(tip[0] + d[0]) * k[0], (tip[1] + d[1]) * k[1], (tip[2] + d[2]) * k[2]];
-        const color = new Color(JOINT_COLORS[i % JOINT_COLORS.length]!);
+        const color = new Color(palette[i] ?? FOLD);
         parts.push(paint(arrowMesh(from, to, size), [color.r, color.g, color.b]));
       });
     }

@@ -6,6 +6,15 @@
   --muted: color-mix(in srgb, var(--fg) 55%, transparent);
   --error: #c92a2a;
   --accent: #5b6cf0;
+  /* Eklem serileri: doğrulanmış kategorik palet (CVD), koyu tema kendi adımları */
+  --joint-1: #2a78d6;
+  --joint-2: #eb6834;
+  --joint-3: #1baf7a;
+  --joint-4: #eda100;
+  --joint-5: #e87ba4;
+  --joint-6: #008300;
+  --joint-7: #6250d6;
+  --joint-8: #e34948;
   font-family:
     system-ui,
     -apple-system,
@@ -22,6 +31,14 @@
     --panel: #1c1c21;
     --error: #ff8787;
     --accent: #8b97ff;
+    --joint-1: #3987e5;
+    --joint-2: #d95926;
+    --joint-3: #199e70;
+    --joint-4: #c98500;
+    --joint-5: #d55181;
+    --joint-6: #008300;
+    --joint-7: #9085e9;
+    --joint-8: #e66767;
   }
 }
 
@@ -944,6 +961,10 @@ math-field::part(menu-toggle) {
   .sheet-handle:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
+  }
+
+  .sheet .panel-scroll {
+    padding-bottom: calc(var(--sheet-hidden, 0px) + env(safe-area-inset-bottom));
   }
 
   .sheet .panel-header {
@@ -2033,4 +2054,98 @@ button,
 .jacobian-matrix tbody th {
   color: var(--muted);
   font-weight: 400;
+}
+
+/* Yörünge grafikleri: ince çizgi, geri planda ızgara, metin mürekkep renginde */
+.trajectory-plots {
+  margin-top: 4px;
+}
+
+.trajectory-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.trajectory-legend i,
+.trajectory-table thead i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 3px;
+  border-radius: 50%;
+}
+
+.trajectory-plot {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.plot-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.plot-zero {
+  stroke: var(--line);
+}
+
+.plot-cursor {
+  stroke: var(--fg);
+  stroke-width: 1;
+}
+
+.plot-hover {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.plot-title {
+  fill: var(--fg);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.plot-tick {
+  fill: var(--muted);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trajectory-axis {
+  display: flex;
+  justify-content: space-between;
+  padding-left: 12%;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trajectory-table tr:last-child td {
+  color: inherit;
+}
+
+.trajectory-table th {
+  padding: 0 4px;
+  font-weight: 400;
+  color: var(--muted);
+  text-align: right;
+}
+
+.trajectory-poses th {
+  padding-right: 4px;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.trajectory-poses .number-field {
+  width: 50px;
 }

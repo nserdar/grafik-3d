@@ -328,6 +328,22 @@ export const tr = {
     jacobianHint:
       'Geometrik Jacobian sütunları uçta ok: J_v, eklem birim hızla hareket ederken ucun doğrusal hızı; J_ω açısal hız katkısı. Renkler aşağıdaki sütun başlıklarıyla aynı.',
     jacobianOff: 'kapalı',
+    trajectory: 'Yörünge (A → B)',
+    trajectoryHint:
+      'Noktadan noktaya eklem yörüngesi: tüm eklemler aynı anda başlar ve biter. Kübikte uçlarda ivme sıçrar, kuintikte hız ve ivme uçlarda 0, trapezde (LSPB) sabit ivme–sabit hız–sabit yavaşlama. Yol eklem uzayında doğrudur; uçtaki yolu görmek için uç izini açın.',
+    trajectoryStale: 'Yörünge bu eklemlerle uyuşmuyor.',
+    trajectoryReset: 'Yeniden kur',
+    profile: 'Profil',
+    profiles: { cubic: 'Kübik', quintic: 'Kuintik', lspb: 'Trapez (LSPB)' },
+    duration: 'Süre (s)',
+    blend: 'Harmanlama oranı t_b/T',
+    capture: 'Şimdiki',
+    captureHint: 'Şimdiki duruşu bu uca yazar',
+    trajectoryLimits: 'A ya da B eklem limitlerinin dışında',
+    trajectoryTime: 'Zaman imleci',
+    trajectoryTable: 'İmleçteki q, q̇, q̈ değerleri',
+    trajectoryPeaks: (v: string, a: string) => `En büyük |q̇| = ${v}, |q̈| = ${a} (en uzun eklem)`,
+    plotLabel: (name: string, lo: string, hi: string) => `${name} grafiği, ${lo} ile ${hi} arası`,
     workspace: 'Çalışma alanı',
     workspaceThousand: 'bin nokta',
     workspaceHint:

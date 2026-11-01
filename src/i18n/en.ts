@@ -325,6 +325,22 @@ export const en: Messages = {
     jacobianHint:
       'Geometric Jacobian columns as arrows at the tip: J_v is the tip velocity for unit joint speed, J_ω the angular velocity contribution. Colours match the column headings below.',
     jacobianOff: 'off',
+    trajectory: 'Trajectory (A → B)',
+    trajectoryHint:
+      'Point-to-point joint trajectory: all joints start and stop together. Cubic has an acceleration jump at the ends, quintic has zero velocity and acceleration there, trapezoidal (LSPB) has constant acceleration, cruise and deceleration. The path is straight in joint space; turn on the tip trace to see the tip path.',
+    trajectoryStale: 'The trajectory does not match these joints.',
+    trajectoryReset: 'Rebuild',
+    profile: 'Profile',
+    profiles: { cubic: 'Cubic', quintic: 'Quintic', lspb: 'Trapezoidal (LSPB)' },
+    duration: 'Duration (s)',
+    blend: 'Blend ratio t_b/T',
+    capture: 'Current',
+    captureHint: 'Writes the current pose to this end',
+    trajectoryLimits: 'A or B is outside the joint limits',
+    trajectoryTime: 'Time cursor',
+    trajectoryTable: 'q, q̇, q̈ at the cursor',
+    trajectoryPeaks: (v, a) => `Largest |q̇| = ${v}, |q̈| = ${a} (longest joint)`,
+    plotLabel: (name, lo, hi) => `${name} chart, from ${lo} to ${hi}`,
     workspace: 'Workspace',
     workspaceThousand: 'k points',
     workspaceHint:

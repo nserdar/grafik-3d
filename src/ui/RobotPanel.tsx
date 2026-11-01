@@ -14,6 +14,7 @@ import { JacobianTable } from './JacobianTable.tsx';
 import { ManipulabilityPanel } from './ManipulabilityPanel.tsx';
 import { FramePanel } from './FramePanel.tsx';
 import { Slider } from './Slider.tsx';
+import { TrajectoryPanel } from './TrajectoryPanel.tsx';
 import { WorkspacePanel } from './WorkspacePanel.tsx';
 
 /**
@@ -283,6 +284,7 @@ export function RobotPanel({
       {obj.dh.workspace && <WorkspacePanel id={obj.id} />}
       {matrix && <FramePanel m={matrix} />}
       <IkPanel obj={obj} joints={joints} tip={chainFrames?.[n]} />
+      <TrajectoryPanel obj={obj} joints={joints} />
     </div>
   );
 }

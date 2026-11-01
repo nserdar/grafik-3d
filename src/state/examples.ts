@@ -488,6 +488,50 @@ const BASE_EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'trajectory',
+    group: 'robotics',
+    title: {
+      tr: 'Eklem yörüngesi: kuintik A → B, q, q̇, q̈ grafikleri ve uç izi',
+      en: 'Joint trajectory: quintic A → B, q, q̇, q̈ charts and tip trace',
+    },
+    scene: scene(
+      rows(
+        ['q_1=-0.8', { slider: ['-\\pi', '\\pi'] }],
+        ['q_2=0.4', { slider: ['-\\pi', '\\pi'] }],
+        ['q_3=-0.6', { slider: ['-\\pi', '\\pi'] }],
+        [
+          'R=\\operatorname{dh}',
+          {
+            dh: {
+              rows: [
+                {
+                  theta: 'q_1',
+                  d: '0.5',
+                  a: '0',
+                  alpha: '\\frac{\\pi}{2}',
+                  joint: 'R',
+                  convention: 'std',
+                },
+                { theta: 'q_2', d: '0', a: '1', alpha: '0', joint: 'R', convention: 'std' },
+                { theta: 'q_3', d: '0', a: '0.8', alpha: '0', joint: 'R', convention: 'std' },
+              ],
+              trace: true,
+              trajectory: {
+                profile: 'quintic',
+                duration: 3,
+                blend: 1 / 3,
+                a: [-0.8, 0.4, -0.6],
+                b: [1.2, 1.1, -1.6],
+              },
+            },
+          },
+        ],
+      ),
+      { x: ['-2', '2'], y: ['-2', '2'], z: ['-0.5', '2.5'] },
+      true,
+    ),
+  },
+  {
     id: 'slerp',
     group: 'robotics',
     title: {

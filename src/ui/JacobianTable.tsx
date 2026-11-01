@@ -2,7 +2,7 @@ import type { DhValues, JointType } from '../core/dh.ts';
 import { formatNumber } from '../core/format.ts';
 import { jacobian } from '../core/jacobian.ts';
 import { useT } from '../i18n/index.ts';
-import { JOINT_COLORS } from '../state/RobotJacobianSync.ts';
+import { jointColor } from './jointColors.ts';
 
 const ROWS = ['vx', 'vy', 'vz', 'ωx', 'ωy', 'ωz'];
 
@@ -27,7 +27,7 @@ export function JacobianTable({
             <th
               key={c.row}
               scope="col"
-              style={{ color: JOINT_COLORS[i % JOINT_COLORS.length] }}
+              style={{ color: jointColor(i) }}
               title={t.robot.jointColumn(c.row + 1)}
             >
               q{c.row + 1}
