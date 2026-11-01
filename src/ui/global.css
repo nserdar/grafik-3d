@@ -2149,3 +2149,22 @@ button,
 .trajectory-poses .number-field {
   width: 50px;
 }
+
+/* Alıştırma */
+.exercise-panel {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.exercise-panel p {
+  margin: 2px 0 6px;
+}
+
+.exercise-answer th {
+  padding: 0 6px;
+  font-weight: 600;
+  color: var(--muted);
+}

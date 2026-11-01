@@ -291,6 +291,35 @@ export const en: Messages = {
     noSlider: 'No joint sliders (add them first)',
   },
 
+  exercise: {
+    create: 'Set up an exercise',
+    createHint:
+      'The current table becomes the answer; share the link. The answer sits compressed inside the link: this supports learning, it does not keep an assignment secret.',
+    tableTitle: 'Assign frames: find the DH table',
+    tipTitle: 'Predict: where is the tip?',
+    tableIntro:
+      'Match the faint purple target robot with your own table. Assign the frames as you like; the check compares T₀ₙ at six different poses.',
+    tipIntro:
+      'Work out the tip position from the table and joint values, then check. The robot is hidden.',
+    check: 'Check',
+    showAnswer: 'Show answer',
+    hideAnswer: 'Hide answer',
+    answer: 'Answer table',
+    reveal: 'Show robot',
+    hide: 'Hide robot',
+    newQuestion: 'New question',
+    guess: 'Guess',
+    match: 'Correct: T₀ₙ equals the target at all six poses',
+    position: 'The tip is right but the orientation differs: check α or θ of the last row',
+    wrong: (diff) => `T₀ₙ differs from the target (largest difference ${diff})`,
+    invalid: 'The table cannot be evaluated: a cell is broken or uses an undefined name',
+    tipOk: (error) => `Correct (off by ${error})`,
+    tipMiss: (error, tolerance) => `Off by ${error}; accepted below ${tolerance}`,
+    tipAnswer: (tip) => `Actual tip: (${tip})`,
+    remove: 'Remove exercise',
+    removeHint: 'The table returns to the answer',
+  },
+
   rotation: {
     title: 'Rotation representations',
     zyxHint: 'ZYX Euler (yaw ψ, pitch θ, roll φ): R = Rz(ψ)·Ry(θ)·Rx(φ)',

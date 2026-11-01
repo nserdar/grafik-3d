@@ -294,6 +294,34 @@ export const tr = {
     noSlider: 'Eklem kaydırıcıları yok (önce ekleyin)',
   },
 
+  exercise: {
+    create: 'Alıştırma kur',
+    createHint:
+      'Şimdiki tablo cevap olur; bağlantıyı paylaşın. Cevap bağlantının içinde sıkıştırılmış durur: ödev gizliliği sağlamaz, öğrenme içindir.',
+    tableTitle: 'Çerçeveleri ata: DH tablosunu bul',
+    tipTitle: 'Tahmin et: uç nerede?',
+    tableIntro:
+      'Soluk mor hedef robotu kendi tablonla örtüştür. Çerçeveleri istediğin gibi atayabilirsin; denetim altı farklı duruşta T₀ₙ eşitliğine bakar.',
+    tipIntro: 'Tablo ve eklem değerlerinden uç konumunu hesapla, sonra denetle. Robot gizli.',
+    check: 'Denetle',
+    showAnswer: 'Cevabı göster',
+    hideAnswer: 'Cevabı gizle',
+    answer: 'Cevap tablosu',
+    reveal: 'Robotu göster',
+    hide: 'Robotu gizle',
+    newQuestion: 'Yeni soru',
+    guess: 'Tahmin',
+    match: 'Doğru: T₀ₙ altı duruşta da hedefle aynı',
+    position: 'Uç noktası doğru ama yönelim farklı: son satırın α ya da θ değerine bakın',
+    wrong: (diff: string) => `T₀ₙ hedefle aynı değil (en büyük fark ${diff})`,
+    invalid: 'Tablo hesaplanamıyor: bir hücre bozuk ya da tanımsız ad içeriyor',
+    tipOk: (error: string) => `Doğru (fark ${error})`,
+    tipMiss: (error: string, tolerance: string) => `Fark ${error}; kabul ${tolerance} altı`,
+    tipAnswer: (tip: string) => `Gerçek uç: (${tip})`,
+    remove: 'Alıştırmayı kaldır',
+    removeHint: 'Tablo cevaba döner',
+  },
+
   rotation: {
     title: 'Dönme gösterimleri',
     zyxHint: 'ZYX Euler (yaw ψ, pitch θ, roll φ): R = Rz(ψ)·Ry(θ)·Rx(φ)',

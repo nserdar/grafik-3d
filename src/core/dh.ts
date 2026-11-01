@@ -21,6 +21,15 @@ export interface DhRow {
   convention: DhConvention;
 }
 
+/**
+ * Alıştırma: `table` öğrenci çerçeveleri atayıp kendi tablosunu yazar (`rows` onundur, `answer`
+ * hedef); `tip` tablo ve q verilir, uç konumu tahmin edilir (robot gösterilene dek gizli).
+ */
+export interface DhExercise {
+  kind: 'table' | 'tip';
+  answer: DhRow[];
+}
+
 export interface DhSettings {
   rows: DhRow[];
   /** Uç efektörün izi (eklemler değiştikçe uç noktasının yolu). */
@@ -33,6 +42,8 @@ export interface DhSettings {
   workspace?: number;
   /** Noktadan noktaya eklem yörüngesi. */
   trajectory?: TrajectorySettings;
+  /** "Tahmin et, sonra göster" alıştırması. */
+  exercise?: DhExercise;
 }
 
 /** Yeni satırın tablosu: düzlemsel 2R kol (q₁, q₂ kaydırıcıyla). */

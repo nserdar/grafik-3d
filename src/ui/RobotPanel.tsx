@@ -5,10 +5,12 @@ import { presetSliders, ROBOT_PRESETS, type RobotPreset } from '../core/robots.t
 import { useLang, useT } from '../i18n/index.ts';
 import type { ObjectsResolution } from '../state/analyze.ts';
 import { robotValues } from '../state/dhStep.ts';
+import { createExercise, useExercise } from '../state/exercise.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { ikJoints, useRobotDrag } from '../state/robotDrag.ts';
 import { useRobotTrace } from '../state/robotTrace.ts';
 import { missingJointSliders, robotJoints } from '../state/robotJoints.ts';
+import { ExercisePanel } from './ExercisePanel.tsx';
 import { IkPanel } from './IkPanel.tsx';
 import { JacobianTable } from './JacobianTable.tsx';
 import { ManipulabilityPanel } from './ManipulabilityPanel.tsx';
@@ -40,6 +42,7 @@ export function RobotPanel({
   const clearTrace = useRobotTrace((st) => st.clear);
   const [shown, setShown] = useState('end');
   const lang = useLang((st) => st.lang);
+  const revealed = useExercise((st) => Boolean(st.revealed[obj.id]));
   const setDrag = useRobotDrag((st) => st.setId);
   const dragging = useRobotDrag((st) => st.id === obj.id);
   const dragError = useRobotDrag((st) => st.error);
@@ -80,8 +83,19 @@ export function RobotPanel({
     if (kind === 'A' && rows[i - 1]) matrix = linkTransform(rows[i - 1]!);
   }
 
+  const exercise = obj.dh.exercise;
+  // Uç tahmini: gösterilene dek uç matrisi ve yardımcılar cevabı ele verir
+  if (exercise?.kind === 'tip' && !revealed) {
+    return (
+      <div className="robot-panel">
+        <ExercisePanel obj={obj} joints={joints} resolution={resolution} />
+      </div>
+    );
+  }
+
   return (
     <div className="robot-panel">
+      {exercise && <ExercisePanel obj={obj} joints={joints} resolution={resolution} />}
       {joints.length > 0 && (
         <div className="robot-joints" role="group" aria-label={s.joints}>
           {joints.map((j) => {
@@ -234,6 +248,22 @@ export function RobotPanel({
             <option value="force">{s.force}</option>
           </select>
         </label>
+        {!exercise && (
+          <select
+            aria-label={t.exercise.create}
+            title={t.exercise.createHint}
+            value=""
+            onChange={(e) => {
+              const kind = e.target.value;
+              if (kind === 'table' || kind === 'tip')
+                update(obj.id, { dh: createExercise(obj.dh, kind) });
+            }}
+          >
+            <option value="">{t.exercise.create}…</option>
+            <option value="table">{t.exercise.tableTitle}</option>
+            <option value="tip">{t.exercise.tipTitle}</option>
+          </select>
+        )}
         <label className="field-check" title={s.workspaceHint}>
           {s.workspace}
           <select

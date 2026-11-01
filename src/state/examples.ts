@@ -532,6 +532,80 @@ const BASE_EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'exercise-table',
+    group: 'robotics',
+    title: {
+      tr: 'Alıştırma: 3R kolun DH tablosunu bul (hedef robot hayalet)',
+      en: 'Exercise: find the DH table of a 3R arm (target as a ghost)',
+    },
+    scene: scene(
+      rows(
+        ['q_1=0.6', { slider: ['-\\pi', '\\pi'] }],
+        ['q_2=0.5', { slider: ['-\\pi', '\\pi'] }],
+        ['q_3=-0.9', { slider: ['-\\pi', '\\pi'] }],
+        [
+          'R=\\operatorname{dh}',
+          {
+            dh: {
+              rows: ['q_1', 'q_2', 'q_3'].map((theta) => ({
+                theta,
+                d: '0',
+                a: '0',
+                alpha: '0',
+                joint: 'R' as const,
+                convention: 'std' as const,
+              })),
+              trace: false,
+              exercise: {
+                kind: 'table',
+                answer: [
+                  {
+                    theta: 'q_1',
+                    d: '0.5',
+                    a: '0',
+                    alpha: '\\frac{\\pi}{2}',
+                    joint: 'R',
+                    convention: 'std',
+                  },
+                  { theta: 'q_2', d: '0', a: '1', alpha: '0', joint: 'R', convention: 'std' },
+                  { theta: 'q_3', d: '0', a: '0.8', alpha: '0', joint: 'R', convention: 'std' },
+                ],
+              },
+            },
+          },
+        ],
+      ),
+      { x: ['-2', '2'], y: ['-2', '2'], z: ['-0.5', '2.5'] },
+      true,
+    ),
+  },
+  {
+    id: 'exercise-tip',
+    group: 'robotics',
+    title: {
+      tr: 'Alıştırma: 2R kolun ucu nerede? (tahmin et, sonra göster)',
+      en: 'Exercise: where is the tip of a 2R arm? (predict, then reveal)',
+    },
+    scene: scene(
+      rows(
+        ['q_1=0.5', { slider: ['-\\pi', '\\pi'] }],
+        ['q_2=1', { slider: ['-\\pi', '\\pi'] }],
+        [
+          'R=\\operatorname{dh}',
+          {
+            dh: {
+              rows: DEFAULT_DH.rows,
+              trace: false,
+              exercise: { kind: 'tip', answer: DEFAULT_DH.rows },
+            },
+          },
+        ],
+      ),
+      { x: ['-2.5', '2.5'], y: ['-2.5', '2.5'], z: ['-1', '1'] },
+      true,
+    ),
+  },
+  {
     id: 'slerp',
     group: 'robotics',
     title: {

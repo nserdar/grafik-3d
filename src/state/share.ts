@@ -7,7 +7,14 @@ import {
   type PlayMode,
 } from '../core/animate.ts';
 import { CURVE_EXTRAS, type CurveExtra } from '../core/curveExtras.ts';
-import { DEFAULT_DH, DH_LIMIT, WORKSPACE_COUNTS, type DhRow, type DhSettings } from '../core/dh.ts';
+import {
+  DEFAULT_DH,
+  DH_LIMIT,
+  WORKSPACE_COUNTS,
+  type DhExercise,
+  type DhRow,
+  type DhSettings,
+} from '../core/dh.ts';
 import {
   MAX_BLEND,
   MAX_DURATION,
@@ -204,7 +211,7 @@ function decodeStep(raw: Record<string, unknown>): SharedStep {
       probe: probeSettings(o.p),
       sections: sectionSettings(o.k),
       geodesic: geodesicSettings(o.j),
-      dh: dhSettings(o.d, o.dt, o.dj, o.de, o.dw, o.dy),
+      dh: dhSettings(o.d, o.dt, o.dj, o.de, o.dw, o.dy, o.dx),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -310,51 +317,15 @@ function trajectorySettings(v: unknown): { trajectory?: TrajectorySettings } {
 }
 
 /** DH tablosu bağlantıda satır başına [θ, d, a, α, tür] (tür: R/P/F, modifiyede sonda "m"). */
-function dhCompact(dh: DhSettings): {
-  d?: string[][];
-  dt?: 1;
-  dj?: 'v' | 'w';
-  de?: 'v' | 'f';
-  dw?: number;
-  dy?: [string, number, number, number[], number[]];
-} {
-  const trace = {
-    ...(dh.trace ? { dt: 1 as const } : {}),
-    ...(dh.jacobian ? { dj: dh.jacobian } : {}),
-    ...(dh.ellipsoid ? { de: dh.ellipsoid === 'velocity' ? ('v' as const) : ('f' as const) } : {}),
-    ...(dh.workspace ? { dw: dh.workspace } : {}),
-    ...(dh.trajectory ? { dy: trajectoryCompact(dh.trajectory) } : {}),
-  };
-  if (JSON.stringify(dh.rows) === JSON.stringify(DEFAULT_DH.rows)) return trace;
-  return {
-    ...trace,
-    d: dh.rows.map((r) => [
-      r.theta,
-      r.d,
-      r.a,
-      r.alpha,
-      r.joint + (r.convention === 'mdh' ? 'm' : ''),
-    ]),
-  };
-}
+const rowCompact = (r: DhRow): string[] => [
+  r.theta,
+  r.d,
+  r.a,
+  r.alpha,
+  r.joint + (r.convention === 'mdh' ? 'm' : ''),
+];
 
-function dhSettings(
-  v: unknown,
-  trace: unknown,
-  jacobian: unknown,
-  ellipsoid: unknown,
-  workspace: unknown,
-  trajectory: unknown,
-): DhSettings {
-  const extra: Omit<DhSettings, 'rows'> = {
-    trace: trace === 1,
-    ...(jacobian === 'v' || jacobian === 'w' ? { jacobian } : {}),
-    ...(ellipsoid === 'v' ? { ellipsoid: 'velocity' as const } : {}),
-    ...(ellipsoid === 'f' ? { ellipsoid: 'force' as const } : {}),
-    ...(WORKSPACE_COUNTS.includes(workspace as number) ? { workspace: workspace as number } : {}),
-    ...trajectorySettings(trajectory),
-  };
-  if (!Array.isArray(v)) return { ...DEFAULT_DH, ...extra };
+function dhRows(v: readonly unknown[]): DhRow[] {
   const rows: DhRow[] = [];
   for (const r of v.slice(0, DH_LIMIT)) {
     if (!Array.isArray(r) || r.length !== 5) continue;
@@ -372,6 +343,64 @@ function dhSettings(
       convention: kind[1] === 'm' ? 'mdh' : 'std',
     });
   }
+  return rows;
+}
+
+function exerciseSettings(v: unknown): { exercise?: DhExercise } {
+  if (!Array.isArray(v) || v.length !== 2 || !Array.isArray(v[1])) return {};
+  const kind = v[0];
+  const answer = dhRows(v[1] as unknown[]);
+  return (kind === 'table' || kind === 'tip') && answer.length > 0
+    ? { exercise: { kind, answer } }
+    : {};
+}
+
+function dhCompact(dh: DhSettings): {
+  d?: string[][];
+  dt?: 1;
+  dj?: 'v' | 'w';
+  de?: 'v' | 'f';
+  dw?: number;
+  dy?: [string, number, number, number[], number[]];
+  dx?: [string, string[][]];
+} {
+  const trace = {
+    ...(dh.trace ? { dt: 1 as const } : {}),
+    ...(dh.jacobian ? { dj: dh.jacobian } : {}),
+    ...(dh.ellipsoid ? { de: dh.ellipsoid === 'velocity' ? ('v' as const) : ('f' as const) } : {}),
+    ...(dh.workspace ? { dw: dh.workspace } : {}),
+    ...(dh.trajectory ? { dy: trajectoryCompact(dh.trajectory) } : {}),
+    ...(dh.exercise
+      ? { dx: [dh.exercise.kind, dh.exercise.answer.map(rowCompact)] as [string, string[][]] }
+      : {}),
+  };
+  if (JSON.stringify(dh.rows) === JSON.stringify(DEFAULT_DH.rows)) return trace;
+  return {
+    ...trace,
+    d: dh.rows.map(rowCompact),
+  };
+}
+
+function dhSettings(
+  v: unknown,
+  trace: unknown,
+  jacobian: unknown,
+  ellipsoid: unknown,
+  workspace: unknown,
+  trajectory: unknown,
+  exercise: unknown,
+): DhSettings {
+  const extra: Omit<DhSettings, 'rows'> = {
+    trace: trace === 1,
+    ...(jacobian === 'v' || jacobian === 'w' ? { jacobian } : {}),
+    ...(ellipsoid === 'v' ? { ellipsoid: 'velocity' as const } : {}),
+    ...(ellipsoid === 'f' ? { ellipsoid: 'force' as const } : {}),
+    ...(WORKSPACE_COUNTS.includes(workspace as number) ? { workspace: workspace as number } : {}),
+    ...trajectorySettings(trajectory),
+    ...exerciseSettings(exercise),
+  };
+  if (!Array.isArray(v)) return { ...DEFAULT_DH, ...extra };
+  const rows = dhRows(v);
   return rows.length > 0 ? { rows, ...extra } : { ...DEFAULT_DH, ...extra };
 }
 
