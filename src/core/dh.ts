@@ -24,6 +24,8 @@ export interface DhSettings {
   rows: DhRow[];
   /** Uç efektörün izi (eklemler değiştikçe uç noktasının yolu). */
   trace: boolean;
+  /** Jacobian okları: J_v (doğrusal) ya da J_ω (açısal); yoksa kapalı. */
+  jacobian?: 'v' | 'w';
 }
 
 /** Yeni satırın tablosu: düzlemsel 2R kol (q₁, q₂ kaydırıcıyla). */

@@ -6,9 +6,11 @@ import { useLang, useT } from '../i18n/index.ts';
 import type { ObjectsResolution } from '../state/analyze.ts';
 import { robotValues } from '../state/dhStep.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
+import { ikJoints, useRobotDrag } from '../state/robotDrag.ts';
 import { useRobotTrace } from '../state/robotTrace.ts';
 import { missingJointSliders, robotJoints } from '../state/robotJoints.ts';
 import { IkPanel } from './IkPanel.tsx';
+import { JacobianTable } from './JacobianTable.tsx';
 import { FramePanel } from './FramePanel.tsx';
 import { Slider } from './Slider.tsx';
 
@@ -35,6 +37,10 @@ export function RobotPanel({
   const clearTrace = useRobotTrace((st) => st.clear);
   const [shown, setShown] = useState('end');
   const lang = useLang((st) => st.lang);
+  const setDrag = useRobotDrag((st) => st.setId);
+  const dragging = useRobotDrag((st) => st.id === obj.id);
+  const dragError = useRobotDrag((st) => st.error);
+  const dragReachable = useRobotDrag((st) => st.reachable);
 
   // Hazır robot: tabloyu değiştirir; q_i kaydırıcıları başlangıç duruşu ve limitlerle yazılır
   // (varsa güncellenir, yoksa eklenir).
@@ -58,6 +64,7 @@ export function RobotPanel({
 
   const joints = robotJoints(obj, objects, resolution);
   const missing = missingJointSliders(obj, resolution);
+  const drag = ikJoints(joints) !== null;
   const chainFrames = resolution.chains[obj.id];
   const rows = robotValues(obj.id, resolution);
   const n = chainFrames ? chainFrames.length - 1 : 0;
@@ -187,6 +194,44 @@ export function RobotPanel({
           </select>
         )}
       </div>
+      <div className="dh-actions">
+        <label className="field-check" title={s.jacobianHint}>
+          {s.jacobian}
+          <select
+            aria-label={s.jacobian}
+            value={obj.dh.jacobian ?? ''}
+            onChange={(e) => {
+              const v = e.target.value;
+              const dh = { ...obj.dh };
+              delete dh.jacobian;
+              update(obj.id, { dh: v === 'v' || v === 'w' ? { ...dh, jacobian: v } : dh });
+            }}
+          >
+            <option value="">{s.jacobianOff}</option>
+            <option value="v">J_v</option>
+            <option value="w">J_ω</option>
+          </select>
+        </label>
+        <label className="field-check" title={drag ? s.dragHint : s.dragDisabled}>
+          <input
+            type="checkbox"
+            disabled={!drag}
+            checked={dragging}
+            onChange={(e) => setDrag(e.target.checked ? obj.id : null)}
+          />
+          {s.drag}
+        </label>
+        {dragging && dragError !== null && (
+          <span className={dragReachable ? 'robot-joint-note' : 'robot-limit'} role="status">
+            {dragReachable
+              ? s.dragOk(dragError.toExponential(1))
+              : s.dragMiss(formatNumber(dragError, 3))}
+          </span>
+        )}
+      </div>
+      {obj.dh.jacobian && rows && (
+        <JacobianTable rows={rows} joints={obj.dh.rows.map((r) => r.joint)} />
+      )}
       {matrix && <FramePanel m={matrix} />}
       <IkPanel obj={obj} joints={joints} tip={chainFrames?.[n]} />
     </div>

@@ -105,3 +105,14 @@ describe('segmentMesh ve mergeMeshes', () => {
     expect(signedVolume(m)).toBeCloseTo(signedVolume(a) + signedVolume(b), 9);
   });
 });
+
+describe('sayısal sıfır uzunlukta ok', () => {
+  it('1e-17 boyunda ok çizilmez (NaN üretmez); kısa ama gerçek ok sonludur', () => {
+    const size = { shaft: 0.01, headLength: 0.05, headRadius: 0.02 };
+    expect(arrowMesh([1, 2, 3], [1 + 1e-17, 2, 3], size).positions).toHaveLength(0);
+    expect(arrowMesh([0, 0, 0], [1e-17, -1e-17, 0], size).positions).toHaveLength(0);
+    const short = arrowMesh([0, 0, 0], [1e-6, 0, 0], size);
+    expect(short.positions.length).toBeGreaterThan(0);
+    expect(short.positions.every(Number.isFinite)).toBe(true);
+  });
+});

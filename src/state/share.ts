@@ -195,7 +195,7 @@ function decodeStep(raw: Record<string, unknown>): SharedStep {
       probe: probeSettings(o.p),
       sections: sectionSettings(o.k),
       geodesic: geodesicSettings(o.j),
-      dh: dhSettings(o.d, o.dt),
+      dh: dhSettings(o.d, o.dt, o.dj),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -271,8 +271,11 @@ function geodesicSettings(v: unknown): GeodesicSettings {
 }
 
 /** DH tablosu bağlantıda satır başına [θ, d, a, α, tür] (tür: R/P/F, modifiyede sonda "m"). */
-function dhCompact(dh: DhSettings): { d?: string[][]; dt?: 1 } {
-  const trace = dh.trace ? { dt: 1 as const } : {};
+function dhCompact(dh: DhSettings): { d?: string[][]; dt?: 1; dj?: 'v' | 'w' } {
+  const trace = {
+    ...(dh.trace ? { dt: 1 as const } : {}),
+    ...(dh.jacobian ? { dj: dh.jacobian } : {}),
+  };
   if (JSON.stringify(dh.rows) === JSON.stringify(DEFAULT_DH.rows)) return trace;
   return {
     ...trace,
@@ -286,9 +289,12 @@ function dhCompact(dh: DhSettings): { d?: string[][]; dt?: 1 } {
   };
 }
 
-function dhSettings(v: unknown, trace: unknown): DhSettings {
-  const t = trace === 1;
-  if (!Array.isArray(v)) return { ...DEFAULT_DH, trace: t };
+function dhSettings(v: unknown, trace: unknown, jacobian: unknown): DhSettings {
+  const extra: Omit<DhSettings, 'rows'> = {
+    trace: trace === 1,
+    ...(jacobian === 'v' || jacobian === 'w' ? { jacobian } : {}),
+  };
+  if (!Array.isArray(v)) return { ...DEFAULT_DH, ...extra };
   const rows: DhRow[] = [];
   for (const r of v.slice(0, DH_LIMIT)) {
     if (!Array.isArray(r) || r.length !== 5) continue;
@@ -306,7 +312,7 @@ function dhSettings(v: unknown, trace: unknown): DhSettings {
       convention: kind[1] === 'm' ? 'mdh' : 'std',
     });
   }
-  return rows.length > 0 ? { rows, trace: t } : { ...DEFAULT_DH, trace: t };
+  return rows.length > 0 ? { rows, ...extra } : { ...DEFAULT_DH, ...extra };
 }
 
 /** Eğri ekleri bağlantıda tek harfle. */

@@ -324,6 +324,19 @@ export const tr = {
     trace: 'Uç izi',
     traceHint: 'Eklemler değiştikçe (kaydırıcı ya da oynatma) uç efektörün yolu çizilir.',
     clearTrace: 'İzi temizle',
+    jacobian: 'Jacobian okları',
+    jacobianHint:
+      'Geometrik Jacobian sütunları uçta ok: J_v, eklem birim hızla hareket ederken ucun doğrusal hızı; J_ω açısal hız katkısı. Renkler aşağıdaki sütun başlıklarıyla aynı.',
+    jacobianOff: 'kapalı',
+    drag: 'Uçtan sürükle (DLS)',
+    dragHint:
+      'Uçtaki sarı tutamacı sürükleyin: uyarlamalı sönümlü en küçük kareler ters kinematiği eklem kaydırıcılarını yazar (limitlere uyar). Hedef ulaşılamazsa kırmızı çizgi uçtan hedefe uzanır.',
+    dragDisabled:
+      'Her eklem değişkeni kaydırıcılı ayrı bir parametre olmalı (önce eklem kaydırıcılarını ekleyin).',
+    dragOk: (error: string) => `hedefte (hata ${error})`,
+    dragMiss: (error: string) => `ulaşılamaz: en yakın duruş ${error} uzakta`,
+    jacobianMatrix: 'Jacobian matrisi',
+    jointColumn: (i: number) => `Eklem ${i}`,
     preset: 'Hazır robot',
     matrix: 'Gösterilen dönüşüm',
     endFrame: (n: number) => `T₀${n} (uç)`,

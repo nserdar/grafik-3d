@@ -321,6 +321,19 @@ export const en: Messages = {
     trace: 'Tip trace',
     traceHint: 'As the joints change (slider or playback) the path of the end effector is drawn.',
     clearTrace: 'Clear trace',
+    jacobian: 'Jacobian arrows',
+    jacobianHint:
+      'Geometric Jacobian columns as arrows at the tip: J_v is the tip velocity for unit joint speed, J_ω the angular velocity contribution. Colours match the column headings below.',
+    jacobianOff: 'off',
+    drag: 'Drag the tip (DLS)',
+    dragHint:
+      'Drag the yellow handle at the tip: adaptive damped least squares inverse kinematics writes the joint sliders (limits respected). If the target cannot be reached, a red line runs from the tip to it.',
+    dragDisabled:
+      'Each joint variable must be a separate parameter with a slider (add the joint sliders first).',
+    dragOk: (error) => `on target (error ${error})`,
+    dragMiss: (error) => `unreachable: nearest pose is ${error} away`,
+    jacobianMatrix: 'Jacobian matrix',
+    jointColumn: (i) => `Joint ${i}`,
     preset: 'Preset robot',
     matrix: 'Shown transform',
     endFrame: (n) => `T₀${n} (tip)`,

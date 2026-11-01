@@ -44,6 +44,9 @@ export function pointMesh(center: Point3, radius: number, segments = 16, rings =
   };
 }
 
+/** Bundan kısa ok çizilmez. */
+const MIN_ARROW = 1e-9;
+
 export interface ArrowSize {
   shaft: number;
   headLength: number;
@@ -57,7 +60,8 @@ export interface ArrowSize {
 export function arrowMesh(from: Point3, to: Point3, size: ArrowSize, sides = 16): MeshData {
   const d: Point3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
   const length = Math.hypot(...d);
-  if (length === 0) return emptyMesh();
+  // Sayısal sıfır da (Jacobian'da 1e-17'lik sütunlar): koni yüksekliği 0 olup NaN üretirdi.
+  if (length < MIN_ARROW) return emptyMesh();
   const dir: Point3 = [d[0] / length, d[1] / length, d[2] / length];
 
   // Uç, okun en fazla yarısı kadar; çok kısa okta uç küçülür.

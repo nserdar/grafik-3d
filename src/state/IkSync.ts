@@ -1,9 +1,10 @@
-import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+import { Group } from 'three';
 import { chain } from '../core/dh.ts';
 import { ik2r, ik3r } from '../core/ik.ts';
 import { linkPart, mergePainted, originOf, paint, triadParts } from '../geometry/frameMesh.ts';
 import { pointMesh } from '../geometry/markers.ts';
 import type { MeshData } from '../geometry/mesh.ts';
+import { paintedMesh } from '../scene/overlayMesh.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { resolveObjects } from './analyze.ts';
 import { robotValues } from './dhStep.ts';
@@ -15,24 +16,6 @@ import { useSettings } from './settings.ts';
 export const IK_COLORS = { up: [0.05, 0.25, 0.85], down: [0.9, 0.35, 0.02] } as const;
 const TARGET_COLOR = [0.95, 0.75, 0.05] as const;
 const GHOST_OPACITY = 0.4;
-
-function mesh(data: MeshData, opacity: number): Mesh {
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(data.positions, 3));
-  g.setAttribute('normal', new BufferAttribute(data.normals, 3));
-  g.setAttribute('color', new BufferAttribute(data.colors!, 3));
-  g.setIndex(new BufferAttribute(data.indices, 1));
-  return new Mesh(
-    g,
-    new MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.5,
-      transparent: opacity < 1,
-      opacity,
-      depthWrite: opacity === 1,
-    }),
-  );
-}
 
 /** Tüm parçaları tek renge boyar. */
 const tint = (parts: MeshData[], rgb: readonly [number, number, number]) =>
@@ -103,10 +86,10 @@ export class IkSync {
         parts.push(...triadParts(m, 0.06 * side, span, k, 0.6));
         if (i > 0) parts.push(linkPart(frames[i - 1]!, m, span, k));
       });
-      group.add(mesh(mergePainted(tint(parts, IK_COLORS[sol.elbow])), GHOST_OPACITY));
+      group.add(paintedMesh(mergePainted(tint(parts, IK_COLORS[sol.elbow])), GHOST_OPACITY));
     }
     const p = originOf([1, 0, 0, target[0], 0, 1, 0, target[1], 0, 0, 1, 0, 0, 0, 0, 1], k);
-    group.add(mesh(paint(pointMesh(p, span * 0.018), TARGET_COLOR), 1));
+    group.add(paintedMesh(paint(pointMesh(p, span * 0.018), TARGET_COLOR), 1));
     this.group = group;
     this.view.addOverlay(group);
   }

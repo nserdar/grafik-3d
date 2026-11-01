@@ -2018,3 +2018,19 @@ button,
 .ik-down .ik-swatch {
   background: #f07a1a;
 }
+
+/* Jacobian matrisi: alt satır soluk değil, sütun başlıkları eklem rengiyle */
+.jacobian-matrix tr:last-child td {
+  color: inherit;
+}
+
+.jacobian-matrix th {
+  padding: 0 4px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.jacobian-matrix tbody th {
+  color: var(--muted);
+  font-weight: 400;
+}

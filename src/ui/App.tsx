@@ -22,6 +22,8 @@ import { PointDragSync } from '../state/PointDragSync.ts';
 import { DropLineSync } from '../state/DropLineSync.ts';
 import { DhStepSync } from '../state/DhStepSync.ts';
 import { IkSync } from '../state/IkSync.ts';
+import { RobotDragSync } from '../state/RobotDragSync.ts';
+import { RobotJacobianSync } from '../state/RobotJacobianSync.ts';
 import { RobotTraceSync } from '../state/RobotTraceSync.ts';
 import { GeodesicSync } from '../state/GeodesicSync.ts';
 import { GaussSync } from '../state/GaussSync.ts';
@@ -136,6 +138,8 @@ export function App() {
     const dhSteps = new DhStepSync(view);
     const robotTraces = new RobotTraceSync(view);
     const iks = new IkSync(view);
+    const jacobians = new RobotJacobianSync(view);
+    const robotDrags = new RobotDragSync(view);
     const dropLines = new DropLineSync(view);
     dropLines.setEnabled(useDisplay.getState().dropLines);
     const unsubscribeDisplay = useDisplay.subscribe((s, prev) => {
@@ -175,6 +179,8 @@ export function App() {
       dhSteps.dispose();
       robotTraces.dispose();
       iks.dispose();
+      jacobians.dispose();
+      robotDrags.dispose();
       gauss.dispose();
       integrals.dispose();
       sync.dispose();

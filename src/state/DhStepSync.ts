@@ -1,17 +1,11 @@
-import {
-  BufferAttribute,
-  BufferGeometry,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  type Object3D,
-} from 'three';
+import { Group, type Object3D } from 'three';
 import { chain, partialChain } from '../core/dh.ts';
 import type { Mat4 } from '../core/frames.ts';
 import { linkPart, mergePainted, originOf, paint, triadParts } from '../geometry/frameMesh.ts';
 import { pointMesh } from '../geometry/markers.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 import { tubeMesh } from '../geometry/tube.ts';
+import { paintedMesh } from '../scene/overlayMesh.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { resolveObjects } from './analyze.ts';
 import { highlightedFrame, robotValues, useDhStep } from './dhStep.ts';
@@ -21,22 +15,6 @@ import { useSettings } from './settings.ts';
 /** Hayalet (hedef) çerçevelerin opaklığı. */
 const GHOST_OPACITY = 0.22;
 const HIGHLIGHT_COLOR = [0.95, 0.75, 0.05] as const;
-
-function mesh(data: MeshData, opacity = 1): Mesh {
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(data.positions, 3));
-  g.setAttribute('normal', new BufferAttribute(data.normals, 3));
-  g.setAttribute('color', new BufferAttribute(data.colors!, 3));
-  g.setIndex(new BufferAttribute(data.indices, 1));
-  const material = new MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.5,
-    transparent: opacity < 1,
-    opacity,
-    depthWrite: opacity === 1,
-  });
-  return new Mesh(g, material);
-}
 
 /**
  * Adım adım DH animasyonu: etkin robot satırının normal çizimi gizlenir; yerine tüm çerçeveler
@@ -161,7 +139,7 @@ export class DhStepSync {
     group.name = `dh-step-${obj.id}`;
     // Hayaletler (hedef çerçeveler): her biri ayrı ağ, sahnede seçilebilsin
     all.forEach((m, i) => {
-      const ghost = mesh(mergePainted(triadParts(m, axis, span, k, 0.7)), GHOST_OPACITY);
+      const ghost = paintedMesh(mergePainted(triadParts(m, axis, span, k, 0.7)), GHOST_OPACITY);
       ghost.userData.frame = i;
       group.add(ghost);
       this.ghosts.push(ghost);
@@ -174,7 +152,7 @@ export class DhStepSync {
         p.map((c, j) => c + sgn * 2.5 * axis * z[j]! * k[j]!) as [number, number, number];
       return [end(-1), end(1)];
     });
-    group.add(mesh(paint(tubeMesh(axes, span * 0.0015, 5), [0.5, 0.5, 0.5]), 0.6));
+    group.add(paintedMesh(paint(tubeMesh(axes, span * 0.0015, 5), [0.5, 0.5, 0.5]), 0.6));
     // Tamamlanan çerçeveler, bağlar ve hareketteki çerçeve
     const solid: MeshData[] = [];
     done.forEach((m, i) => {
@@ -183,11 +161,13 @@ export class DhStepSync {
     });
     solid.push(linkPart(done[done.length - 1]!, moving, span, k));
     solid.push(...triadParts(moving, axis * 1.15, span, k, 1.1));
-    group.add(mesh(mergePainted(solid)));
+    group.add(paintedMesh(mergePainted(solid)));
     // Vurgu
     const h = highlightedFrame(s);
     if (h !== null && all[h]) {
-      group.add(mesh(paint(pointMesh(originOf(all[h], k), span * 0.028), HIGHLIGHT_COLOR), 0.85));
+      group.add(
+        paintedMesh(paint(pointMesh(originOf(all[h], k), span * 0.028), HIGHLIGHT_COLOR), 0.85),
+      );
     }
 
     this.group = group;
