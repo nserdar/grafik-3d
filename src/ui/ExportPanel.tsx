@@ -7,7 +7,7 @@ import { videoFileName } from '../record/plan.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { useObjects } from '../state/objects.ts';
 import { usePanels } from '../state/panels.ts';
-import { Segmented } from './RecordPanel.tsx';
+import { Segmented } from './Segmented.tsx';
 
 type ModelFormat = 'stl' | 'obj' | 'glb';
 

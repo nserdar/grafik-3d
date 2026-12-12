@@ -1,5 +1,5 @@
 import { MathfieldElement } from 'mathlive';
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { displayScale } from '../core/bounds.ts';
 import { useLang } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
@@ -34,17 +34,20 @@ import { GaussSync } from '../state/GaussSync.ts';
 import { StreamSync } from '../state/StreamSync.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
-import { ArDialog } from './ArDialog.tsx';
-import { CommandPalette } from './CommandPalette.tsx';
+import { lazyNamed } from './lazyNamed.ts';
 import { ObjectPanel } from './ObjectPanel.tsx';
-import { SelfCheckDialog } from './SelfCheckDialog.tsx';
-import { ShortcutsDialog } from './ShortcutsDialog.tsx';
 import { ProbeHud } from './ProbeHud.tsx';
 import { Announcer, SceneSummary } from './SceneSummary.tsx';
 import { EmbedBar } from './EmbedBar.tsx';
 import { PresentationBar } from './PresentationBar.tsx';
 import { ViewToolbar } from './ViewToolbar.tsx';
 import { Viewport } from './Viewport.tsx';
+
+// Açılınca yüklenir: diyaloglar ve komut paleti ilk pakette değil
+const ArDialog = lazyNamed(() => import('./ArDialog.tsx'), 'ArDialog');
+const CommandPalette = lazyNamed(() => import('./CommandPalette.tsx'), 'CommandPalette');
+const SelfCheckDialog = lazyNamed(() => import('./SelfCheckDialog.tsx'), 'SelfCheckDialog');
+const ShortcutsDialog = lazyNamed(() => import('./ShortcutsDialog.tsx'), 'ShortcutsDialog');
 
 export function App() {
   const [view, setView] = useState<SceneView | null>(null);
@@ -276,12 +279,14 @@ export function App() {
         {view && !chromeless && <ViewToolbar view={view} />}
         {view && embedded && <EmbedBar view={view} />}
         {view && <ProbeHud />}
-        {view && paletteOpen && (
-          <CommandPalette view={view} onClose={closePalette} openShortcuts={openShortcuts} />
-        )}
-        {shortcutsOpen && <ShortcutsDialog onClose={closeShortcuts} />}
-        {view && arOpen && <ArDialog view={view} onClose={closeAr} />}
-        {selfCheckOpen && <SelfCheckDialog onClose={closeSelfCheck} />}
+        <Suspense fallback={null}>
+          {view && paletteOpen && (
+            <CommandPalette view={view} onClose={closePalette} openShortcuts={openShortcuts} />
+          )}
+          {shortcutsOpen && <ShortcutsDialog onClose={closeShortcuts} />}
+          {view && arOpen && <ArDialog view={view} onClose={closeAr} />}
+          {selfCheckOpen && <SelfCheckDialog onClose={closeSelfCheck} />}
+        </Suspense>
         <SceneSummary />
         <Announcer />
         {view && (presenting || (embedded && hasSteps)) && (

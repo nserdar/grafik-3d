@@ -2,17 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { embedCode } from '../state/embed.ts';
-import { captureStep, goToStep, usePresentation } from '../state/presentation.ts';
+import {
+  captureStep,
+  goToStep,
+  startPresentation,
+  usePresentation,
+} from '../state/presentation.ts';
 import { currentScene } from '../state/sceneUrl.ts';
-
-/** Sunumu başlatır: tam ekran (izin verilirse) ve ilk adım ya da son gidilen adım. */
-export function startPresentation(view: SceneView) {
-  const { steps, index, setPresenting } = usePresentation.getState();
-  if (steps.length === 0) return;
-  document.documentElement.requestFullscreen?.().catch(() => {});
-  setPresenting(true);
-  goToStep(view, index ?? 0);
-}
 
 /** Sunum adımlarının listesi: ekle, güncelle, sırala, sil; sunumu başlat; gömme kodu. */
 export function PresentationPanel({ view, onClose }: { view: SceneView; onClose: () => void }) {

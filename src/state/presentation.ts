@@ -89,3 +89,12 @@ export function goToStep(view: SceneView, i: number, animate = true) {
   if (step.camera) view.flyTo(step.camera.position, step.camera.target, animate);
   else view.setView('home', animate);
 }
+
+/** Sunumu başlatır: tam ekran (izin verilirse) ve ilk adım ya da son gidilen adım. */
+export function startPresentation(view: SceneView) {
+  const { steps, index, setPresenting } = usePresentation.getState();
+  if (steps.length === 0) return;
+  document.documentElement.requestFullscreen?.().catch(() => {});
+  setPresenting(true);
+  goToStep(view, index ?? 0);
+}

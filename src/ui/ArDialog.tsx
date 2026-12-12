@@ -10,7 +10,7 @@ import type { SceneView } from '../scene/SceneView.ts';
 import { useObjects } from '../state/objects.ts';
 import { currentScene } from '../state/sceneUrl.ts';
 import { hashForScene } from '../state/share.ts';
-import { Segmented } from './RecordPanel.tsx';
+import { Segmented } from './Segmented.tsx';
 
 interface Model {
   parts: ExportPart[];
@@ -20,7 +20,7 @@ interface Model {
 }
 
 /** Sahneyi telefonda AR penceresiyle açan bağlantı (QR kodu için). */
-export function arLink(view: SceneView): string {
+function arLink(view: SceneView): string {
   return `${location.origin}${location.pathname}?ar=1${hashForScene(currentScene(view))}`;
 }
 

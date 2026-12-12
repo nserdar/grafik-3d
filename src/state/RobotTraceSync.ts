@@ -3,10 +3,10 @@ import type { Point3 } from '../geometry/curve.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 import { tubeMesh } from '../geometry/tube.ts';
 import type { SceneView } from '../scene/SceneView.ts';
+import { OverlaySync, type OverlayMetrics } from './OverlaySync.ts';
 import { resolveObjects } from './analyze.ts';
 import { useObjects } from './objects.ts';
 import { useRobotTrace } from './robotTrace.ts';
-import { useSettings } from './settings.ts';
 
 /** İzde tutulan en çok nokta (eskiler düşer). */
 export const TRACE_LIMIT = 2000;
@@ -55,53 +55,26 @@ function mesh(data: MeshData): Mesh {
   return new Mesh(g, new MeshStandardMaterial({ color: TRACE_COLOR, roughness: 0.6 }));
 }
 
-export class RobotTraceSync {
+export class RobotTraceSync extends OverlaySync {
   private readonly recorder = new TraceRecorder();
-  private group: Group | null = null;
-  private frame = 0;
-  private readonly unsubscribers: (() => void)[];
   /** İzin hangi tablo için kaydedildiği: tablo değişince iz sıfırlanır. */
   private readonly tables = new Map<string, string>();
 
-  constructor(private readonly view: SceneView) {
-    const schedule = () => {
-      cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => this.update());
-    };
-    this.unsubscribers = [
-      useObjects.subscribe((s, prev) => {
-        if (s.objects !== prev.objects) schedule();
-      }),
-      useSettings.subscribe((s, prev) => {
-        if (s.bounds !== prev.bounds || s.equalScale !== prev.equalScale) schedule();
-      }),
+  constructor(view: SceneView) {
+    super(view);
+    this.watch(
       useRobotTrace.subscribe((s, prev) => {
         for (const id of Object.keys(s.clears))
           if (s.clears[id] !== prev.clears[id]) this.recorder.clear(id);
-        schedule();
+        this.schedule();
       }),
-    ];
-    schedule();
+    );
   }
 
-  dispose() {
-    cancelAnimationFrame(this.frame);
-    this.unsubscribers.forEach((u) => u());
-    if (this.group) this.view.removeOverlay(this.group);
-  }
-
-  private update() {
+  /** Uç noktalarını kaydeder (her kurulumda; yakın noktalar atlanır) ve izi çizer. */
+  protected build({ k, span, side }: OverlayMetrics): Group | null {
     const { objects } = useObjects.getState();
     const resolution = resolveObjects(objects);
-    const bounds = this.view.getBounds();
-    const k = this.view.getScale();
-    const side = Math.max(...(['x', 'y', 'z'] as const).map((a) => bounds[a][1] - bounds[a][0]));
-    const world = this.view.worldBounds();
-    const span = Math.max(
-      world.x[1] - world.x[0],
-      world.y[1] - world.y[0],
-      world.z[1] - world.z[0],
-    );
     const active = new Set<string>();
     for (const obj of objects) {
       const c = resolution.chains[obj.id];
@@ -117,18 +90,15 @@ export class RobotTraceSync {
     }
     this.recorder.keep(active);
 
-    if (this.group) this.view.removeOverlay(this.group);
-    this.group = null;
     const pieces = [...active]
       .map((id) =>
         this.recorder.get(id).map((p) => [p[0] * k[0], p[1] * k[1], p[2] * k[2]] as Point3),
       )
       .filter((p) => p.length > 1);
-    if (pieces.length === 0) return;
+    if (pieces.length === 0) return null;
     const group = new Group();
     group.name = 'robot-trace';
     group.add(mesh(tubeMesh(pieces, span * TRACE_RADIUS, 6)));
-    this.group = group;
-    this.view.addOverlay(group);
+    return group;
   }
 }

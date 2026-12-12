@@ -1,12 +1,15 @@
-import { useCallback } from 'react';
+import { Suspense, useCallback } from 'react';
 import { usePanels } from '../state/panels.ts';
 import { useT } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import type { ViewPreset } from '../scene/views.ts';
 import { BoundsPanel } from './BoundsPanel.tsx';
-import { ExportPanel } from './ExportPanel.tsx';
-import { PresentationPanel } from './PresentationPanel.tsx';
-import { RecordPanel } from './RecordPanel.tsx';
+import { lazyNamed } from './lazyNamed.ts';
+
+// Açılınca yüklenir: kayıt (Mediabunny, GIF), dışa aktarma (GLB/USDZ) ve sunum ilk pakette değil
+const ExportPanel = lazyNamed(() => import('./ExportPanel.tsx'), 'ExportPanel');
+const PresentationPanel = lazyNamed(() => import('./PresentationPanel.tsx'), 'PresentationPanel');
+const RecordPanel = lazyNamed(() => import('./RecordPanel.tsx'), 'RecordPanel');
 
 const PRESETS = ['top', 'front', 'side', 'iso'] as const satisfies readonly ViewPreset[];
 
@@ -154,9 +157,11 @@ export function ViewToolbar({ view }: { view: SceneView }) {
         </svg>
       </button>
       {boundsOpen && <BoundsPanel onClose={close} />}
-      {open === 'present' && <PresentationPanel view={view} onClose={close} />}
-      {recordOpen && <RecordPanel view={view} onClose={close} />}
-      {open === 'export' && <ExportPanel view={view} onClose={close} />}
+      <Suspense fallback={null}>
+        {open === 'present' && <PresentationPanel view={view} onClose={close} />}
+        {recordOpen && <RecordPanel view={view} onClose={close} />}
+        {open === 'export' && <ExportPanel view={view} onClose={close} />}
+      </Suspense>
     </div>
   );
 }

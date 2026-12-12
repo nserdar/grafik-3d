@@ -8,10 +8,9 @@ import {
   LineBasicMaterial,
 } from 'three';
 import type { Interval } from '../core/bounds.ts';
-import type { SceneView } from '../scene/SceneView.ts';
+import { OverlaySync, type OverlayMetrics } from './OverlaySync.ts';
 import { entryOf, markerEnds, resolveObjects } from './analyze.ts';
 import { useObjects } from './objects.ts';
-import { useSettings } from './settings.ts';
 
 /** Ayak halkasının köşe sayısı ve boyutu (kutu boyuna oranla); kesik uzunluğu. */
 const FOOT_SEGMENTS = 24;
@@ -31,57 +30,18 @@ export function dropBase(z: number, zRange: Interval, eps = 1e-9): number | null
  * Noktalardan aşağı kesikli düşüş çizgileri (derinlik ipucu): noktanın xy konumu ve yüksekliği
  * bir bakışta okunur. Satır rengindedir; nokta kutunun dışındaysa çizilmez.
  */
-export class DropLineSync {
-  private group: Group | null = null;
+export class DropLineSync extends OverlaySync {
   private enabled = false;
-  private frame = 0;
-  private readonly unsubscribers: (() => void)[];
-
-  constructor(private readonly view: SceneView) {
-    const schedule = () => {
-      // Kutu ve ölçek uygulandıktan sonra (aynı olaydaki diğer abonelerden sonra) kur
-      cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => this.rebuild());
-    };
-    this.unsubscribers = [
-      useObjects.subscribe((s, prev) => {
-        if (s.objects !== prev.objects) schedule();
-      }),
-      useSettings.subscribe((s, prev) => {
-        if (s.bounds !== prev.bounds || s.equalScale !== prev.equalScale) schedule();
-      }),
-    ];
-  }
 
   setEnabled(on: boolean) {
     this.enabled = on;
     this.rebuild();
   }
 
-  dispose() {
-    cancelAnimationFrame(this.frame);
-    this.unsubscribers.forEach((u) => u());
-    this.clear();
-  }
-
-  private clear() {
-    if (this.group) this.view.removeOverlay(this.group);
-    this.group = null;
-  }
-
-  private rebuild() {
-    this.clear();
-    if (!this.enabled) return;
+  protected build({ k, span, bounds }: OverlayMetrics): Group | null {
+    if (!this.enabled) return null;
     const { objects } = useObjects.getState();
     const resolution = resolveObjects(objects);
-    const bounds = this.view.getBounds();
-    const k = this.view.getScale();
-    const world = this.view.worldBounds();
-    const span = Math.max(
-      world.x[1] - world.x[0],
-      world.y[1] - world.y[0],
-      world.z[1] - world.z[0],
-    );
     const group = new Group();
     group.name = 'drop-lines';
     for (const obj of objects) {
@@ -127,9 +87,6 @@ export class DropLineSync {
         ),
       );
     }
-    if (group.children.length > 0) {
-      this.group = group;
-      this.view.addOverlay(group);
-    }
+    return group;
   }
 }

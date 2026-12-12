@@ -13,6 +13,7 @@ import { evaluateConstant, resolveObjects, type ObjectsResolution } from './anal
 import { robotValues } from './dhStep.ts';
 import { useObjects, type PlotObject } from './objects.ts';
 import { JOINT_LIMITS, robotJoints } from './robotJoints.ts';
+import { overlayMetrics } from './OverlaySync.ts';
 import { useSettings } from './settings.ts';
 
 /** Satırda gösterilen sonuç (robot kimliği → özet; hesaplanırken `pending`). */
@@ -149,9 +150,7 @@ export class RobotWorkspaceSync {
     this.groups.delete(id);
     const result = this.clouds.get(id)?.result;
     if (!result) return;
-    const k = this.view.getScale();
-    const b = this.view.worldBounds();
-    const span = Math.max(b.x[1] - b.x[0], b.y[1] - b.y[0], b.z[1] - b.z[0]);
+    const { k, span } = overlayMetrics(this.view);
     const g = new BufferGeometry();
     g.setAttribute(
       'position',

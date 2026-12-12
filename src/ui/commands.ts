@@ -12,7 +12,7 @@ import { addSharedScene, applySharedScene, flushUrl } from '../state/sceneUrl.ts
 import { speakable } from '../core/speech.ts';
 import { announce } from './announce.ts';
 import type { Searchable } from './commandSearch.ts';
-import { startPresentation } from './PresentationPanel.tsx';
+import { startPresentation } from '../state/presentation.ts';
 
 export type CommandGroup = keyof Messages['palette']['groups'];
 

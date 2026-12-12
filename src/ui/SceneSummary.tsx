@@ -4,7 +4,7 @@ import { useT } from '../i18n/index.ts';
 import { analyze, entryOf, resolveObjects } from '../state/analyze.ts';
 import { useObjects } from '../state/objects.ts';
 import { announce, useAnnouncer } from './announce.ts';
-import { statusOf } from './ObjectRow.tsx';
+import { statusOf } from './rowStatus.ts';
 
 export const SUMMARY_ID = 'scene-summary';
 /** Değişiklikler durulunca duyurulur (yazarken her tuşta değil). */

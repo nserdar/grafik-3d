@@ -1,0 +1,133 @@
+import type { CurvatureStats } from '../geometry/curvatureMap.ts';
+import { formatNumber } from '../core/format.ts';
+import { useT } from '../i18n/index.ts';
+import { CURVATURE_MODES, isCurvatureMode, type ShadingSettings } from '../core/shading.ts';
+
+import { DIVERGING_GRADIENT, VIRIDIS_GRADIENT } from './gradients.ts';
+
+/** Yükseklik rengi, kontur ve ızgara çizgileri (eğride yalnızca renk). */
+export function ShadingControls({
+  value,
+  lines,
+  curvatureModes,
+  curvature,
+  stats,
+  onChange,
+}: {
+  value: ShadingSettings;
+  /** Yüzey (eğri değil): kontur/ızgara. */
+  lines: boolean;
+  /** Eğrilik kipleri seçilebilir (İleri düzey ya da kip zaten açık). */
+  curvatureModes: boolean;
+  /** Eğriliğe göre boyamada ölçeğin aralığı (worker'dan). */
+  curvature: readonly [number, number] | undefined;
+  /** Sayısal öz-denetim (∫∫K dA, max |H|, χ). */
+  stats: CurvatureStats | undefined;
+  onChange: (patch: Partial<ShadingSettings>) => void;
+}) {
+  const t = useT();
+  return (
+    <>
+      <div className="field-row shading-row">
+        <select
+          aria-label={t.shading.color}
+          title={t.shading.color}
+          value={value.colorMode}
+          onChange={(e) => onChange({ colorMode: e.target.value as ShadingSettings['colorMode'] })}
+        >
+          <option value="solid">{t.shading.solid}</option>
+          <option value="height">{t.shading.height}</option>
+          {curvatureModes && (
+            <optgroup label={t.shading.curvatureGroup}>
+              {CURVATURE_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {t.shading.curvature[m]}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+        {value.colorMode === 'height' && (
+          <span className="field-gradient" style={{ background: VIRIDIS_GRADIENT }} aria-hidden />
+        )}
+        {isCurvatureMode(value.colorMode) && curvature && (
+          <span
+            className="field-legend"
+            aria-label={t.shading.curvature[value.colorMode]}
+            title={t.shading.curvatureHint}
+          >
+            {formatNumber(curvature[0], 3)}
+            <span className="field-gradient" style={{ background: DIVERGING_GRADIENT }} />
+            {formatNumber(curvature[1], 3)}
+          </span>
+        )}
+        {lines && (
+          <>
+            <label className="field-check">
+              <input
+                type="checkbox"
+                checked={value.contours}
+                onChange={(e) => onChange({ contours: e.target.checked })}
+              />
+              {t.shading.contours}
+            </label>
+            <label className="field-check">
+              <input
+                type="checkbox"
+                checked={value.grid}
+                onChange={(e) => onChange({ grid: e.target.checked })}
+              />
+              {t.shading.grid}
+            </label>
+            <label className="field-check">
+              {t.shading.opacity}
+              <input
+                type="range"
+                className="flux-size"
+                min={0.1}
+                max={1}
+                step={0.05}
+                value={value.opacity}
+                aria-label={t.shading.opacity}
+                onChange={(e) => onChange({ opacity: Number(e.target.value) })}
+              />
+            </label>
+          </>
+        )}
+      </div>
+      {isCurvatureMode(value.colorMode) && stats && <CurvatureCheck stats={stats} />}
+    </>
+  );
+}
+
+/**
+ * Gauss–Bonnet ve minimal yüzey öz-denetimi: kapalı yüzeyde ∫∫K dA = 2πχ (χ ağın
+ * kaynaklanmış topolojisinden, K dual türevlerden — iki bağımsız hesap), açıkta yalnızca ∫∫K dA.
+ */
+function CurvatureCheck({ stats }: { stats: CurvatureStats }) {
+  const t = useT();
+  const { totalK, maxH, chi } = stats;
+  const target = chi === null ? null : 2 * Math.PI * chi;
+  const ok = target !== null && Math.abs(totalK - target) <= GAUSS_BONNET_TOLERANCE * 4 * Math.PI;
+  return (
+    <p className="geodesic-readout curvature-check" title={t.shading.checkHint}>
+      ∫∫K dA = {formatSmall(totalK)} = {formatNumber(totalK / Math.PI, 3)}π
+      {target !== null && (
+        <>
+          {' · '}χ = {chi} → 2πχ = {formatSmall(target)} {ok ? '✓' : '✗'}
+        </>
+      )}
+      {' · '}max|H| = {formatSmall(maxH)}
+      {maxH < MINIMAL_H && ` (${t.shading.minimal})`}
+    </p>
+  );
+}
+
+/** Gauss–Bonnet kabulü: 4π'nin %1'i (ağ çözünürlüğü kaynaklı yamuk kuralı hatası). */
+const GAUSS_BONNET_TOLERANCE = 0.01;
+/** Bunun altında max |H| sayısal sıfır sayılır (dual türevler kesin; kalan yuvarlama). */
+const MINIMAL_H = 1e-8;
+
+function formatSmall(v: number) {
+  return v !== 0 && Math.abs(v) < 1e-3 ? v.toExponential(1) : formatNumber(v, 3);
+}

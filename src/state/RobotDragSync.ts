@@ -6,12 +6,12 @@ import { paint } from '../geometry/frameMesh.ts';
 import { pointMesh, segmentMesh } from '../geometry/markers.ts';
 import { paintedMesh } from '../scene/overlayMesh.ts';
 import type { SceneView } from '../scene/SceneView.ts';
+import { OverlaySync, type OverlayMetrics } from './OverlaySync.ts';
 import { resolveObjects } from './analyze.ts';
 import { robotValues } from './dhStep.ts';
 import { useObjects } from './objects.ts';
 import { armScale, ikJoints, useRobotDrag } from './robotDrag.ts';
 import { robotJoints } from './robotJoints.ts';
-import { useSettings } from './settings.ts';
 
 const HANDLE_COLOR = [0.95, 0.75, 0.05] as const;
 const MISS_COLOR = [0.85, 0.08, 0.08] as const;
@@ -25,43 +25,26 @@ const DECIMALS = 4;
  * şimdiki duruştan DLS çözülür ve eklem kaydırıcıları yazılır. Hedef ulaşılamıyorsa uç en yakın
  * duruşta kalır ve uçtan hedefe kırmızı çizgi çizilir.
  */
-export class RobotDragSync {
-  private group: Group | null = null;
+export class RobotDragSync extends OverlaySync {
   private drag: { pointerId: number; plane: Plane } | null = null;
-  private frame = 0;
   private readonly container: HTMLElement;
-  private readonly unsubscribers: (() => void)[];
 
-  constructor(private readonly view: SceneView) {
+  constructor(view: SceneView) {
+    super(view);
     this.container = view.renderer.domElement.parentElement!;
     this.container.addEventListener('pointerdown', this.onPointerDown, { capture: true });
     this.container.addEventListener('pointermove', this.onPointerMove);
     this.container.addEventListener('pointerup', this.onPointerUp);
     this.container.addEventListener('pointercancel', this.onPointerUp);
-    const schedule = () => {
-      cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => this.rebuild());
-    };
-    this.unsubscribers = [
-      useObjects.subscribe((s, prev) => {
-        if (s.objects !== prev.objects) schedule();
-      }),
-      useSettings.subscribe((s, prev) => {
-        if (s.bounds !== prev.bounds || s.equalScale !== prev.equalScale) schedule();
-      }),
-      useRobotDrag.subscribe(schedule),
-    ];
-    schedule();
+    this.watch(useRobotDrag.subscribe(this.schedule));
   }
 
   dispose() {
-    cancelAnimationFrame(this.frame);
+    super.dispose();
     this.container.removeEventListener('pointerdown', this.onPointerDown, { capture: true });
     this.container.removeEventListener('pointermove', this.onPointerMove);
     this.container.removeEventListener('pointerup', this.onPointerUp);
     this.container.removeEventListener('pointercancel', this.onPointerUp);
-    this.unsubscribers.forEach((u) => u());
-    if (this.group) this.view.removeOverlay(this.group);
   }
 
   /** Etkin robotun ucu (veri koordinatı). */
@@ -76,22 +59,14 @@ export class RobotDragSync {
     return [m[3]!, m[7]!, m[11]!];
   }
 
-  private span() {
-    const b = this.view.worldBounds();
-    return Math.max(b.x[1] - b.x[0], b.y[1] - b.y[0], b.z[1] - b.z[0]);
-  }
-
   private world(p: V3): Vector3 {
     const k = this.view.getScale();
     return new Vector3(p[0] * k[0], p[1] * k[1], p[2] * k[2]);
   }
 
-  private rebuild() {
-    if (this.group) this.view.removeOverlay(this.group);
-    this.group = null;
+  protected build({ span }: OverlayMetrics): Group | null {
     const tip = this.tip();
-    if (!tip) return;
-    const span = this.span();
+    if (!tip) return null;
     const group = new Group();
     group.name = 'robot-drag';
     const at = this.world(tip).toArray() as Point3;
@@ -102,8 +77,7 @@ export class RobotDragSync {
       group.add(paintedMesh(paint(segmentMesh(at, to, span * 0.003), MISS_COLOR)));
       group.add(paintedMesh(paint(pointMesh(to, span * 0.012), MISS_COLOR)));
     }
-    this.group = group;
-    this.view.addOverlay(group);
+    return group;
   }
 
   private near(x: number, y: number, pointerType: string): Vector3 | null {

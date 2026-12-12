@@ -5,10 +5,10 @@ import { pointMesh, segmentMesh } from '../geometry/markers.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 import { paintedMesh } from '../scene/overlayMesh.ts';
 import type { SceneView } from '../scene/SceneView.ts';
+import { OverlaySync, type OverlayMetrics } from './OverlaySync.ts';
 import { resolveObjects } from './analyze.ts';
 import { evaluateRows, useExercise } from './exercise.ts';
 import { useObjects } from './objects.ts';
-import { useSettings } from './settings.ts';
 
 const TARGET_COLOR = [0.55, 0.35, 0.8] as const;
 const GUESS_COLOR = [0.95, 0.75, 0.05] as const;
@@ -19,36 +19,23 @@ const TARGET_OPACITY = 0.4;
  * tablosunu onunla örtüştürür. Uç tahmininde robot gösterilene dek gizlenir; tahmin sarı nokta,
  * gösterildikten sonra uca ince çizgiyle bağlanır.
  */
-export class ExerciseSync {
-  private group: Group | null = null;
+export class ExerciseSync extends OverlaySync {
   private readonly hidden = new Set<string>();
-  private frame = 0;
-  private readonly unsubscribers: (() => void)[];
 
-  constructor(private readonly view: SceneView) {
-    const schedule = () => {
-      cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => this.rebuild());
-    };
-    this.unsubscribers = [
-      useObjects.subscribe((s, prev) => {
-        if (s.objects !== prev.objects) schedule();
-      }),
-      useSettings.subscribe((s, prev) => {
-        if (s.bounds !== prev.bounds || s.equalScale !== prev.equalScale) schedule();
-      }),
-      useExercise.subscribe(schedule),
+  constructor(view: SceneView) {
+    super(view);
+    this.watch(useExercise.subscribe(this.schedule));
+    // Satırın ağı yenilenince (parametre değişti) yeniden gizle
+    this.watch(
       view.onSurfaceChange((id) => {
         if (this.hidden.has(id)) this.hide(id);
       }),
-    ];
-    schedule();
+    );
   }
 
   dispose() {
-    cancelAnimationFrame(this.frame);
-    this.unsubscribers.forEach((u) => u());
-    if (this.group) this.view.removeOverlay(this.group);
+    super.dispose();
+    this.reveal(new Set());
   }
 
   private hide(id: string) {
@@ -56,17 +43,23 @@ export class ExerciseSync {
     if (o) o.visible = false;
   }
 
-  private rebuild() {
-    if (this.group) this.view.removeOverlay(this.group);
-    this.group = null;
+  /** `keep` dışındaki gizli robotları satırın görünürlüğüne döndürür. */
+  private reveal(keep: ReadonlySet<string>) {
+    const { objects } = useObjects.getState();
+    for (const id of this.hidden) {
+      if (keep.has(id)) continue;
+      const o = this.view.getObject(id);
+      const obj = objects.find((x) => x.id === id);
+      if (o) o.visible = obj?.visible ?? true;
+    }
+    this.hidden.clear();
+    this.view.requestRender();
+  }
+
+  protected build({ k, span, side }: OverlayMetrics): Group | null {
     const { objects } = useObjects.getState();
     const { revealed, guess } = useExercise.getState();
     const { values } = resolveObjects(objects);
-    const k = this.view.getScale();
-    const b = this.view.worldBounds();
-    const span = Math.max(b.x[1] - b.x[0], b.y[1] - b.y[0], b.z[1] - b.z[0]);
-    const bounds = this.view.getBounds();
-    const side = Math.max(...(['x', 'y', 'z'] as const).map((a) => bounds[a][1] - bounds[a][0]));
     const group = new Group();
     group.name = 'robot-exercise';
     const concealed = new Set<string>();
@@ -98,21 +91,11 @@ export class ExerciseSync {
       }
     }
 
-    for (const id of this.hidden) {
-      if (concealed.has(id)) continue;
-      const o = this.view.getObject(id);
-      const obj = objects.find((x) => x.id === id);
-      if (o) o.visible = obj?.visible ?? true;
-    }
-    this.hidden.clear();
+    this.reveal(concealed);
     for (const id of concealed) {
       this.hidden.add(id);
       this.hide(id);
     }
-    if (group.children.length > 0) {
-      this.group = group;
-      this.view.addOverlay(group);
-    }
-    this.view.requestRender();
+    return group;
   }
 }

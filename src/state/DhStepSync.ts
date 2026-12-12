@@ -7,10 +7,10 @@ import type { MeshData } from '../geometry/mesh.ts';
 import { tubeMesh } from '../geometry/tube.ts';
 import { paintedMesh } from '../scene/overlayMesh.ts';
 import type { SceneView } from '../scene/SceneView.ts';
+import { OverlaySync, type OverlayMetrics } from './OverlaySync.ts';
 import { resolveObjects } from './analyze.ts';
 import { highlightedFrame, robotValues, useDhStep } from './dhStep.ts';
 import { useObjects } from './objects.ts';
-import { useSettings } from './settings.ts';
 
 /** Hayalet (hedef) çerçevelerin opaklığı. */
 const GHOST_OPACITY = 0.22;
@@ -23,30 +23,18 @@ const HIGHLIGHT_COLOR = [0.95, 0.75, 0.05] as const;
  * (MDH'de α → a → θ → d) ilkellerini uygular. Sahnede bir çerçevenin üstüne gelmek tabloda onu
  * üreten satırı, tabloda bir satırın üstüne gelmek sahnede çerçevesini vurgular.
  */
-export class DhStepSync {
-  private group: Group | null = null;
+export class DhStepSync extends OverlaySync {
   private ghosts: Object3D[] = [];
   private hidden: string | null = null;
-  private frame = 0;
   private playFrame = 0;
   private last = 0;
-  private readonly unsubscribers: (() => void)[];
   private readonly container: HTMLElement;
 
-  constructor(private readonly view: SceneView) {
-    const schedule = () => {
-      cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => this.rebuild());
-    };
+  constructor(view: SceneView) {
+    super(view);
     this.container = view.renderer.domElement.parentElement!;
     this.container.addEventListener('pointermove', this.onPointerMove);
-    this.unsubscribers = [
-      useObjects.subscribe((s, prev) => {
-        if (s.objects !== prev.objects) schedule();
-      }),
-      useSettings.subscribe((s, prev) => {
-        if (s.bounds !== prev.bounds || s.equalScale !== prev.equalScale) schedule();
-      }),
+    this.watch(
       useDhStep.subscribe((s, prev) => {
         if (s.playing && !prev.playing) this.play();
         if (
@@ -55,22 +43,22 @@ export class DhStepSync {
           s.tableRow !== prev.tableRow ||
           s.sceneFrame !== prev.sceneFrame
         )
-          schedule();
+          this.schedule();
       }),
-      // Satırın ağı yenilenince (parametre değişti) yeniden gizle
+    );
+    // Satırın ağı yenilenince (parametre değişti) yeniden gizle
+    this.watch(
       view.onSurfaceChange((id) => {
         if (id === this.hidden) this.hide(id);
       }),
-    ];
-    schedule();
+    );
   }
 
   dispose() {
-    cancelAnimationFrame(this.frame);
+    super.dispose();
     cancelAnimationFrame(this.playFrame);
     this.container.removeEventListener('pointermove', this.onPointerMove);
-    this.unsubscribers.forEach((u) => u());
-    this.clear();
+    this.unhide();
   }
 
   private play() {
@@ -101,9 +89,8 @@ export class DhStepSync {
     if (o) o.visible = false;
   }
 
-  private clear() {
-    if (this.group) this.view.removeOverlay(this.group);
-    this.group = null;
+  /** Gizlenen robotu satırın görünürlüğüne döndürür. */
+  private unhide() {
     this.ghosts = [];
     if (this.hidden) {
       const o = this.view.getObject(this.hidden);
@@ -114,23 +101,14 @@ export class DhStepSync {
     this.hidden = null;
   }
 
-  private rebuild() {
+  protected build({ k, span, side }: OverlayMetrics): Group | null {
     const s = useDhStep.getState();
     const { objects } = useObjects.getState();
     const obj = objects.find((o) => o.id === s.id);
     const rows = obj ? robotValues(obj.id, resolveObjects(objects)) : null;
-    this.clear();
-    if (!obj || !rows || !obj.visible) return;
+    this.unhide();
+    if (!obj || !rows || !obj.visible) return null;
 
-    const k = this.view.getScale();
-    const world = this.view.worldBounds();
-    const span = Math.max(
-      world.x[1] - world.x[0],
-      world.y[1] - world.y[0],
-      world.z[1] - world.z[0],
-    );
-    const bounds = this.view.getBounds();
-    const side = Math.max(...(['x', 'y', 'z'] as const).map((a) => bounds[a][1] - bounds[a][0]));
     const axis = 0.1 * side;
     const all = chain(rows);
     const { done, moving } = partialChain(rows, s.t);
@@ -170,10 +148,9 @@ export class DhStepSync {
       );
     }
 
-    this.group = group;
-    this.view.addOverlay(group);
     this.hidden = obj.id;
     this.hide(obj.id);
+    return group;
   }
 
   private readonly onPointerMove = (e: PointerEvent) => {

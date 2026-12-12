@@ -1,9 +1,7 @@
 import { formatNumber } from '../core/format.ts';
-import { viridisCss } from '../geometry/field.ts';
+import { VIRIDIS_GRADIENT } from './gradients.ts';
 import { useT } from '../i18n/index.ts';
 import { useWorkspaces } from '../state/RobotWorkspaceSync.ts';
-
-const GRADIENT = `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map(viridisCss).join(', ')})`;
 
 /** Çalışma alanı özeti: renk ölçeği (w), erişim, tekilliğe yakın oran ve yoğunluk uyarısı. */
 export function WorkspacePanel({ id }: { id: string }) {
@@ -19,7 +17,7 @@ export function WorkspacePanel({ id }: { id: string }) {
           <div className="integral-row">
             <span className="field-legend" aria-label={s.workspaceScale}>
               w: 0
-              <span className="field-gradient" style={{ background: GRADIENT }} />
+              <span className="field-gradient" style={{ background: VIRIDIS_GRADIENT }} />
               {formatNumber(stats.wMax, 3)}
             </span>
           </div>

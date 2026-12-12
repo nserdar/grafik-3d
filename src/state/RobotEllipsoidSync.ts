@@ -8,10 +8,10 @@ import { arrowMesh } from '../geometry/markers.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 import { paintedMesh } from '../scene/overlayMesh.ts';
 import type { SceneView } from '../scene/SceneView.ts';
+import { OverlaySync, type OverlayMetrics } from './OverlaySync.ts';
 import { resolveObjects } from './analyze.ts';
 import { robotValues } from './dhStep.ts';
 import { useObjects } from './objects.ts';
-import { useSettings } from './settings.ts';
 
 /** Elipsoit renkleri (doğrusal RGB): hız yeşil, kuvvet turuncu; kaybolan yön oku kırmızı. */
 export const ELLIPSOID_COLORS = {
@@ -40,47 +40,14 @@ function toWorld(mesh: MeshData, k: readonly [number, number, number]): MeshData
  * Uçta hız ya da kuvvet elipsoidi (konum Jacobian'ı); tekilliğe yaklaşınca kaybolan yönde iki
  * yönlü kırmızı ok. Eklem kaydırıcısı, oynatma ya da sürükleme değiştikçe güncellenir.
  */
-export class RobotEllipsoidSync {
-  private group: Group | null = null;
-  private frame = 0;
-  private readonly unsubscribers: (() => void)[];
-
-  constructor(private readonly view: SceneView) {
-    const schedule = () => {
-      cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => this.rebuild());
-    };
-    this.unsubscribers = [
-      useObjects.subscribe((s, prev) => {
-        if (s.objects !== prev.objects) schedule();
-      }),
-      useSettings.subscribe((s, prev) => {
-        if (s.bounds !== prev.bounds || s.equalScale !== prev.equalScale) schedule();
-      }),
-    ];
-    schedule();
+export class RobotEllipsoidSync extends OverlaySync {
+  constructor(view: SceneView) {
+    super(view);
   }
 
-  dispose() {
-    cancelAnimationFrame(this.frame);
-    this.unsubscribers.forEach((u) => u());
-    if (this.group) this.view.removeOverlay(this.group);
-  }
-
-  private rebuild() {
-    if (this.group) this.view.removeOverlay(this.group);
-    this.group = null;
+  protected build({ k, span, side }: OverlayMetrics): Group | null {
     const { objects } = useObjects.getState();
     const resolution = resolveObjects(objects);
-    const k = this.view.getScale();
-    const bounds = this.view.getBounds();
-    const side = Math.max(...(['x', 'y', 'z'] as const).map((a) => bounds[a][1] - bounds[a][0]));
-    const world = this.view.worldBounds();
-    const span = Math.max(
-      world.x[1] - world.x[0],
-      world.y[1] - world.y[0],
-      world.z[1] - world.z[0],
-    );
     const group = new Group();
     group.name = 'robot-ellipsoid';
     for (const obj of objects) {
@@ -109,8 +76,6 @@ export class RobotEllipsoidSync {
         }
       }
     }
-    if (group.children.length === 0) return;
-    this.group = group;
-    this.view.addOverlay(group);
+    return group;
   }
 }

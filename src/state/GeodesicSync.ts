@@ -4,11 +4,10 @@ import type { Vec3 } from '../core/geodesic.ts';
 import { pointMesh } from '../geometry/markers.ts';
 import type { MeshData } from '../geometry/mesh.ts';
 import { tubeMesh } from '../geometry/tube.ts';
-import type { SceneView } from '../scene/SceneView.ts';
+import { OverlaySync, type OverlayMetrics } from './OverlaySync.ts';
 import { resolveObjects } from './analyze.ts';
 import { geodesicOf } from './geodesics.ts';
 import { useObjects } from './objects.ts';
-import { useSettings } from './settings.ts';
 
 /** Satırda gösterilen jeodezik okuması. */
 export interface GeodesicReadout {
@@ -46,49 +45,14 @@ function mesh(data: MeshData, color: string): Mesh {
  * noktası, istenirse yelpaze ve jeodezik çemberler. Satır, prob (açık yüzeyde nişan) ya da
  * aralık değişince karede bir kez yeniden hesaplanır.
  */
-export class GeodesicSync {
-  private readonly overlays = new Map<string, Group>();
-  private readonly unsubscribers: (() => void)[];
-  private frame = 0;
-
-  constructor(private readonly view: SceneView) {
-    const schedule = () => {
-      cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => this.rebuild());
-    };
-    this.unsubscribers = [
-      useObjects.subscribe((s, prev) => {
-        if (s.objects !== prev.objects) schedule();
-      }),
-      useSettings.subscribe((s, prev) => {
-        if (s.bounds !== prev.bounds || s.equalScale !== prev.equalScale) schedule();
-      }),
-    ];
-    schedule();
-  }
-
-  dispose() {
-    cancelAnimationFrame(this.frame);
-    this.unsubscribers.forEach((u) => u());
-    for (const g of this.overlays.values()) this.view.removeOverlay(g);
-    this.overlays.clear();
-  }
-
-  private rebuild() {
+export class GeodesicSync extends OverlaySync {
+  protected build({ k, span, bounds }: OverlayMetrics): Group | null {
     const { objects } = useObjects.getState();
     const resolution = resolveObjects(objects);
-    const bounds = this.view.getBounds();
-    const k = this.view.getScale();
-    const world = this.view.worldBounds();
-    const span = Math.max(
-      world.x[1] - world.x[0],
-      world.y[1] - world.y[0],
-      world.z[1] - world.z[0],
-    );
     const w = (p: Vec3): Vec3 => [p[0] * k[0], p[1] * k[1], p[2] * k[2]];
     const readouts: Record<string, GeodesicReadout> = {};
-    for (const g of this.overlays.values()) this.view.removeOverlay(g);
-    this.overlays.clear();
+    const all = new Group();
+    all.name = 'geodesics';
 
     for (const obj of objects) {
       if (!obj.visible) continue;
@@ -128,9 +92,9 @@ export class GeodesicSync {
         if (rings.length)
           group.add(mesh(tubeMesh(rings, span * CIRCLE_RADIUS, 6), GEODESIC_COLORS.circles));
       }
-      this.overlays.set(obj.id, group);
-      this.view.addOverlay(group);
+      all.add(group);
     }
     useGeodesics.setState(readouts, true);
+    return all;
   }
 }
