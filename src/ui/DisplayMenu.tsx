@@ -13,6 +13,7 @@ export function DisplayMenu() {
     ['dropLines', t.a11y.dropLines],
     ['fog', t.a11y.fog],
     ['oit', t.a11y.oit],
+    ['labels', t.a11y.labels],
   ] as const;
   const root = useRef<HTMLDivElement>(null);
 

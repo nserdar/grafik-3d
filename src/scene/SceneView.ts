@@ -139,6 +139,7 @@ export class SceneView {
   /** Projektör teması (sistem tercihinden bağımsız) ve eksen etiketi büyütmesi. */
   private projector = false;
   private labelScale = 1;
+  private readonly themeListeners = new Set<() => void>();
   private readonly viewListeners = new Set<() => void>();
   private viewportHeight = 1;
   private bottomInset = 0;
@@ -565,7 +566,8 @@ export class SceneView {
     cam.aspect = target.width / target.height;
     cam.clearViewOffset();
     cam.updateProjectionMatrix();
-    this.axes?.traverse((o) => {
+    // Tüm etiketler (eksenler ve katmanlardaki ad etiketleri)
+    this.scene.traverse((o) => {
       if (o instanceof Sprite) updateLabelScale(o, labelHeight / this.labelScale, FOV);
     });
 
@@ -837,10 +839,22 @@ export class SceneView {
     this.updateLabels();
   }
 
-  private updateLabels() {
-    this.axes?.traverse((o) => {
+  /** Sabit piksel boyutlu etiketlerin ölçeği (eksenler ve katmanlar); yeni etiketten sonra da çağrılır. */
+  updateLabels() {
+    this.scene.traverse((o) => {
       if (o instanceof Sprite) updateLabelScale(o, this.viewportHeight / this.labelScale, FOV);
     });
+  }
+
+  /** Etiket yazı rengi (tema). */
+  labelColor(): string {
+    return this.theme.label;
+  }
+
+  /** Tema (koyu/açık/projektör) değişince. */
+  onThemeChange(listener: () => void): () => void {
+    this.themeListeners.add(listener);
+    return () => this.themeListeners.delete(listener);
   }
 
   /** Görünüm tercihleri: projektör teması ve eksen etiketlerinin büyütmesi. */
@@ -859,6 +873,7 @@ export class SceneView {
   private onColorSchemeChange = () => {
     this.theme = this.themeOf();
     this.rebuildAxes();
+    this.themeListeners.forEach((l) => l());
     this.requestRender();
   };
 

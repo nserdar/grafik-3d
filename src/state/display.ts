@@ -16,6 +16,8 @@ export interface DisplayPrefs {
   fog: boolean;
   /** Ağırlıklı karışımlı sıradan bağımsız saydamlık (WBOIT). */
   oit: boolean;
+  /** Adlı nokta, çerçeve ve robotların sahnede ad etiketi. */
+  labels: boolean;
   /**
    * İleri araçlar (diferansiyel geometri: eğrilik boyaması, prob şekli, Gauss haritası, RMF,
    * eğri ekleri, jeodezik). Kapalıyken Temel (Calc III) düzey: yalnızca açık olanlar görünür.
@@ -30,6 +32,7 @@ export const DEFAULT_DISPLAY: DisplayPrefs = {
   dropLines: true,
   fog: false,
   oit: true,
+  labels: true,
   advanced: false,
 };
 

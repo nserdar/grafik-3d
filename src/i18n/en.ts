@@ -590,6 +590,7 @@ export const en: Messages = {
     depthCues: 'Depth cues',
     shadow: 'Contact shadow',
     dropLines: 'Drop lines from points',
+    labels: 'Name labels (points, frames, robots)',
     fog: 'Fog (distant parts fade)',
     oit: 'Advanced transparency (overlapping translucent surfaces)',
   },

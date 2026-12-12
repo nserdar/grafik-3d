@@ -22,6 +22,7 @@ import { PointDragSync } from '../state/PointDragSync.ts';
 import { DropLineSync } from '../state/DropLineSync.ts';
 import { DhStepSync } from '../state/DhStepSync.ts';
 import { ExerciseSync } from '../state/ExerciseSync.ts';
+import { LabelSync } from '../state/LabelSync.ts';
 import { IkSync } from '../state/IkSync.ts';
 import { RobotDragSync } from '../state/RobotDragSync.ts';
 import { RobotEllipsoidSync } from '../state/RobotEllipsoidSync.ts';
@@ -148,6 +149,7 @@ export function App() {
     const jacobians = new RobotJacobianSync(view);
     const ellipsoids = new RobotEllipsoidSync(view);
     const exercises = new ExerciseSync(view);
+    const labels = new LabelSync(view);
     const stopTrajectories = startTrajectoryPlayer();
     const workspaces = new RobotWorkspaceSync(view, getMeshClient());
     const robotDrags = new RobotDragSync(view);
@@ -193,6 +195,7 @@ export function App() {
       jacobians.dispose();
       ellipsoids.dispose();
       exercises.dispose();
+      labels.dispose();
       stopTrajectories();
       workspaces.dispose();
       robotDrags.dispose();

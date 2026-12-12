@@ -592,6 +592,7 @@ export const tr = {
     depthCues: 'Derinlik ipuçları',
     shadow: 'Temas gölgesi',
     dropLines: 'Noktalardan düşüş çizgileri',
+    labels: 'Ad etiketleri (noktalar, çerçeveler, robotlar)',
     fog: 'Sis (uzak parçalar solar)',
     oit: 'Gelişmiş saydamlık (iç içe yarı saydam yüzeyler)',
   },
