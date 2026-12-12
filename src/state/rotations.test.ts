@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { maxDifference } from '../core/dh.ts';
-import { formLatex, matrixLatex } from '../core/frameLatex.ts';
+import { angleLatex, formLatex, matrixLatex } from '../core/frameLatex.ts';
 import { axisAngle, eulerZYX, eulerZYZ, fromZYX, quaternion } from '../core/rotations.ts';
 import { resolveObjects } from './analyze.ts';
 import { EXAMPLES } from './examples.ts';
@@ -57,5 +57,29 @@ describe('gimbal kilidi örneği', () => {
       ];
       expect(outer.reduce((s, c, i) => s + c * normal[i]!, 0)).toBeCloseTo(0, 12);
     }
+  });
+});
+
+describe('sembolik açılar', () => {
+  it.each([
+    [Math.PI / 2, '\\frac{\\pi}{2}'],
+    [-Math.PI / 2, '-\\frac{\\pi}{2}'],
+    [Math.PI, '\\pi'],
+    [(3 * Math.PI) / 4, '\\frac{3\\pi}{4}'],
+    [-(5 * Math.PI) / 6, '-\\frac{5\\pi}{6}'],
+    [2 * Math.PI, '2\\pi'],
+    [Math.PI / 12, '\\frac{\\pi}{12}'],
+    [0, '0'],
+    [0.6, '0.6'],
+    [1.5707, '1.5707'],
+  ])('%f → %s', (v, latex) => expect(angleLatex(v)).toBe(latex));
+
+  it('derece alanından girilen 90° satıra π/2 olarak yazılır ve aynı çerçeveyi verir', () => {
+    const latex = formLatex('zyx', [0, (90 * Math.PI) / 180, (45 * Math.PI) / 180], [0, 0, 0]);
+    expect(latex).toContain('\\frac{\\pi}{2}');
+    expect(latex).toContain('\\frac{\\pi}{4}');
+    expect(maxDifference(frameOfLatex(latex), fromZYX(0, Math.PI / 2, Math.PI / 4))).toBeLessThan(
+      1e-12,
+    );
   });
 });
