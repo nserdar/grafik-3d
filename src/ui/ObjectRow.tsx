@@ -87,6 +87,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
 
   return (
     <li
+      data-object-id={obj.id}
       className={`obj${obj.visible ? '' : ' obj-hidden'}${linked ? ' obj-linked' : ''}`}
       onMouseEnter={() => setHighlightRow(obj.id)}
       onMouseLeave={() => setHighlightRow(null)}

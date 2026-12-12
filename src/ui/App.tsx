@@ -50,6 +50,19 @@ const CommandPalette = lazyNamed(() => import('./CommandPalette.tsx'), 'CommandP
 const SelfCheckDialog = lazyNamed(() => import('./SelfCheckDialog.tsx'), 'SelfCheckDialog');
 const ShortcutsDialog = lazyNamed(() => import('./ShortcutsDialog.tsx'), 'ShortcutsDialog');
 
+/** Tıklama sayılan en uzun süre (ms) ve en büyük kayma (px); daha uzunu döndürmedir. */
+const CLICK_MS = 350;
+const CLICK_PX = 5;
+/** Dokunmatikte satır vurgusunun süresi. */
+const TAP_HIGHLIGHT_MS = 1500;
+
+/** Listede satırı görünür alana getirir (telefonda kapalı panelde de kaydırılır). */
+function scrollToRow(id: string) {
+  document
+    .querySelector(`[data-object-id="${CSS.escape(id)}"]`)
+    ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
 export function App() {
   const [view, setView] = useState<SceneView | null>(null);
 
@@ -98,13 +111,39 @@ export function App() {
       });
     };
     const onLeave = () => useHighlight.getState().setScene(null);
+    // Kısa tıklama (döndürme sürüklemesi değil): nesnenin satırına kaydır; dokunmatikte üstüne
+    // gelme olmadığından satır bir süre vurgulanır.
+    let down: { x: number; y: number; t: number } | null = null;
+    let release = 0;
+    const onDown = (e: PointerEvent) => {
+      down = e.button === 0 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+    };
+    const onUp = (e: PointerEvent) => {
+      const d = down;
+      down = null;
+      if (!d || performance.now() - d.t > CLICK_MS) return;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_PX) return;
+      const id = view.pickObject(e.clientX, e.clientY);
+      if (!id) return;
+      scrollToRow(id);
+      if (e.pointerType !== 'mouse') {
+        useHighlight.getState().setScene(id);
+        clearTimeout(release);
+        release = window.setTimeout(() => useHighlight.getState().setScene(null), TAP_HIGHLIGHT_MS);
+      }
+    };
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointerup', onUp);
     const unsubscribe = useHighlight.subscribe((s) => view.setHighlight(s.row ?? s.scene));
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(release);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
+      el.removeEventListener('pointerdown', onDown);
+      el.removeEventListener('pointerup', onUp);
       unsubscribe();
     };
   }, [view]);
