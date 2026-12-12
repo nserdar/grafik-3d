@@ -10,11 +10,20 @@ import { OverlaySync, type OverlayMetrics } from './OverlaySync.ts';
 import { resolveObjects } from './analyze.ts';
 import { robotValues } from './dhStep.ts';
 import { useObjects } from './objects.ts';
-import { armScale, ikJoints, useRobotDrag } from './robotDrag.ts';
+import {
+  armScale,
+  ikJoints,
+  motionPlane,
+  projectToPlane,
+  useRobotDrag,
+  type MotionPlane,
+} from './robotDrag.ts';
 import { robotJoints } from './robotJoints.ts';
 
 const HANDLE_COLOR = [0.95, 0.75, 0.05] as const;
 const MISS_COLOR = [0.85, 0.08, 0.08] as const;
+/** |n · bakış| bunun altındaysa hareket düzlemi yandan görünüyor sayılır. */
+const EDGE_ON = 0.2;
 const PICK_PX_MOUSE = 14;
 const PICK_PX_TOUCH = 26;
 /** Yazılan eklem değeri ondalığı. */
@@ -26,7 +35,13 @@ const DECIMALS = 4;
  * duruşta kalır ve uçtan hedefe kırmızı çizgi çizilir.
  */
 export class RobotDragSync extends OverlaySync {
-  private drag: { pointerId: number; plane: Plane } | null = null;
+  private drag: {
+    pointerId: number;
+    /** İmlecin kesiştiği düzlem (dünya) */
+    plane: Plane;
+    /** Uç bir yüzeyde kalıyorsa (rank 2) hedef bu düzleme indirilir (veri) */
+    motion: MotionPlane | null;
+  } | null = null;
   private readonly container: HTMLElement;
 
   constructor(view: SceneView) {
@@ -100,11 +115,26 @@ export class RobotDragSync extends OverlaySync {
     if (!world) return;
     e.stopPropagation();
     e.preventDefault();
-    const normal = new Vector3();
-    this.view.camera.getWorldDirection(normal);
+    const view = new Vector3();
+    this.view.camera.getWorldDirection(view);
+    const motion = this.motion();
+    // Hareket düzlemi kameraya yeterince dönükse imleç doğrudan onun üstünde gezer (uç imlecin
+    // altında kalır); neredeyse yandan görünüyorsa ekran düzlemi + izdüşüm (kesişim kararsız).
+    let normal = view;
+    if (motion) {
+      const k = this.view.getScale();
+      const n = new Vector3(
+        motion.normal[0] / k[0],
+        motion.normal[1] / k[1],
+        motion.normal[2] / k[2],
+      );
+      n.normalize();
+      if (Math.abs(n.dot(view)) > EDGE_ON) normal = n;
+    }
     this.drag = {
       pointerId: e.pointerId,
       plane: new Plane().setFromNormalAndCoplanarPoint(normal, world),
+      motion,
     };
     try {
       this.container.setPointerCapture(e.pointerId);
@@ -127,8 +157,23 @@ export class RobotDragSync extends OverlaySync {
       .ray.intersectPlane(this.drag.plane, new Vector3());
     if (!hit) return;
     const k = this.view.getScale();
-    this.solve([hit.x / k[0], hit.y / k[1], hit.z / k[2]]);
+    const target: V3 = [hit.x / k[0], hit.y / k[1], hit.z / k[2]];
+    this.solve(this.drag.motion ? projectToPlane(target, this.drag.motion) : target);
   };
+
+  /** Etkin robotun hareket düzlemi (uç yalnızca bir yüzeyde gezebiliyorsa). */
+  private motion(): MotionPlane | null {
+    const { id } = useRobotDrag.getState();
+    const { objects } = useObjects.getState();
+    const obj = objects.find((o) => o.id === id);
+    const rows = obj ? robotValues(obj.id, resolveObjects(objects)) : null;
+    return obj && rows
+      ? motionPlane(
+          rows,
+          obj.dh.rows.map((r) => r.joint),
+        )
+      : null;
+  }
 
   /** Hedefe çöz ve eklem satırlarını tek güncellemede yaz. */
   solve(target: V3) {

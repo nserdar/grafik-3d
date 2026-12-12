@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DH } from '../core/dh.ts';
-import { dlsSolve, jacobian } from '../core/jacobian.ts';
+import { dlsSolve, jacobian, type V3 } from '../core/jacobian.ts';
 import { ROBOT_PRESETS } from '../core/robots.ts';
 import { resolveObjects } from './analyze.ts';
 import { robotValues } from './dhStep.ts';
 import { newObject, toPortable } from './objects.ts';
-import { armScale, ikJoints } from './robotDrag.ts';
+import { armScale, ikJoints, motionPlane, projectToPlane } from './robotDrag.ts';
 import { robotJoints } from './robotJoints.ts';
 import { workspaceJob } from './RobotWorkspaceSync.ts';
 import { decodeScene, encodeScene } from './share.ts';
@@ -115,5 +115,82 @@ describe('çalışma alanı işi', () => {
     expect(decodeScene(encodeScene(scene))!.objects[0]!.dh.workspace).toBe(20000);
     on.dh.workspace = 7;
     expect(decodeScene(encodeScene(scene))!.objects[0]!.dh.workspace).toBeUndefined();
+  });
+});
+
+describe('hareket düzlemi', () => {
+  const std = (theta: number, d: number, a: number, alpha: number) => ({
+    theta,
+    d,
+    a,
+    alpha,
+    convention: 'std' as const,
+  });
+  const dot = (a: readonly number[], b: readonly number[]) =>
+    a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+
+  it('düzlemsel 2R ve 3R: normal ±z, uçtan geçer; gergin (tekil) kolda da', () => {
+    for (const rows of [
+      [std(0.5, 0, 1, 0), std(0.9, 0, 0.8, 0)],
+      [std(0.5, 0, 1, 0), std(0.9, 0, 0.8, 0), std(-0.4, 0, 0.4, 0)],
+      [std(0.5, 0, 1, 0), std(0, 0, 0.8, 0)],
+    ]) {
+      const plane = motionPlane(
+        rows,
+        rows.map(() => 'R' as const),
+      )!;
+      expect(Math.abs(plane.normal[2])).toBeCloseTo(1, 9);
+      expect(plane.point[2]).toBeCloseTo(0, 12);
+    }
+  });
+
+  it('yükseltilmiş düzlemsel kol (d ≠ 0): düzlem uç yüksekliğinde', () => {
+    const rows = [std(0.3, 0.5, 1, 0), std(0.7, 0, 0.8, 0)];
+    const plane = motionPlane(rows, ['R', 'R'])!;
+    expect(plane.point[2]).toBeCloseTo(0.5, 12);
+    const p = projectToPlane([1, 1, 2], plane);
+    expect(p[2]).toBeCloseTo(0.5, 12);
+    expect(p[0]).toBeCloseTo(1, 12);
+  });
+
+  it('iki eklemli uzaysal kol: teğet düzlem iki J_v sütununu da içerir', () => {
+    const rows = [std(0.4, 0.3, 0, Math.PI / 2), std(0.8, 0, 0.7, 0)];
+    const plane = motionPlane(rows, ['R', 'R'])!;
+    const { columns } = jacobian(rows, ['R', 'R']);
+    for (const c of columns) expect(dot(c.v, plane.normal)).toBeCloseTo(0, 9);
+  });
+
+  it('uzaysal 3R ve Puma: hareket her yöne, düzlem yok', () => {
+    const arm = [std(0, 0.5, 0, Math.PI / 2), std(0.5, 0, 1, 0), std(-0.9, 0, 0.8, 0)];
+    expect(motionPlane(arm, ['R', 'R', 'R'])).toBeNull();
+    const { rows } = scene('puma');
+    expect(
+      motionPlane(
+        rows,
+        ROBOT_PRESETS.find((p) => p.id === 'puma')!.rows.map((r) => r.joint),
+      ),
+    ).toBeNull();
+  });
+
+  it('izdüşüm düzlem üstündeki noktayı değiştirmez, dışındakini dik indirir', () => {
+    const plane = { point: [0, 0, 1] as V3, normal: [0, 0, 1] as V3 };
+    expect(projectToPlane([0.3, -0.2, 1], plane)).toEqual([0.3, -0.2, 1]);
+    expect(projectToPlane([0.3, -0.2, 4], plane)).toEqual([0.3, -0.2, 1]);
+  });
+
+  it('düzlemsel 2R: ekran düzleminden gelen eğik hedef düzleme inince ulaşılabilir', () => {
+    const rows = [std(0.5, 0, 1, 0), std(0.9, 0, 0.8, 0)];
+    const types = ['R', 'R'] as const;
+    const plane = motionPlane(rows, [...types])!;
+    const { tip } = jacobian(rows, [...types]);
+    const oblique: V3 = [tip[0] - 0.1, tip[1] + 0.05, 0.2];
+    const joints = rows.map((r, row) => ({
+      row,
+      joint: 'R' as const,
+      value: r.theta,
+      limits: null,
+    }));
+    expect(dlsSolve(rows, [...types], joints, oblique).converged).toBe(false);
+    expect(dlsSolve(rows, [...types], joints, projectToPlane(oblique, plane)).converged).toBe(true);
   });
 });
