@@ -83,9 +83,14 @@ export interface SharedScene {
   camera?: { position: [number, number, number]; target: [number, number, number] };
   /** Sunum adımları: her biri ayrı bir sahne (satırlar, aralık, kamera). */
   steps?: SharedStep[];
+  /**
+   * Paylaşan İleri düzeydeydi: bağlantıyı açanda İleri araçlar açılır (zorla Temel'e
+   * indirilmez; düzey kişisel tercihtir).
+   */
+  advanced?: true;
 }
 
-export type SharedStep = Omit<SharedScene, 'steps'>;
+export type SharedStep = Omit<SharedScene, 'steps' | 'advanced'>;
 
 const VERSION = 1;
 const HASH_KEY = 's';
@@ -104,6 +109,8 @@ interface Compact extends CompactStep {
   v: number;
   /** Sunum adımları */
   st?: CompactStep[];
+  /** İleri araçlar açık paylaşıldı */
+  lv?: 1;
 }
 
 interface CompactStep {
@@ -134,6 +141,7 @@ interface CompactStep {
 export function encodeScene(scene: SharedScene): string {
   const compact: Compact = { v: VERSION, ...compactStep(scene) };
   if (scene.steps?.length) compact.st = scene.steps.map(compactStep);
+  if (scene.advanced) compact.lv = 1;
   return compressToEncodedURIComponent(JSON.stringify(compact));
 }
 
@@ -189,6 +197,7 @@ export function decodeScene(encoded: string): SharedScene | null {
       .map(decodeStep);
     if (steps.length > 0) scene.steps = steps;
   }
+  if (raw.lv === 1) scene.advanced = true;
   return scene;
 }
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SHADING } from '../core/shading.ts';
-import { DEFAULT_DISPLAY, parseDisplay } from './display.ts';
+import { DEFAULT_DISPLAY, parseDisplay, useDisplay } from './display.ts';
+import { applySharedScene } from './sceneUrl.ts';
+import { decodeScene, encodeScene } from './share.ts';
 import { advancedTools, type ToolContext } from './level.ts';
 import { newObject } from './objects.ts';
 
@@ -65,5 +67,28 @@ describe('Temel ↔ İleri katmanlama', () => {
   it('prob kapalıyken prob araçları uygulanamaz (sayılmaz)', () => {
     const ctx = { ...SURFACE, surfaceProbe: false };
     expect(advancedTools(newObject('z=xy'), ctx, false).hidden).toBe(2);
+  });
+});
+
+describe('düzey bağlantıda', () => {
+  const scene = (advanced?: true) => ({
+    objects: [],
+    bounds: { x: ['-5', '5'], y: ['-5', '5'], z: ['-5', '5'] } as const,
+    equalScale: false,
+    ...(advanced ? { advanced } : {}),
+  });
+
+  it('İleri bilgisi taşınır, Temel bağlantıda alan yazılmaz', () => {
+    expect(decodeScene(encodeScene(scene(true)))?.advanced).toBe(true);
+    expect(decodeScene(encodeScene(scene()))).not.toHaveProperty('advanced');
+  });
+
+  it('İleri bağlantı açanda İleri araçları açar; Temel bağlantı kimseyi indirmez', () => {
+    useDisplay.getState().set({ advanced: false });
+    applySharedScene(scene(true));
+    expect(useDisplay.getState().advanced).toBe(true);
+    applySharedScene(scene());
+    expect(useDisplay.getState().advanced).toBe(true);
+    useDisplay.getState().set({ advanced: false });
   });
 });

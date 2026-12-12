@@ -1,6 +1,7 @@
 import type { SceneView } from '../scene/SceneView.ts';
 import { toPortable, useObjects } from './objects.ts';
 import { usePresentation } from './presentation.ts';
+import { useDisplay } from './display.ts';
 import { useSettings } from './settings.ts';
 import { hashForScene, sceneFromHash, type SharedScene } from './share.ts';
 
@@ -13,6 +14,7 @@ export function applySharedScene(scene: SharedScene) {
   useSettings.getState().load(scene.bounds, scene.equalScale);
   usePresentation.getState().setSteps(scene.steps ?? []);
   pendingCamera = scene.camera;
+  if (scene.advanced) useDisplay.getState().set({ advanced: true });
 }
 
 /** Örneğin satırlarını mevcut sahneye ekler; kutu, kamera ve sunum adımları değişmez. */
@@ -43,6 +45,7 @@ export function currentScene(view: SceneView | null): SharedScene {
     equalScale,
     ...(view ? { camera: view.getCamera() } : {}),
     ...(steps.length > 0 ? { steps } : {}),
+    ...(useDisplay.getState().advanced ? { advanced: true as const } : {}),
   };
 }
 
