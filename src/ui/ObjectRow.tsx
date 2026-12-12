@@ -3,6 +3,7 @@ import './mathlive-static.css';
 import { Suspense, useCallback, useEffect } from 'react';
 import { classify, type Entry } from '../core/classify.ts';
 import { formatNumber } from '../core/format.ts';
+import { locateIssue, markLatex } from '../core/issueLocation.ts';
 import { type Issue } from '../core/issues.ts';
 import { useT } from '../i18n/index.ts';
 import { AudioTraceControls } from './AudioTraceControls.tsx';
@@ -419,6 +420,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             )}
           </div>
         )}
+        {issue && <IssueSpotView latex={obj.latex} issue={issue} />}
 
         {suggestions.length > 0 && (
           <div className="suggestions">
@@ -519,4 +521,26 @@ function sliderSuggestions(issue: Issue, defined: ReadonlySet<string>): string[]
 /** theta → \theta, a_1 → a_1 */
 function nameToLatex(name: string): string {
   return GREEK.test(name) ? `\\${name}` : name;
+}
+
+/**
+ * Hatanın ifadedeki yeri: satırın küçük bir kopyası, sorunlu ad ya da parantez vurgulu, eksik
+ * terimin yeri kutucukla. Görsel yardım: ekran okuyucu hata metnini okur (ad hatalarında ad
+ * zaten metinde).
+ */
+function IssueSpotView({ latex, issue }: { latex: string; issue: Issue }) {
+  const t = useT();
+  const spot = locateIssue(latex, issue);
+  if (!spot) return null;
+  let markup: string;
+  try {
+    markup = convertLatexToMarkup(markLatex(latex, spot));
+  } catch {
+    return null;
+  }
+  return (
+    <div className="issue-spot" title={t.issueSpot}>
+      <span aria-hidden dangerouslySetInnerHTML={{ __html: markup }} />
+    </div>
+  );
 }

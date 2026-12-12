@@ -744,6 +744,7 @@ export const tr = {
     compute: 'Hesaplama',
   } satisfies Record<IssueCategory | 'compute', string>,
   /** Hatalıyken sahnede soluk kalan son geçerli grafik için. */
+  issueSpot: 'Hatanın ifadedeki yeri',
   staleHint: 'son geçerli çizim soluk gösteriliyor',
 
   issues: {

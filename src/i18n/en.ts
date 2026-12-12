@@ -740,6 +740,7 @@ export const en: Messages = {
     unsupported: 'Unsupported',
     compute: 'Compute',
   },
+  issueSpot: 'Where the error is in the expression',
   staleHint: 'showing the last valid plot dimmed',
 
   issues: {
