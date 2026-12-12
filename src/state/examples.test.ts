@@ -85,3 +85,31 @@ describe('örnek galerisi', () => {
     expect(objects.at(-1)!.latex).toContain('\\sinh v');
   });
 });
+
+describe('sabit negatif eğrilikli klasikler', () => {
+  // Dini: a = 1, burgu b = 0,2 ⇒ K = −1/(a² + b²)
+  it.each([
+    ['pseudosphere', -1],
+    ['kuen', -1],
+    ['dini', -1 / 1.04],
+  ] as const)('%s: çizilen her düğümde K = %f', (id, expected) => {
+    const ex = EXAMPLES.find((e) => e.id === id)!;
+    const objects = fromPortable(ex.scene.objects);
+    const resolution = resolveObjects(objects);
+    const bounds = {
+      x: ex.scene.bounds.x.map(evaluateText) as [number, number],
+      y: ex.scene.bounds.y.map(evaluateText) as [number, number],
+      z: ex.scene.bounds.z.map(evaluateText) as [number, number],
+    };
+    const job = jobFor(objects[0]!, bounds, resolution, 'draft')!;
+    if (job.kind !== 'surface' || !job.curvature) throw new Error('eğrilikli yüzey işi yok');
+    const K = curvatureValues(runJob(job), job.curvature, job.params);
+    let checked = 0;
+    for (const k of K) {
+      if (!Number.isFinite(k)) continue;
+      expect(k).toBeCloseTo(expected, 6);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(100);
+  });
+});

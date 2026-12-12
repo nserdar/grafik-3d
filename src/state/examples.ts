@@ -334,11 +334,27 @@ const BASE_EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'kuen',
+    group: 'classics',
+    title: {
+      tr: 'Kuen yüzeyi (K = −1, kendini keser)',
+      en: "Kuen's surface (K = −1, self-intersecting)",
+    },
+    scene: scene(
+      rows([
+        '\\left(\\frac{2\\left(\\cos u+u\\sin u\\right)\\sin v}{1+u^2\\sin^2v},\\frac{2\\left(\\sin u-u\\cos u\\right)\\sin v}{1+u^2\\sin^2v},\\ln\\left(\\tan\\frac{v}{2}\\right)+\\frac{2\\cos v}{1+u^2\\sin^2v}\\right)',
+        { u: ['-4.5', '4.5'], v: ['0.05', '3.09'], shading: CURVATURE },
+      ]),
+      { x: ['-2.5', '2.5'], y: ['-2.5', '2.5'], z: ['-1.5', '3.5'] },
+      true,
+    ),
+  },
+  {
     id: 'dini',
     group: 'classics',
     title: {
-      tr: 'Dini yüzeyi (burgulu psödoküre, K = −1)',
-      en: "Dini's surface (twisted pseudosphere, K = −1)",
+      tr: 'Dini yüzeyi (burgulu psödoküre, sabit K = −1/(1 + 0,2²) ≈ −0,96)',
+      en: "Dini's surface (twisted pseudosphere, constant K = −1/(1 + 0.2²) ≈ −0.96)",
     },
     scene: scene(
       rows([
