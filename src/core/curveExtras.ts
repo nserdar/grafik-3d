@@ -8,15 +8,17 @@ import type { Vec3 } from './probe.ts';
  * - eğrilik tarağı: her noktada −κN yönünde κ ile orantılı diş, uçları birleşik;
  * - salınım küresi: eğriye 3. mertebeden değen küre, merkez r + ρN + (ρ′/τ)B,
  *   yarıçap √(ρ² + (ρ′/τ)²) (ρ = 1/κ, ρ′ = dρ/ds; düzlemsel eğride τ = 0: tanımsız);
- * - Darboux vektörü ω = τT + κB: Frenet çerçevesinin birim yay başına açısal hızı.
+ * - Darboux vektörü ω = τT + κB: Frenet çerçevesinin birim yay başına açısal hızı;
+ * - κ(t), τ(t) grafiği: parametre boyunca eğrilik ve burulma.
  */
-export type CurveExtra = 'evolute' | 'tantrix' | 'comb' | 'sphere' | 'darboux';
+export type CurveExtra = 'evolute' | 'tantrix' | 'comb' | 'sphere' | 'darboux' | 'plot';
 export const CURVE_EXTRAS: readonly CurveExtra[] = [
   'evolute',
   'tantrix',
   'comb',
   'sphere',
   'darboux',
+  'plot',
 ];
 
 const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]];

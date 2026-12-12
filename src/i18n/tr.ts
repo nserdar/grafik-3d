@@ -250,6 +250,7 @@ export const tr = {
     comb: 'Eğrilik tarağı',
     sphere: 'Salınım küresi',
     darboux: 'Darboux',
+    plot: 'κ(t), τ(t)',
     titles: {
       evolute: 'Evolüt: eğrilik merkezlerinin yolu r + N/κ',
       tantrix:
@@ -257,8 +258,11 @@ export const tr = {
       comb: 'Eğrilik tarağı: diş boyu κ ile orantılı, eğrilik merkezinin tersine',
       sphere: 'Salınım küresi: eğriye 3. mertebeden değen küre (düzlemsel eğride yok)',
       darboux: 'Darboux vektörü ω = τT + κB: Frenet çerçevesinin açısal hızı (yay başına)',
+      plot: 'Eğrilik κ(t) ve burulma τ(t) grafiği; grafiğe dokunup sürükleyerek probu taşıyın',
     },
     tantrixTitle: 'Tantriks T(t)',
+    plotLabel: (name: string, lo: string, hi: string) =>
+      `${name} grafiği, ${lo} ile ${hi} arası; imleç probun t değerinde`,
     sphereRow: (c: string, r: string) => `${c}  R = ${r}`,
     sphereNone: 'tanımsız (τ = 0: düzlemsel nokta)',
     darbouxRow: (w: string, n: string) => `${w}  |ω| = √(κ² + τ²) = ${n}`,

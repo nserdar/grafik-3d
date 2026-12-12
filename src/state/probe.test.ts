@@ -89,6 +89,31 @@ describe('eğri probu', () => {
     expect(p.kind === 'curve' && p.t).toBeCloseTo(2 * Math.PI);
   });
 
+  it('κ(t), τ(t) grafiği: helis boyunca sabit κ = 2/4,25, τ = 0,5/4,25', () => {
+    const o = curve(1);
+    const on = { ...o, probe: { ...o.probe, extras: ['plot' as const] } };
+    const p = probeOf(on, resolveObjects([on]), DEFAULT_BOUNDS)!;
+    if (p.kind !== 'curve') throw new Error('eğri değil');
+    const plot = p.extras.plot!;
+    expect(plot.t[0]).toBeCloseTo(0);
+    expect(plot.t[plot.t.length - 1]).toBeCloseTo(2 * Math.PI);
+    plot.kappa.forEach((k) => expect(k).toBeCloseTo(2 / 4.25, 8));
+    plot.tau.forEach((k) => expect(k).toBeCloseTo(0.5 / 4.25, 5));
+  });
+
+  it('κ(t) grafiği: düzlemsel eğride τ = 0, dönüm noktasında κ = 0', () => {
+    const o = newObject('\\left(t,t^3,0\\right)');
+    const on = { ...o, probe: { ...DEFAULT_PROBE, enabled: true, extras: ['plot' as const] } };
+    const p = probeOf(on, resolveObjects([on]), DEFAULT_BOUNDS)!;
+    if (p.kind !== 'curve') throw new Error('eğri değil');
+    const { t, kappa, tau } = p.extras.plot!;
+    // κ = 6|t| / (1 + 9t⁴)^{3/2}
+    t.forEach((x, i) => {
+      expect(kappa[i]).toBeCloseTo((6 * Math.abs(x)) / (1 + 9 * x ** 4) ** 1.5, 6);
+      if (Number.isFinite(tau[i])) expect(tau[i]).toBeCloseTo(0, 6);
+    });
+  });
+
   it('probeable: eğri', () => {
     expect(probeable(classify('(t, t^2, 0)'))).toBe(true);
   });

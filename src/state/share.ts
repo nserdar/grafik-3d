@@ -420,6 +420,7 @@ const EXTRA_CODES: Record<CurveExtra, string> = {
   comb: 'c',
   sphere: 's',
   darboux: 'd',
+  plot: 'g',
 };
 
 function probeSettings(v: unknown): ProbeSettings {

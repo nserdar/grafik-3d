@@ -14,6 +14,7 @@ import { FLUX_COLORS } from '../state/FluxSync.ts';
 import { probeOf, type AnyProbe, type CurveView } from '../state/probe.ts';
 import { useSettings } from '../state/settings.ts';
 import { useGauss } from '../state/GaussSync.ts';
+import { LinePlot } from './LinePlot.tsx';
 
 /** Probların değerleri: nokta, gradyan, yönlü türev, normal ve teğet düzlem. */
 export function ProbeHud() {
@@ -40,7 +41,7 @@ export function ProbeHud() {
         <section key={obj.id} aria-label={t.probe.title(index + 1)}>
           <h2>{t.probe.title(index + 1)}</h2>
           {probe.kind === 'curve' ? (
-            <CurveRows probe={probe} />
+            <CurveRows id={obj.id} probe={probe} />
           ) : (
             <>
               <SurfaceRows probe={probe} />
@@ -365,7 +366,7 @@ const n3 = (v: number) => (Number.isFinite(v) ? formatNumber(v, 3) : '—');
 const vec = (v: readonly number[] | null) => (v ? vectorText(v) : '—');
 
 /** Eğri: konum, hız, ivme, Frenet çerçevesi, κ, τ, salınım çemberi, a_T/a_N, yay uzunluğu. */
-function CurveRows({ probe }: { probe: CurveView }) {
+function CurveRows({ id, probe }: { id: string; probe: CurveView }) {
   const t = useT();
   const warning =
     probe.speed === 0 ? t.probe.cusp : probe.curvature === 0 ? t.probe.straight : null;
@@ -445,7 +446,55 @@ function CurveRows({ probe }: { probe: CurveView }) {
         )}
       </dl>
       {warning && <p className="probe-warning">{warning}</p>}
+      {probe.extras.plot && <CurvaturePlots id={id} t={probe.t} plot={probe.extras.plot} />}
     </>
+  );
+}
+
+/** κ(t) ve τ(t) küçük çoklu grafikleri: ortak t ekseni, imleç prob, sürüklemek probu taşır. */
+function CurvaturePlots({
+  id,
+  t: at,
+  plot,
+}: {
+  id: string;
+  t: number;
+  plot: NonNullable<CurveView['extras']['plot']>;
+}) {
+  const t = useT();
+  const [hover, setHover] = useState<number | null>(null);
+  const scrub = (v: number) => {
+    const obj = useObjects.getState().objects.find((o) => o.id === id);
+    if (obj) useObjects.getState().update(id, { probe: { ...obj.probe, t: v } });
+  };
+  const common = {
+    times: plot.t,
+    cursor: at,
+    hover,
+    onHover: setHover,
+    onScrub: scrub,
+  };
+  return (
+    <div className="trajectory-plots curvature-plots">
+      <LinePlot
+        {...common}
+        title="κ(t)"
+        series={[{ key: 'k', color: PROBE_COLORS.circle, values: plot.kappa }]}
+        label={(lo, hi) => t.curveExtras.plotLabel('κ(t)', lo, hi)}
+      />
+      <LinePlot
+        {...common}
+        title="τ(t)"
+        robust
+        series={[{ key: 'tau', color: PROBE_COLORS.B, values: plot.tau }]}
+        label={(lo, hi) => t.curveExtras.plotLabel('τ(t)', lo, hi)}
+      />
+      <div className="trajectory-axis">
+        <span>{n3(plot.t[0] ?? 0)}</span>
+        <span>t = {n3(hover ?? at)}</span>
+        <span>{n3(plot.t[plot.t.length - 1] ?? 0)}</span>
+      </div>
+    </div>
   );
 }
 

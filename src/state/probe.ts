@@ -65,6 +65,8 @@ export interface CurveExtrasView {
   comb?: { base: Vec3; tip: Vec3 }[];
   sphere?: { center: Vec3; radius: number } | null;
   darboux?: Vec3 | null;
+  /** κ(t), τ(t) örnekleri (tanımsız yerde NaN) */
+  plot?: { t: number[]; kappa: number[]; tau: number[] };
 }
 
 /** Ekler için eğri boyunca örnek sayısı. */
@@ -265,12 +267,28 @@ function curveExtras(
   if (wanted.length === 0) return {};
   const on = (e: CurveExtra) => wanted.includes(e);
   const samples =
-    on('evolute') || on('tantrix') || on('comb') ? curveSamples(jet, range, EXTRA_SAMPLES) : [];
+    on('evolute') || on('tantrix') || on('comb') || on('plot')
+      ? curveSamples(jet, range, EXTRA_SAMPLES)
+      : [];
   return {
     ...(on('evolute') ? { evolute: evolute(samples, EVOLUTE_REACH * boxSpan) } : {}),
     ...(on('tantrix') ? { tantrix: tantrix(samples) } : {}),
     ...(on('comb') ? { comb: curvatureComb(samples, COMB_LENGTH * boxSpan) } : {}),
     ...(on('sphere') ? { sphere: osculatingSphere(jet, probe, range[0]) } : {}),
     ...(on('darboux') ? { darboux: darboux(probe) } : {}),
+    ...(on('plot') ? { plot: curvaturePlot(samples, range) } : {}),
+  };
+}
+
+/** κ(t), τ(t) örnekleri: tekil noktada (|v| = 0) ikisi de, κ ≈ 0'da τ tanımsız (NaN). */
+export function curvaturePlot(
+  samples: readonly (CurveProbe | null)[],
+  range: readonly [number, number],
+): { t: number[]; kappa: number[]; tau: number[] } {
+  const n = samples.length - 1;
+  return {
+    t: samples.map((s, i) => s?.t ?? range[0] + ((range[1] - range[0]) * i) / n),
+    kappa: samples.map((s) => s?.curvature ?? NaN),
+    tau: samples.map((s) => s?.torsion ?? NaN),
   };
 }

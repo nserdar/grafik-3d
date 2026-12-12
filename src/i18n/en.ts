@@ -247,6 +247,7 @@ export const en: Messages = {
     comb: 'Curvature comb',
     sphere: 'Osculating sphere',
     darboux: 'Darboux',
+    plot: 'κ(t), τ(t)',
     titles: {
       evolute: 'Evolute: the path of the centres of curvature r + N/κ',
       tantrix:
@@ -255,8 +256,10 @@ export const en: Messages = {
       sphere: 'Osculating sphere: the sphere with third-order contact (none on a planar curve)',
       darboux:
         'Darboux vector ω = τT + κB: angular velocity of the Frenet frame (per unit arc length)',
+      plot: 'Plot of curvature κ(t) and torsion τ(t); tap or drag on the plot to move the probe',
     },
     tantrixTitle: 'Tantrix T(t)',
+    plotLabel: (name, lo, hi) => `${name} chart, from ${lo} to ${hi}; cursor at the probe's t`,
     sphereRow: (c, r) => `${c}  R = ${r}`,
     sphereNone: 'undefined (τ = 0: planar point)',
     darbouxRow: (w, n) => `${w}  |ω| = √(κ² + τ²) = ${n}`,
