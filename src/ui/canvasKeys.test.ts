@@ -28,6 +28,19 @@ describe('tuval tuşları', () => {
     expect(key('?')).toEqual({ type: 'describe' });
   });
 
+  it('J L I K probu taşır, [ ] yönü çevirir; Shift ince adım', () => {
+    expect(key('l')).toEqual({ type: 'probe', dx: 1, dy: 0, turn: 0 });
+    expect(key('J')).toEqual({ type: 'probe', dx: -1, dy: 0, turn: 0 });
+    expect(key('I', { shiftKey: true })).toEqual({ type: 'probe', dx: 0, dy: 0.2, turn: 0 });
+    expect(key('k')).toEqual({ type: 'probe', dx: 0, dy: -1, turn: 0 });
+    expect(key('[')).toMatchObject({ type: 'probe', dx: 0, dy: 0 });
+    expect((key(']') as { turn: number }).turn).toBeCloseTo((-15 * Math.PI) / 180, 12);
+    expect((key('{', { shiftKey: true }) as { turn: number }).turn).toBeCloseTo(
+      (5 * Math.PI) / 180,
+      12,
+    );
+  });
+
   it('Ctrl/Cmd/Alt kısayollarına ve diğer tuşlara dokunmaz', () => {
     expect(key('ArrowLeft', { metaKey: true })).toBeNull();
     expect(key('+', { ctrlKey: true })).toBeNull();

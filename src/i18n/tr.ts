@@ -552,6 +552,8 @@ export const tr = {
     rotate: 'Döndür / eğ',
     zoom: 'Yakınlaş / uzaklaş',
     pan: 'Kaydır',
+    probeMove: 'Probu taşı (eğride t, parametrik yüzeyde u, v)',
+    probeTurn: 'Prob yönünü çevir (z = f(x, y))',
     views: 'Ana görünüm / hazır görünümler',
     fine: 'İnce adım',
     describe: 'Sahne özetini oku',
@@ -580,7 +582,11 @@ export const tr = {
   a11y: {
     canvasRole: '3B sahne',
     canvasLabel: 'Grafik sahnesi',
-    keys: '← → döndür · ↑ ↓ eğ · + − yakınlaş · W A S D kaydır · 0 ana görünüm · 1–4 hazır görünümler · Shift ince adım · ? özet',
+    keys: '← → döndür · ↑ ↓ eğ · + − yakınlaş · W A S D kaydır · 0 ana görünüm · 1–4 hazır görünümler · J L I K probu taşı · [ ] prob yönü · Shift ince adım · ? özet',
+    noProbe:
+      'Açık prob yok: satırda “Teğet düzlem” ya da “Frenet çerçevesi ve eğrilik” kutusunu açın.',
+    probe: 'Prob',
+    slope: 'eğim',
     view: (azimuth: number, elevation: number, distance: string) =>
       `Görünüm: yatay ${azimuth}°, yükseklik ${elevation}°, uzaklık ${distance}`,
     summaryTitle: 'Sahne özeti',

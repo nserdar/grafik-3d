@@ -40,6 +40,8 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
         ['+ −', s.zoom],
         ['W A S D', s.pan],
         ['0 · 1–4', s.views],
+        ['J L I K', s.probeMove],
+        ['[ ]', s.probeTurn],
         ['Shift', s.fine],
         ['?', s.describe],
       ],

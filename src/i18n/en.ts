@@ -548,6 +548,8 @@ export const en: Messages = {
     rotate: 'Rotate / tilt',
     zoom: 'Zoom in / out',
     pan: 'Pan',
+    probeMove: 'Move the probe (t on a curve, u, v on a parametric surface)',
+    probeTurn: 'Turn the probe direction (z = f(x, y))',
     views: 'Home view / preset views',
     fine: 'Fine step',
     describe: 'Read the scene summary',
@@ -577,7 +579,10 @@ export const en: Messages = {
   a11y: {
     canvasRole: '3D scene',
     canvasLabel: 'Graph scene',
-    keys: '← → rotate · ↑ ↓ tilt · + − zoom · W A S D pan · 0 home view · 1–4 preset views · Shift fine step · ? summary',
+    keys: '← → rotate · ↑ ↓ tilt · + − zoom · W A S D pan · 0 home view · 1–4 preset views · J L I K move probe · [ ] probe direction · Shift fine step · ? summary',
+    noProbe: 'No probe is on: tick “Tangent plane” or “Frenet frame and curvature” on a row.',
+    probe: 'Probe',
+    slope: 'slope',
     view: (azimuth, elevation, distance) =>
       `View: azimuth ${azimuth}°, elevation ${elevation}°, distance ${distance}`,
     summaryTitle: 'Scene summary',

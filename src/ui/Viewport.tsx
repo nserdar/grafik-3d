@@ -5,6 +5,12 @@ import { SceneView } from '../scene/SceneView.ts';
 import { usePresentation } from '../state/presentation.ts';
 import { announce } from './announce.ts';
 import { canvasAction } from './canvasKeys.ts';
+import { probeSpeech } from './probeSpeech.ts';
+import { resolveObjects } from '../state/analyze.ts';
+import { useObjects } from '../state/objects.ts';
+import { probeOf } from '../state/probe.ts';
+import { keyboardProbe, stepProbe } from '../state/probeKeys.ts';
+import { useSettings } from '../state/settings.ts';
 import { SUMMARY_ID } from './SceneSummary.tsx';
 
 const KEYS_ID = 'canvas-keys';
@@ -41,6 +47,28 @@ export function Viewport({ onReady }: { onReady: (view: SceneView | null) => voi
     }, VIEW_ANNOUNCE_MS);
   };
 
+  /** Klavyeyle prob: ilk açık probu taşır, durunca yeni değerleri duyurur. */
+  const moveProbe = (move: { dx: number; dy: number; turn: number }) => {
+    const { objects, update } = useObjects.getState();
+    const bounds = useSettings.getState().bounds;
+    const resolution = resolveObjects(objects);
+    const target = keyboardProbe(objects, resolution, bounds);
+    if (!target) {
+      announce(t.a11y.noProbe);
+      return;
+    }
+    const next = stepProbe(target.obj, resolution, bounds, move);
+    if (!next) return;
+    update(target.obj.id, { probe: next });
+    clearTimeout(announceTimer.current);
+    announceTimer.current = window.setTimeout(() => {
+      const objs = useObjects.getState().objects;
+      const obj = objs.find((o) => o.id === target.obj.id);
+      const p = obj && probeOf(obj, resolveObjects(objs), useSettings.getState().bounds);
+      if (p) announce(probeSpeech(p, t));
+    }, VIEW_ANNOUNCE_MS);
+  };
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     const view = viewRef.current;
     const action = view && canvasAction(e);
@@ -53,7 +81,10 @@ export function Viewport({ onReady }: { onReady: (view: SceneView | null) => voi
     else if (action.type === 'zoom') view.zoomBy(action.factor);
     else if (action.type === 'pan') view.panBy(action.dx, action.dy);
     else if (action.type === 'view') view.setView(action.preset);
-    else {
+    else if (action.type === 'probe') {
+      moveProbe(action);
+      return;
+    } else {
       // Özet ve tuşlar: gizli özet bölgesinin metni duyurulur
       const summary = document.getElementById(SUMMARY_ID)?.textContent ?? '';
       announce(`${summary} ${t.a11y.keys}`);
