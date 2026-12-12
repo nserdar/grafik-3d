@@ -303,7 +303,7 @@ describe('renk haritası ve curl okları', () => {
   it('gidiş-dönüş; tanınmayan büyüklük varsayılana döner', () => {
     const field = {
       ...DEFAULT_FIELD,
-      map: { quantity: 'div' as const, axis: 'x' as const, at: 'a' },
+      map: { quantity: 'div' as const, axis: 'x' as const, at: 'a', contours: true },
       curlArrows: true,
     };
     const s = { ...scene, objects: [obj('F=(y,x,0)', { field })] };

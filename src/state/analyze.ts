@@ -348,7 +348,12 @@ export function fieldOptions(
   if (settings.map.quantity !== 'none') {
     const at = evaluateConstant(settings.map.at, params);
     if (!Number.isFinite(at)) return null;
-    map = { quantity: settings.map.quantity, axis: settings.map.axis, at };
+    map = {
+      quantity: settings.map.quantity,
+      axis: settings.map.axis,
+      at,
+      contours: settings.map.contours === true,
+    };
   }
   return {
     scale,

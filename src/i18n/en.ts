@@ -189,6 +189,9 @@ export const en: Messages = {
     map: 'Slice color map',
     maps: { none: 'No color map', div: 'div F map', curl: '|curl F| map', magnitude: '|F| map' },
     mapPlane: 'Map plane',
+    mapContours: 'Contours',
+    mapContoursTitle:
+      'Level lines on the map at multiples of a round step (including zero on the diverging scale)',
     streamlines: 'Streamlines',
     seeding: 'Seeding',
     seedings: {

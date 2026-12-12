@@ -549,6 +549,7 @@ function mapSettings(v: unknown): FieldSettings['map'] {
     quantity: MAP_QUANTITIES.includes(v.quantity as 'div') ? (v.quantity as 'div') : d.quantity,
     axis: AXES3.includes(v.axis as 'x') ? (v.axis as 'x' | 'y' | 'z') : d.axis,
     at: text(v.at, LIMITS.range) ?? d.at,
+    ...(v.contours === true ? { contours: true } : {}),
   };
 }
 

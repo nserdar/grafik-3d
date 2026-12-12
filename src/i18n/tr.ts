@@ -193,6 +193,9 @@ export const tr = {
       magnitude: '|F| haritası',
     },
     mapPlane: 'Harita düzlemi',
+    mapContours: 'Kontur',
+    mapContoursTitle:
+      'Haritada eş değer çizgileri: yuvarlak adımın katlarında (ıraksak ölçekte sıfır dahil)',
     streamlines: 'Akım çizgileri',
     seeding: 'Tohumlama',
     seedings: {

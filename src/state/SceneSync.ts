@@ -175,6 +175,7 @@ export class SceneSync {
           ...(mesh.particle ? { particle: mesh.particle } : {}),
           ...(magnitude ? { magnitude } : {}),
           ...(map?.range ? { mapRange: map.range } : {}),
+          ...(map?.contourStep ? { mapStep: map.contourStep } : {}),
           ...(mesh.curvatureRange ? { curvature: mesh.curvatureRange } : {}),
           ...(mesh.curvatureStats ? { curvatureStats: mesh.curvatureStats } : {}),
         };

@@ -1,6 +1,9 @@
 import type { Bounds } from '../core/bounds.ts';
 import type { Axis } from '../core/classify.ts';
 import { planeAxes, planePoint, viridis } from './field.ts';
+import { niceStep } from '../core/ticks.ts';
+import { zeroSet } from './contour.ts';
+import type { Point3 } from './curve.ts';
 import type { MeshData } from './mesh.ts';
 
 /**
@@ -9,7 +12,7 @@ import type { MeshData } from './mesh.ts';
  *
  * - İşaretli büyüklük (div F) ıraksak ölçekle, sıfır beyaz ve aralık sıfıra göre simetrik.
  * - İşaretsiz büyüklükler (|curl F|, |F|) viridis ile.
- * Tanımsız düğümler gri.
+ * Tanımsız düğümler gri. İstenirse yuvarlak düzeylerde kontur çizgileri (koyu ince tüpler).
  */
 
 export type MapScale = 'diverging' | 'sequential';
@@ -41,7 +44,7 @@ export function sliceMap(
   bounds: Bounds,
   scale: MapScale,
   n = 96,
-): MeshData {
+): MeshData & { values: Float64Array } {
   const [a, b] = planeAxes(axis);
   const names = ['x', 'y', 'z'] as const;
   const [u0, u1] = bounds[names[a]];
@@ -72,7 +75,48 @@ export function sliceMap(
   }
   const normals = new Float32Array(3 * count);
   for (let k = 0; k < count; k++) normals.set(normal, 3 * k);
-  return { positions, normals, indices, colors, unlit: true, ...(shown ? { range: shown } : {}) };
+  return {
+    positions,
+    normals,
+    indices,
+    colors,
+    unlit: true,
+    values,
+    ...(shown ? { range: shown } : {}),
+  };
+}
+
+/**
+ * Kontur düzeyleri: gösterilen aralıkta (lo, hi) yuvarlak adımın tam katları (yaklaşık 8 düzey;
+ * ıraksak ölçekte sıfır da bir düzey). Aralık boşsa düzey yok.
+ */
+export function contourLevels(range: readonly [number, number]): {
+  step: number;
+  levels: number[];
+} {
+  const [lo, hi] = range;
+  if (!(hi > lo)) return { step: 0, levels: [] };
+  const step = niceStep(hi - lo, 8);
+  const levels: number[] = [];
+  for (let k = Math.ceil(lo / step); k * step <= hi; k++) {
+    const c = k * step;
+    // Uçtaki düzey (kırpılmış aralığın sınırı) çizilmez: orada çizgi rastgele parçalanır
+    if (c > lo && c < hi) levels.push(Math.abs(c) < 1e-12 * step ? 0 : c);
+  }
+  return { step, levels };
+}
+
+/** Dilim haritasında kontur çizgileri: her düzey için değer − c'nin sıfır kümesi. */
+export function mapContours(
+  mesh: MeshData,
+  values: Float64Array,
+  levels: readonly number[],
+): Point3[][] {
+  const shifted = new Float64Array(values.length);
+  return levels.flatMap((c) => {
+    for (let k = 0; k < values.length; k++) shifted[k] = values[k]! - c;
+    return zeroSet(mesh, shifted);
+  });
 }
 
 /**

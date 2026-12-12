@@ -37,6 +37,8 @@ export interface MeshData {
   curvatureStats?: CurvatureStats;
   /** Renk ölçeğinin değer aralığı (akım çizgilerinde |F|, dilim haritasında gösterilen büyüklük). */
   range?: [number, number];
+  /** Dilim haritasında kontur aralığı (düzeyler bunun katları). */
+  contourStep?: number;
   /** Nesne rengi yerine bu renk (curl okları gibi ayrı katmanlar). */
   color?: string;
   /** Işıksız çiz: renk haritasında renkler gölgelenmeden okunsun. */

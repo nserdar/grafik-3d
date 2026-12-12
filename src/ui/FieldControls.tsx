@@ -23,12 +23,14 @@ export function FieldControls({
   value,
   magnitude,
   mapRange,
+  mapStep,
   charges,
   onChange,
 }: {
   value: FieldSettings;
   magnitude: readonly [number, number] | undefined;
   mapRange: readonly [number, number] | undefined;
+  mapStep: number | undefined;
   /** Alan nokta yüklerinden kurulmuş: yük tohumlaması ve eşpotansiyeller sunulur. */
   charges: boolean;
   onChange: (patch: Partial<FieldSettings>) => void;
@@ -198,6 +200,15 @@ export function FieldControls({
                 {formatNumber(mapRange[1], 3)}
               </span>
             )}
+            <label className="field-check" title={t.field.mapContoursTitle}>
+              <input
+                type="checkbox"
+                checked={value.map.contours === true}
+                onChange={(e) => onChange({ map: { ...value.map, contours: e.target.checked } })}
+              />
+              {t.field.mapContours}
+              {value.map.contours && mapStep ? ` (Δ = ${formatNumber(mapStep, 3)})` : ''}
+            </label>
           </>
         )}
       </div>

@@ -336,6 +336,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             value={obj.field}
             magnitude={drawState?.magnitude}
             mapRange={drawState?.mapRange}
+            mapStep={drawState?.mapStep}
             charges={entry.kind === 'field' && Boolean(entry.sources)}
             onChange={(patch) => update(obj.id, { field: { ...obj.field, ...patch } })}
           />

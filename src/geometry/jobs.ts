@@ -6,7 +6,7 @@ import { sampleCurve, type Point3 } from './curve.ts';
 import { vectorField, type FieldFn, type FieldOptions } from './field.ts';
 import { biotSavart, numericJacobian, type Wire } from '../core/biotSavart.ts';
 import { coulombPotential } from '../core/charges.ts';
-import { sliceMap } from './sliceMap.ts';
+import { contourLevels, mapContours, sliceMap } from './sliceMap.ts';
 import { streamlineMesh } from './streamlines.ts';
 import { zeroSet } from './contour.ts';
 import { linkPart, mergePainted, triadParts } from './frameMesh.ts';
@@ -442,16 +442,37 @@ function buildMesh(job: MeshJob): MeshData {
                 ? (x: number, y: number, z: number) => Math.hypot(...curl(x, y, z))
                 : null;
         if (g) {
+          const { values, ...plane } = sliceMap(
+            g,
+            map.axis,
+            map.at,
+            job.bounds,
+            map.quantity === 'div' ? 'diverging' : 'sequential',
+          );
+          const contours = map.contours && plane.range ? contourLevels(plane.range) : null;
           extras.push({
-            ...sliceMap(
-              g,
-              map.axis,
-              map.at,
-              job.bounds,
-              map.quantity === 'div' ? 'diverging' : 'sequential',
-            ),
+            ...plane,
             role: 'map',
+            ...(contours?.step ? { contourStep: contours.step } : {}),
           });
+          if (contours?.levels.length) {
+            const k = job.scale;
+            const world = scaleBounds(job.bounds, k);
+            const span = Math.max(
+              world.x[1] - world.x[0],
+              world.y[1] - world.y[0],
+              world.z[1] - world.z[0],
+            );
+            const lines = mapContours(plane, values, contours.levels).map((l) =>
+              l.map((q) => [q[0] * k[0], q[1] * k[1], q[2] * k[2]] as Point3),
+            );
+            if (lines.length)
+              extras.push({
+                ...toDataSpace(tubeMesh(lines, span * CONTOUR_RADIUS, 6), k),
+                color: MAP_CONTOUR_COLOR,
+                role: 'map',
+              });
+          }
         }
       }
       const eq = job.options.equipotential;
@@ -576,6 +597,9 @@ function fieldOf(spec: FieldSpec, p: Params): FieldFn {
 const AXIS_INDEX = { x: 0, y: 1, z: 2 } as const;
 /** Kesit ve kesişim tüplerinin yarıçapı, kutu boyuna oranla. */
 const SECTION_RADIUS = 0.008;
+/** Dilim haritası konturları: ince, koyu (renk haritasının her tonunda okunur). */
+const CONTOUR_RADIUS = 0.003;
+const MAP_CONTOUR_COLOR = '#1a1a1a';
 export const SECTION_COLORS = { slice: '#f0e442', intersection: '#d55e00', projection: '#888888' };
 
 /** Ana ağa ek katmanlar (veri koordinatında). */

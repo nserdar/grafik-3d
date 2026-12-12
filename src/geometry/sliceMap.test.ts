@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOUNDS } from '../core/bounds.ts';
 import { classify } from '../core/classify.ts';
 import { DEFAULT_FIELD_OPTIONS, jobFromEntry, runJob } from './jobs.ts';
-import { diverging, sliceMap } from './sliceMap.ts';
+import { contourLevels, diverging, sliceMap } from './sliceMap.ts';
 
 describe('sliceMap', () => {
   it('düzlemde (n+1)² düğüm; ekseni sabit; ışıksız', () => {
@@ -38,7 +38,9 @@ describe('alan işi: harita ve curl okları', () => {
     );
 
   it('div haritası: F = (x², y, 0) → div = 2x + 1', () => {
-    const m = run('F = (x^2, y, 0)', { map: { quantity: 'div', axis: 'z', at: 0 } });
+    const m = run('F = (x^2, y, 0)', {
+      map: { quantity: 'div', axis: 'z', at: 0, contours: false },
+    });
     const map = m.extras!.find((e) => e.role === 'map')!;
     // div ∈ [−9, 11]; ölçek %2 kırpılır ve sıfıra göre simetrik olur
     const [lo, hi] = map.range!;
@@ -48,8 +50,37 @@ describe('alan işi: harita ve curl okları', () => {
   });
 
   it('|curl| haritası: rijit dönmede sabit 2', () => {
-    const m = run('F = (-y, x, 0)', { map: { quantity: 'curl', axis: 'x', at: 1 } });
+    const m = run('F = (-y, x, 0)', {
+      map: { quantity: 'curl', axis: 'x', at: 1, contours: false },
+    });
     expect(m.extras!.find((e) => e.role === 'map')!.range).toEqual([2, 2]);
+  });
+
+  it('kontur: div = 2x + 1 düzeyleri x = (c − 1)/2 doğruları; adım haritaya yazılır', () => {
+    const m = run('F = (x^2, y, 0)', {
+      map: { quantity: 'div', axis: 'z', at: 0, contours: true },
+    });
+    const [plane, lines] = m.extras!.filter((e) => e.role === 'map');
+    expect(plane!.contourStep).toBe(2);
+    expect(lines!.color).toBeDefined();
+    // Tüp düğümleri bir düzey doğrusunun yakınında: 2x + 1 ≈ çift sayı
+    const pos = lines!.positions;
+    for (let i = 0; i < pos.length; i += 3 * 37) {
+      const c = 2 * pos[i]! + 1;
+      expect(Math.abs(c - 2 * Math.round(c / 2))).toBeLessThan(0.1);
+      expect(Math.abs(pos[i + 2]!)).toBeLessThan(0.05);
+    }
+  });
+
+  it('kontur kapalıyken ya da sabit haritada çizgi yok', () => {
+    const off = run('F = (x^2, y, 0)', {
+      map: { quantity: 'div', axis: 'z', at: 0, contours: false },
+    });
+    expect(off.extras!.filter((e) => e.role === 'map')).toHaveLength(1);
+    const flat = run('F = (-y, x, 0)', {
+      map: { quantity: 'curl', axis: 'z', at: 0, contours: true },
+    });
+    expect(flat.extras!.filter((e) => e.role === 'map')).toHaveLength(1);
   });
 
   it('curl okları: ayrı renk, hepsi +z yönünde', () => {
@@ -80,4 +111,14 @@ it('tekil değerler renk ölçeğini ezmez (yüzdelik kırpma)', () => {
     10,
   );
   expect(m.range![1]).toBeLessThanOrEqual(5);
+});
+
+describe('contourLevels', () => {
+  it('yuvarlak adımın aralık içindeki katları; ıraksakta sıfır dahil, uçlar hariç', () => {
+    expect(contourLevels([-10, 10])).toEqual({ step: 2, levels: [-8, -6, -4, -2, 0, 2, 4, 6, 8] });
+    expect(contourLevels([0.13, 0.91]).levels).toEqual(
+      [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map((v) => expect.closeTo(v, 12)),
+    );
+    expect(contourLevels([2, 2])).toEqual({ step: 0, levels: [] });
+  });
 });

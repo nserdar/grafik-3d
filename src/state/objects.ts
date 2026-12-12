@@ -54,6 +54,8 @@ export interface DrawState {
   magnitude?: readonly [number, number];
   /** Dilim renk haritasının değer aralığı. */
   mapRange?: readonly [number, number];
+  /** Dilim haritası konturlarının aralığı */
+  mapStep?: number;
   /** Eğriliğe göre boyamada renk ölçeğinin aralığı. */
   curvature?: readonly [number, number];
   /** Eğriliğe göre boyamada sayısal öz-denetim (∫∫K dA, max |H|, χ). */
@@ -208,6 +210,7 @@ function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {
     a.magnitude?.[1] === b.magnitude?.[1] &&
     a.mapRange?.[0] === b.mapRange?.[0] &&
     a.mapRange?.[1] === b.mapRange?.[1] &&
+    a.mapStep === b.mapStep &&
     a.curvature?.[0] === b.curvature?.[0] &&
     a.curvature?.[1] === b.curvature?.[1] &&
     a.pending === b.pending &&
