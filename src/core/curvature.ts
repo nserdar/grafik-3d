@@ -163,6 +163,22 @@ export function shapeFromForms(
   return { ...c, E, F, G, L, M, N, normal, dir1, dir2, umbilic };
 }
 
+/** r(u, v): türev vektörlerinden şekil (normal r_u × r_v yönünde; tabanı r_u, r_v). */
+export function parametricShape(ru: V3, rv: V3, ruu: V3, ruv: V3, rvv: V3): SurfaceShape {
+  const normal = unit(cross(ru, rv));
+  return shapeFromForms(
+    ru,
+    rv,
+    normal,
+    dot(ru, ru),
+    dot(ru, rv),
+    dot(rv, rv),
+    dot(ruu, normal),
+    dot(ruv, normal),
+    dot(rvv, normal),
+  );
+}
+
 /** z = f(x, y), normal yukarı. */
 export function explicitShape(
   fx: number,

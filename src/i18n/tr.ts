@@ -47,7 +47,7 @@ export const tr = {
     toggle: 'Teğet düzlem ve türevler',
     title: (row: number) => `Prob · satır ${row}`,
     plane: 'Teğet düzlem',
-    hint: 'Noktayı sürükleyin ya da yüzeye/eğriye tıklayın; mavi ucu çevirerek yönü değiştirin.',
+    hint: 'Noktayı sürükleyin ya da yüzeye/eğriye tıklayın; mavi ucu çevirerek yönü değiştirin (z = f(x, y) yüzeyinde). Parametrik yüzeyde oklar teğet vektörler rᵤ ve rᵥ.',
     curveToggle: 'Frenet çerçevesi ve eğrilik',
     frame: 'Çerçeve',
     frenet: 'Frenet (T, N, B)',

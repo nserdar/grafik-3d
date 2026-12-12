@@ -25,6 +25,9 @@ export const PROBE_COLORS = {
   gradient: '#e69f00',
   direction: '#56b4e9',
   slope: '#009e73',
+  /** Parametrik yüzeyde teğet vektörler */
+  ru: '#56b4e9',
+  rv: '#009e73',
   /** Eğri: Frenet çerçevesi, ivme ve salınım çemberi */
   T: '#d55e00',
   N: '#009e73',
@@ -140,6 +143,15 @@ export function buildProbe(probe: Probe, scale: Scale, span: number, shape = fal
 
   if (shape && probe.shape) {
     group.add(shapeGlyphs(probe.shape, p, scale, span));
+  } else if (probe.kind === 'parametric') {
+    // Teğet vektörler r_u, r_v: yön doğru, boy sabit (birimleri parametreye bağlı)
+    for (const [v, color] of [
+      [probe.ru, PROBE_COLORS.ru],
+      [probe.rv, PROBE_COLORS.rv],
+    ] as const) {
+      const d = unit([v[0] * scale[0], v[1] * scale[1], v[2] * scale[2]]);
+      group.add(arrow(add(p, d, span * SIZE.direction), color));
+    }
   } else if (probe.kind === 'explicit') {
     const [gx, gy] = probe.gradient;
     // Gradyan tanım düzleminde bir vektördür; noktanın yüksekliğinde yatay çizilir.

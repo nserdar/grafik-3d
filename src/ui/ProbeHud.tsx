@@ -91,8 +91,14 @@ function SurfaceRows({ probe }: { probe: Probe }) {
               )}°)`}
             />
           </>
-        ) : (
+        ) : probe.kind === 'implicit' ? (
           <Row color={PROBE_COLORS.gradient} label="∇F" value={vectorText(probe.gradient)} />
+        ) : (
+          <>
+            <Row color={PROBE_COLORS.point} label="(u, v)" value={vectorText(probe.uv)} />
+            <Row color={PROBE_COLORS.ru} label="rᵤ" value={vectorText(probe.ru)} />
+            <Row color={PROBE_COLORS.rv} label="rᵥ" value={vectorText(probe.rv)} />
+          </>
         )}
         <Row color={PROBE_COLORS.normal} label="n" value={vectorText(probe.normal)} />
       </dl>

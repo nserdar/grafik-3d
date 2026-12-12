@@ -47,7 +47,7 @@ export const en: Messages = {
     toggle: 'Tangent plane and derivatives',
     title: (row: number) => `Probe · row ${row}`,
     plane: 'Tangent plane',
-    hint: 'Drag the point or click the surface/curve; turn the blue tip to change direction.',
+    hint: 'Drag the point or click the surface/curve; turn the blue tip to change direction (on z = f(x, y)). On a parametric surface the arrows are the tangent vectors rᵤ and rᵥ.',
     curveToggle: 'Frenet frame and curvature',
     frame: 'Frame',
     frenet: 'Frenet (T, N, B)',

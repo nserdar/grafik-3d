@@ -18,19 +18,23 @@ import { pickParams } from '../core/params.ts';
 import {
   explicitProbe,
   implicitProbe,
+  parametricProbe,
   projectToImplicit,
+  projectToParametric,
   type Dual2,
   type Dual3,
   type Probe,
+  type SurfaceJet,
   type Vec3,
 } from '../core/probe.ts';
-import { entryOf, rangeOf, type ObjectsResolution } from './analyze.ts';
+import { entryOf, rangeOf, surfaceRanges, type ObjectsResolution } from './analyze.ts';
 import type { PlotObject } from './objects.ts';
 
-/** Probun bağlı olduğu nesne: z = f(x, y), F(x, y, z) = 0 ya da r(t) eğrisi. */
+/** Probun bağlı olduğu nesne: z = f(x, y), F(x, y, z) = 0, r(u, v) yüzeyi ya da r(t) eğrisi. */
 export type ProbeSurface =
   | { kind: 'explicit'; f: Dual2 }
   | { kind: 'implicit'; F: Dual3 }
+  | { kind: 'parametric'; jet: SurfaceJet }
   | { kind: 'curve'; jet: CurveJet };
 
 /** Eğri boyunca gösterilen çerçeve: T ve iki normal (N, B ya da M₁, M₂). */
@@ -75,12 +79,16 @@ export type AnyProbe = Probe | CurveView;
 /** Eğri boyunca gösterilen çerçeve sayısı. */
 export const ALONG_FRAMES = 24;
 
-/** Prob konabilen türler: z = f(x, y) açık yüzeyi, f(x, y) tanımı, örtük yüzey ve eğri. */
+/**
+ * Prob konabilen türler: z = f(x, y) açık yüzeyi, f(x, y) tanımı, örtük yüzey, parametrik
+ * yüzey (silindirik/küresel girişler dahil) ve eğri.
+ */
 export function probeable(entry: Entry): boolean {
   if (entry.kind === 'function') return isSurfaceFunction(entry);
   return (
     (entry.kind === 'explicit' && entry.axis === 'z') ||
     entry.kind === 'implicit' ||
+    entry.kind === 'surface' ||
     entry.kind === 'curve'
   );
 }
@@ -108,6 +116,18 @@ export function probeSurface(entry: Entry, values: Params): ProbeSurface | null 
           out[3 * i] = tmp[0]!;
           out[3 * i + 1] = tmp[1]!;
           out[3 * i + 2] = tmp[2]!;
+        }
+      },
+    };
+  } else if (entry.kind === 'surface') {
+    const fs = entry.comps.map((c) => bindDual(toDualSource(c, ['u', 'v'], ['u', 'v'], 2), params));
+    const tmp = new Float64Array(6);
+    surface = {
+      kind: 'parametric',
+      jet: (u, v, out) => {
+        for (let i = 0; i < 3; i++) {
+          fs[i]!(u, v, tmp);
+          out.set(tmp, 6 * i);
         }
       },
     };
@@ -141,9 +161,15 @@ export function probeAt(
   p: Vec3,
   angle: number,
   bounds: Bounds,
+  ranges?: { u: readonly [number, number]; v: readonly [number, number] } | null,
 ): Probe | null {
   if (surface.kind === 'curve') return null;
   if (surface.kind === 'explicit') return explicitProbe(surface.f, p[0], p[1], angle);
+  if (surface.kind === 'parametric') {
+    if (!ranges) return null;
+    const uv = projectToParametric(surface.jet, p, ranges.u, ranges.v);
+    return uv && parametricProbe(surface.jet, uv[0], uv[1]);
+  }
   const q = projectToImplicit(surface.F, p, span(bounds) / 4);
   return q ? implicitProbe(surface.F, q) : null;
 }
@@ -164,7 +190,10 @@ export function probeOf(
     const probe = curveProbe(surface.jet, t, range[0]);
     return probe && curveView(probe, surface.jet, range, obj.probe, span(bounds));
   }
-  return probeAt(surface, obj.probe.at ?? center(bounds), obj.probe.angle, bounds);
+  const entry = entryOf(obj, resolution);
+  const ranges =
+    surface.kind === 'parametric' ? surfaceRanges(obj, entry, resolution.values, bounds) : null;
+  return probeAt(surface, obj.probe.at ?? center(bounds), obj.probe.angle, bounds, ranges);
 }
 
 export const clampT = (t: number, range: readonly [number, number]) =>

@@ -60,7 +60,7 @@ describe('probeable', () => {
     ['x^2+y^2+z^2=1', true],
     ['f(x,y)=x', true],
     ['x=y^2', false], // yalnızca z = f(x, y)
-    ['(u, v, u v)', false],
+    ['(u, v, u v)', true], // parametrik yüzey (Aralık 2026'dan beri)
     ['g(t)=t', false],
   ])('%s → %s', (text, expected) => {
     expect(probeable(classify(text))).toBe(expected);
@@ -116,5 +116,39 @@ describe('çerçeve kipi', () => {
     expect(Math.hypot(b.k1, b.k2)).toBeCloseTo(p.curvature, 6);
     expect(Math.abs(b.theta)).toBeCloseTo(p.torsion * p.arcLength, 4);
     expect(p.along).toHaveLength(24);
+  });
+});
+
+describe('parametrik yüzey probu', () => {
+  it('küre satırı: tıklanan noktaya en yakın (u, v), K = 1/r², normal r_u × r_v yönünde', () => {
+    const objects = rows('\\left(2\\sin v\\cos u,2\\sin v\\sin u,2\\cos v\\right)');
+    objects[0] = on(objects[0]!, [1.2, 0.4, 1.5]);
+    const p = probeOf(objects[0], resolveObjects(objects), DEFAULT_BOUNDS)!;
+    expect(p.kind).toBe('parametric');
+    if (p.kind !== 'parametric') return;
+    expect(Math.hypot(...p.point)).toBeCloseTo(2, 9);
+    // En yakın nokta: ışın yönünde küreye iz düşüm
+    const r = Math.hypot(1.2, 0.4, 1.5);
+    p.point.forEach((c, i) => expect(c).toBeCloseTo(([1.2, 0.4, 1.5][i]! * 2) / r, 7));
+    expect(p.shape!.K).toBeCloseTo(0.25, 8);
+    // Bu gösterimde (u azimut, v kutup açısı) r_u × r_v içeri bakar: n = −r/‖r‖
+    p.normal.forEach((c, i) => expect(c).toBeCloseTo(-p.point[i]! / 2, 9));
+  });
+
+  it('x = f(y, z) gibi yüzeyler parametrik yazılınca prob alır', () => {
+    const objects = rows('\\left(v^2-u^2,u,v\\right)');
+    objects[0] = { ...on(objects[0]!, [0, 0.5, 0.5]), uRange: ['-2', '2'], vRange: ['-2', '2'] };
+    const p = probeOf(objects[0], resolveObjects(objects), DEFAULT_BOUNDS)!;
+    expect(p.kind).toBe('parametric');
+    if (p.kind !== 'parametric') return;
+    // Eyer x = v² − u²: (0,0,0)'da K = −4
+    expect(p.point[0]).toBeCloseTo(p.point[2]! ** 2 - p.point[1]! ** 2, 9);
+  });
+
+  it('silindirik giriş (r = f(θ, z)) de parametrik prob alır', () => {
+    const objects = rows('r=2+\\cos\\left(3\\theta\\right)');
+    objects[0] = on(objects[0]!, [3, 0, 1]);
+    const p = probeOf(objects[0], resolveObjects(objects), DEFAULT_BOUNDS);
+    expect(p?.kind).toBe('parametric');
   });
 });
