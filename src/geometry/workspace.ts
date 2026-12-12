@@ -32,6 +32,9 @@ export interface WorkspaceStats {
   wMean: number;
   /** Tekilliğe yakın duruşların oranı (σ_r/σ₁ < 0,05) */
   nearShare: number;
+  /** Bulutun sınır kutusu (veri) */
+  min: [number, number, number];
+  max: [number, number, number];
 }
 
 export interface WorkspaceResult {
@@ -66,6 +69,8 @@ export function sampleWorkspace(job: WorkspaceJob): WorkspaceResult {
   let wSum = 0;
   let near = 0;
   let reach = 0;
+  const min: [number, number, number] = [Infinity, Infinity, Infinity];
+  const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < count; i++) {
     for (const v of vars) {
       const q = v.limits[0] + next() * (v.limits[1] - v.limits[0]);
@@ -79,6 +84,10 @@ export function sampleWorkspace(job: WorkspaceJob): WorkspaceResult {
     positions[3 * i + 1] = tip[1];
     positions[3 * i + 2] = tip[2];
     reach = Math.max(reach, Math.hypot(...tip));
+    for (let c = 0; c < 3; c++) {
+      min[c] = Math.min(min[c]!, tip[c]!);
+      max[c] = Math.max(max[c]!, tip[c]!);
+    }
     const p = poseIndex(columns, rank);
     w[i] = p.w;
     wMax = Math.max(wMax, p.w);
@@ -96,6 +105,8 @@ export function sampleWorkspace(job: WorkspaceJob): WorkspaceResult {
       wMax,
       wMean: count ? wSum / count : 0,
       nearShare: count ? near / count : 0,
+      min,
+      max,
     },
   };
 }

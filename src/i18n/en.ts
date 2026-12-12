@@ -378,6 +378,8 @@ export const en: Messages = {
     workspaceStats: (count, reach, mean, near) =>
       `${count} points · farthest reach ${reach} · mean w ${mean} · near singular ${near}%`,
     workspacePending: 'Computing…',
+    fitBounds: 'Fit the box to the cloud',
+    fitBoundsHint: 'Sets the view range to contain the workspace and the base (can be undone).',
     workspaceFailed: 'The workspace could not be computed',
     workspaceWarning:
       'Density is not quality: dense regions are the image of uniform joint sampling; colour shows manipulability. The outline is only as good as the sampling, not an exact boundary.',

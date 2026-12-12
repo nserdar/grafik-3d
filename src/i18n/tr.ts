@@ -380,6 +380,9 @@ export const tr = {
     workspaceStats: (count: number, reach: string, mean: string, near: string) =>
       `${count} nokta · en uzak erişim ${reach} · ortalama w ${mean} · tekilliğe yakın %${near}`,
     workspacePending: 'Hesaplanıyor…',
+    fitBounds: 'Kutuyu buluta uydur',
+    fitBoundsHint:
+      'Görüntü aralığını çalışma alanını ve tabanı içine alacak biçimde ayarlar (geri alınabilir).',
     workspaceFailed: 'Çalışma alanı hesaplanamadı',
     workspaceWarning:
       'Yoğunluk kalite değildir: sık bölgeler eklem uzayındaki düzgün örneklemenin izdüşümüdür; manipülabiliteyi renk gösterir. Sınır da örneklemeyle sınırlıdır, kesin sınır değildir.',
