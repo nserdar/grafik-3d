@@ -47,6 +47,24 @@ export function isManualClock(): boolean {
   return manual;
 }
 
+/**
+ * Kaydırıcı dışında zamanla ilerleyen oynatıcılar (adım adım DH, eklem yörüngesi). Kendi
+ * requestAnimationFrame döngüleri vardır; elle saatte (video kaydı) onlar durur ve kayıt
+ * her karede `tickAnimators` ile aynı sabit adımla ilerletir.
+ */
+type Animator = (seconds: number) => void;
+const animators = new Set<Animator>();
+
+export function registerAnimator(animator: Animator): () => void {
+  animators.add(animator);
+  return () => animators.delete(animator);
+}
+
+/** Kayıtlı oynatıcıları `seconds` kadar ilerletir (yalnızca oynayanlar ilerler). */
+export function tickAnimators(seconds: number) {
+  for (const a of animators) a(seconds);
+}
+
 /** Oynatılan kaydırıcıları `seconds` kadar ilerletir. */
 export function tick(seconds: number) {
   const store = useObjects.getState();

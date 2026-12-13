@@ -663,7 +663,7 @@ export const en: Messages = {
     mode: 'Mode',
     render: 'Frame by frame',
     renderHint:
-      'Smooth and full resolution: playing sliders and the camera motion (orbit or presentation steps) are rendered frame by frame.',
+      'Smooth and full resolution: playing sliders, the DH step-by-step and joint trajectory players, and the camera motion (orbit or presentation steps) are rendered frame by frame. Start playback before recording; everything returns to where it started afterwards.',
     live: 'Live',
     liveHint:
       'After a 3-second countdown, whatever is on screen is recorded; you can rotate the scene.',

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { formatNumber } from '../core/format.ts';
 import { sampleTrajectory, type TrajectorySettings } from '../core/trajectory.ts';
 import { resolveObjects } from './analyze.ts';
+import { isManualClock, registerAnimator } from './clock.ts';
 import { useObjects, type PlotObject } from './objects.ts';
 import { robotJoints, type JointView } from './robotJoints.ts';
 
@@ -52,21 +53,12 @@ export function startTrajectoryPlayer(): () => void {
   let frame = 0;
   let last = 0;
   const tick = (now: number) => {
-    const s = useTrajectory.getState();
-    const obj = useObjects.getState().objects.find((o) => o.id === s.id);
-    const tr = obj?.dh.trajectory;
-    if (!s.playing || !obj || !tr) {
-      frame = 0;
-      if (s.playing) useTrajectory.getState().set({ playing: false });
-      return;
-    }
-    const t = Math.min(tr.duration, s.t + (now - last) / 1000);
+    // Elle saatte (video kaydı) kayıt ilerletir; döngü yalnızca bekler
+    if (!isManualClock()) advanceTrajectory((now - last) / 1000);
     last = now;
-    applyTrajectory(obj, t);
-    const done = t >= tr.duration;
-    useTrajectory.getState().set(done ? { t, playing: false } : { t });
-    frame = done ? 0 : requestAnimationFrame(tick);
+    frame = useTrajectory.getState().playing ? requestAnimationFrame(tick) : 0;
   };
+  const unregister = registerAnimator(advanceTrajectory);
   const stop = useTrajectory.subscribe((s, prev) => {
     if (s.playing && !prev.playing && !frame) {
       last = performance.now();
@@ -76,5 +68,21 @@ export function startTrajectoryPlayer(): () => void {
   return () => {
     cancelAnimationFrame(frame);
     stop();
+    unregister();
   };
+}
+
+/** Oynuyorsa imleci `seconds` ilerletir ve duruşu yazar; sonda durur. */
+export function advanceTrajectory(seconds: number) {
+  const s = useTrajectory.getState();
+  if (!s.playing) return;
+  const obj = useObjects.getState().objects.find((o) => o.id === s.id);
+  const tr = obj?.dh.trajectory;
+  if (!obj || !tr) {
+    useTrajectory.getState().set({ playing: false });
+    return;
+  }
+  const t = Math.min(tr.duration, s.t + seconds);
+  applyTrajectory(obj, t);
+  useTrajectory.getState().set(t >= tr.duration ? { t, playing: false } : { t });
 }

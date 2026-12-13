@@ -666,7 +666,7 @@ export const tr = {
     mode: 'Kip',
     render: 'Kare kare',
     renderHint:
-      'Akıcı ve tam çözünürlüklü: oynatılan kaydırıcılar ve kamera hareketi (tur ya da sunum adımları) kare kare çizilir.',
+      'Akıcı ve tam çözünürlüklü: oynatılan kaydırıcılar, adım adım DH ve eklem yörüngesi ile kamera hareketi (tur ya da sunum adımları) kare kare çizilir. Kayıttan önce oynatmayı başlatın; kayıt bitince her şey başladığı yere döner.',
     live: 'Canlı',
     liveHint: '3 saniyelik geri sayımdan sonra ekranda olan kaydedilir; sahneyi döndürebilirsiniz.',
     format: 'Biçim',

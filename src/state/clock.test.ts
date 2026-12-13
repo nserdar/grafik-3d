@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SWEEP_SECONDS } from '../core/animate.ts';
-import { tick } from './clock.ts';
+import { registerAnimator, tick, tickAnimators } from './clock.ts';
 import { newObject, useObjects } from './objects.ts';
 
 function load(...latex: string[]) {
@@ -55,5 +55,16 @@ describe('merkezi saat', () => {
     tick(0.1);
     expect(useObjects.getState().playing[d!]).toBeUndefined();
     expect(latexOf(d!)).toBe('d=2a');
+  });
+});
+
+describe('saat oynatıcıları (animatör)', () => {
+  it('kayıtlılar aynı adımla ilerler; kaydı silinen çağrılmaz', () => {
+    const seen: number[] = [];
+    const stop = registerAnimator((s) => seen.push(s));
+    tickAnimators(0.5);
+    stop();
+    tickAnimators(0.25);
+    expect(seen).toEqual([0.5]);
   });
 });

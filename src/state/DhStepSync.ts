@@ -8,6 +8,7 @@ import { tubeMesh } from '../geometry/tube.ts';
 import { paintedMesh } from '../scene/overlayMesh.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { OverlaySync, type OverlayMetrics } from './OverlaySync.ts';
+import { isManualClock, registerAnimator } from './clock.ts';
 import { resolveObjects } from './analyze.ts';
 import { highlightedFrame, robotValues, useDhStep } from './dhStep.ts';
 import { useObjects } from './objects.ts';
@@ -34,6 +35,7 @@ export class DhStepSync extends OverlaySync {
     super(view);
     this.container = view.renderer.domElement.parentElement!;
     this.container.addEventListener('pointermove', this.onPointerMove);
+    this.watch(registerAnimator(this.advance));
     this.watch(
       useDhStep.subscribe((s, prev) => {
         if (s.playing && !prev.playing) this.play();
@@ -61,16 +63,22 @@ export class DhStepSync extends OverlaySync {
     this.unhide();
   }
 
+  /** Oynuyorsa `seconds` kadar ilerletir (gerçek zaman ya da video kaydının sabit adımı). */
+  private readonly advance = (seconds: number) => {
+    const s = useDhStep.getState();
+    if (!s.playing || !s.id) return;
+    const total = this.totalSteps();
+    const t = Math.min(total, s.t + seconds * s.speed);
+    useDhStep.setState(t >= total ? { t, playing: false } : { t });
+  };
+
   private play() {
     this.last = performance.now();
     const tick = (now: number) => {
-      const s = useDhStep.getState();
-      if (!s.playing || !s.id) return;
-      const total = this.totalSteps();
-      const t = Math.min(total, s.t + ((now - this.last) / 1000) * s.speed);
+      // Elle saatte (video kaydı) kayıt ilerletir; döngü yalnızca bekler
+      if (!isManualClock()) this.advance((now - this.last) / 1000);
       this.last = now;
-      useDhStep.setState(t >= total ? { t, playing: false } : { t });
-      if (t < total) this.playFrame = requestAnimationFrame(tick);
+      if (useDhStep.getState().playing) this.playFrame = requestAnimationFrame(tick);
     };
     // Sondaysa baştan
     const s = useDhStep.getState();

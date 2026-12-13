@@ -4,7 +4,14 @@ import { sampleTrajectory, type TrajectorySettings } from '../core/trajectory.ts
 import { resolveObjects } from './analyze.ts';
 import { newObject, toPortable, useObjects } from './objects.ts';
 import { robotJoints } from './robotJoints.ts';
-import { applyTrajectory, initialTrajectory, trajectoryFits } from './robotTrajectory.ts';
+import { registerAnimator, tickAnimators } from './clock.ts';
+import {
+  advanceTrajectory,
+  applyTrajectory,
+  initialTrajectory,
+  trajectoryFits,
+  useTrajectory,
+} from './robotTrajectory.ts';
 import { decodeScene, encodeScene } from './share.ts';
 
 const tr: TrajectorySettings = {
@@ -43,6 +50,25 @@ describe('robot yörüngesi', () => {
     expect(at(1)).toEqual(sampleTrajectory(tr, 1).q);
     expect(at(2)).toEqual([1, -1]);
     expect(at(0)).toEqual([0, 1]);
+  });
+
+  it('sabit adımla ilerler (video kaydı): 30 kare × 1/30 sn = 1 sn; sonda durur', () => {
+    const robot = { ...newObject('dh'), dh: { ...DEFAULT_DH, trajectory: tr } };
+    useObjects.setState({ objects: [...sliders(), robot] });
+    useTrajectory.setState({ id: robot.id, t: 0, playing: true });
+    const stop = registerAnimator(advanceTrajectory);
+    for (let i = 0; i < 30; i++) tickAnimators(1 / 30);
+    expect(useTrajectory.getState().t).toBeCloseTo(1, 12);
+    const r = resolveObjects(useObjects.getState().objects);
+    expect([r.values.q_1, r.values.q_2]).toEqual(
+      sampleTrajectory(tr, useTrajectory.getState().t).q.map((v) => Number(v.toFixed(4))),
+    );
+    for (let i = 0; i < 60; i++) tickAnimators(1 / 30);
+    expect(useTrajectory.getState()).toMatchObject({ t: 2, playing: false });
+    // Durmuşken ilerlemez
+    tickAnimators(1);
+    expect(useTrajectory.getState().t).toBe(2);
+    stop();
   });
 
   it('bağlantıda taşınır; bozuk veri yok sayılır, sınırlar kırpılır', () => {

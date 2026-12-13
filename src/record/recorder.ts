@@ -1,5 +1,7 @@
 import type { SceneView } from '../scene/SceneView.ts';
-import { setManualClock, tick } from '../state/clock.ts';
+import { setManualClock, tick, tickAnimators } from '../state/clock.ts';
+import { useDhStep } from '../state/dhStep.ts';
+import { useTrajectory } from '../state/robotTrajectory.ts';
 import { useObjects } from '../state/objects.ts';
 import { usePresentation } from '../state/presentation.ts';
 import { keyframePose, type CameraPose } from '../scene/views.ts';
@@ -112,9 +114,12 @@ async function renderFrames(
 ) {
   const store = useObjects.getState();
   const playing = Object.keys(store.playing);
-  const startLatex = Object.fromEntries(
-    store.objects.filter((o) => playing.includes(o.id)).map((o) => [o.id, o.latex]),
-  );
+  // Tüm satırlar: yörünge eklem kaydırıcılarını da yazar (oynatılmasalar bile)
+  const startLatex = Object.fromEntries(store.objects.map((o) => [o.id, o.latex]));
+  const dhStep = useDhStep.getState();
+  const startStep = { t: dhStep.t, playing: dhStep.playing };
+  const trajectory = useTrajectory.getState();
+  const startTrajectory = { t: trajectory.t, playing: trajectory.playing };
   const client = getMeshClient();
   const frames = frameCount(settings);
   const aspect = capture.width / capture.height;
@@ -130,6 +135,9 @@ async function renderFrames(
       if (control.cancelled || control.stopped) return;
       if (i > 0) {
         tick(1 / settings.fps);
+        tickAnimators(1 / settings.fps);
+        // Katmanlar (adım adım çerçeveleri, iz) bir sonraki karede kurulur
+        await nextFrame();
         await client.idle();
       }
       capture.capture(
@@ -144,8 +152,17 @@ async function renderFrames(
     setManualClock(false);
     view.setControlsEnabled(true);
     const s = useObjects.getState();
-    s.setLatex(startLatex);
+    // Silinmemiş ve değişmiş satırlar başlangıç değerine döner
+    const restore = Object.fromEntries(
+      s.objects
+        .filter((o) => startLatex[o.id] !== undefined && startLatex[o.id] !== o.latex)
+        .map((o) => [o.id, startLatex[o.id]!]),
+    );
+    if (Object.keys(restore).length) s.setLatex(restore);
     for (const id of playing) s.setPlaying(id, true);
+    if (useDhStep.getState().id === dhStep.id) useDhStep.setState(startStep);
+    if (useTrajectory.getState().id === trajectory.id)
+      useTrajectory.getState().set(startTrajectory);
   }
 }
 
@@ -214,3 +231,5 @@ export function stepPoses(view: SceneView, aspect: number): CameraPose[] {
     }));
   return poses.length > 0 ? poses : [view.orbitPose(0, view.captureDistance(aspect, false))];
 }
+
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
