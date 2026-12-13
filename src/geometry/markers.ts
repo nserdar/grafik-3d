@@ -151,7 +151,7 @@ export function mergeMeshes(parts: MeshData[]): MeshData {
   return { positions, normals, indices };
 }
 
-function emptyMesh(): MeshData {
+export function emptyMesh(): MeshData {
   return { positions: new Float32Array(), normals: new Float32Array(), indices: new Uint32Array() };
 }
 

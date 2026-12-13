@@ -20,6 +20,7 @@ export const en: Messages = {
     polar: 'Polar surface · z = f(r, θ)',
     spherical: 'Spherical surface · ρ = f(θ, φ)',
   },
+  frenetLabel: 'Curve from curvature and torsion · κ(s), τ(s)',
   flowLabel: 'Flow trajectory · x′ = F(x)',
   notDrawnYet: 'Not drawn yet',
   invalidRange: 'Invalid range',
@@ -118,6 +119,12 @@ export const en: Messages = {
       `Play ${t} like time: write the magnet or the loop in terms of ${t}. The plot covers the slider's whole range (μ₀/4π = 1).`,
   },
 
+  frenet: {
+    readout: (l: string, gap: string) => `L = ${l} · closing gap |r(L) − r(0)| = ${gap}`,
+    stopped: (l: string) => `κ or τ is undefined at s = ${l}: the curve ends there.`,
+    drift: 'frame orthonormality drift',
+    hint: 'Fundamental theorem of curves: κ(s) > 0 and τ(s) determine the curve up to a rigid motion. The Frenet–Serret equations are solved with RK4 over the s range; the curve starts at the origin heading along x, first normal along y. Constant κ, τ: helix; τ = 0: plane curve; κ = s: clothoid.',
+  },
   particle: {
     drift: 'Energy balance error',
     driftHint:

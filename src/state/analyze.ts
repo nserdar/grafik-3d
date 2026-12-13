@@ -2,7 +2,7 @@ import { promoteFrames } from '../core/frames.ts';
 import type { MathNode } from 'mathjs';
 import { convertLatexToAsciiMath } from 'mathlive';
 import { DEFAULT_BOUNDS, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
-import { classify, depsOf, type Entry, type RobotLink, type Vec3 } from '../core/classify.ts';
+import { ARC, classify, depsOf, type Entry, type RobotLink, type Vec3 } from '../core/classify.ts';
 import type { DhSettings } from '../core/dh.ts';
 import type { CurvatureMode } from '../core/curvature.ts';
 import { toDualSource, type DualSource } from '../core/dual.ts';
@@ -43,6 +43,7 @@ import {
   jobFromEntry,
   markerJob,
   PARTICLE_STEPS,
+  FRENET_STEPS,
   type FieldSpec,
   type MeshJob,
   type SectionOptions,
@@ -489,9 +490,23 @@ function particleJob(
   bounds: Bounds,
   scale: Scale,
 ): MeshJob | null {
+  const { values, points } = resolution;
+  if (entry.mode === 'frenet' && entry.tau) {
+    const s = rangeOf(obj.tRange, values);
+    if (!s || entry.deps.some((d) => !(d in values))) return null;
+    return {
+      kind: 'frenet',
+      kappa: toSource(entry.k, [ARC]),
+      tau: toSource(entry.tau, [ARC]),
+      s,
+      steps: FRENET_STEPS,
+      bounds,
+      scale,
+      params: pickParams(values, entry.deps),
+    };
+  }
   const refs = resolution.particles[obj.id];
   if (!refs) return null;
-  const { values, points } = resolution;
   const e = refs.eId ? fieldSpec(refs.eId, resolution) : null;
   const b = refs.bId ? fieldSpec(refs.bId, resolution) : null;
   if ((refs.eId && !e) || (refs.bId && !b)) return null;
@@ -504,7 +519,7 @@ function particleJob(
   if (deps.some((d) => !(d in values) && !(d in points))) return null;
   return {
     kind: 'particle',
-    ...(entry.mode ? { mode: entry.mode } : {}),
+    ...(entry.mode === 'flow' ? { mode: entry.mode } : {}),
     e: e?.spec ?? null,
     b: b?.spec ?? null,
     x0,

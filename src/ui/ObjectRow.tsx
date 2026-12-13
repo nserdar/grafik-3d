@@ -23,6 +23,7 @@ import { useObjects, type PlotObject } from '../state/objects.ts';
 import { probeable } from '../state/probe.ts';
 import { FaradayPanel } from './FaradayPanel.tsx';
 import { IntegralPanel } from './IntegralPanel.tsx';
+import { FrenetPanel } from './FrenetPanel.tsx';
 import { ParticlePanel } from './ParticlePanel.tsx';
 import { MathField } from './MathField.tsx';
 import { Slider } from './Slider.tsx';
@@ -354,6 +355,9 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         {entry.kind === 'particle' && drawState?.particle && (
           <ParticlePanel info={drawState.particle} />
         )}
+        {entry.kind === 'particle' && entry.mode === 'frenet' && drawState?.frenet && (
+          <FrenetPanel info={drawState.frenet} />
+        )}
         {entry.kind === 'frame' && resolution.frameValues[obj.id] && (
           <FramePanel
             m={resolution.frameValues[obj.id]!}
@@ -377,8 +381,8 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         )}
         {(entry.kind === 'curve' || entry.kind === 'particle') && (
           <RangeRow
-            name="t"
-            label={t.range('t')}
+            name={entry.kind === 'particle' && entry.mode === 'frenet' ? 's' : 't'}
+            label={t.range(entry.kind === 'particle' && entry.mode === 'frenet' ? 's' : 't')}
             value={obj.tRange}
             onChange={(tRange) => update(obj.id, { tRange })}
           />

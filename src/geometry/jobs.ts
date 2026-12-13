@@ -1,6 +1,7 @@
 import { scaleBounds, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds.ts';
 import type { Axis, Entry, Vec3 } from '../core/classify.ts';
 import { bind, toSource, type CompiledSource, type Params } from '../core/compile.ts';
+import { frenetCurve } from '../core/frenetCurve.ts';
 import { bindDual, toDualSource, type DualSource } from '../core/dual.ts';
 import { sampleCurve, type Point3 } from './curve.ts';
 import { vectorField, type FieldFn, type FieldOptions } from './field.ts';
@@ -10,7 +11,7 @@ import { contourLevels, mapContours, sliceMap } from './sliceMap.ts';
 import { streamlineMesh } from './streamlines.ts';
 import { zeroSet } from './contour.ts';
 import { linkPart, mergePainted, triadParts } from './frameMesh.ts';
-import { arrowMesh, mergeMeshes, pointMesh, segmentMesh } from './markers.ts';
+import { arrowMesh, emptyMesh, mergeMeshes, pointMesh, segmentMesh } from './markers.ts';
 import { boris, flowPath, rk4Drift } from '../core/boris.ts';
 import { withCurvatureColors, type CurvatureSpec } from './curvatureMap.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
@@ -116,6 +117,17 @@ export type MeshJob =
       params: Params;
     }
   | {
+      /** frenet(κ, τ): Frenet–Serret ile eğri (s aralığında; başlangıç orijin, T = x̂). */
+      kind: 'frenet';
+      kappa: CompiledSource;
+      tau: CompiledSource;
+      s: readonly [number, number];
+      steps: number;
+      bounds: Bounds;
+      scale: Scale;
+      params: Params;
+    }
+  | {
       kind: 'curve';
       /** Kesit, kesişim, izdüşüm ekleri. */
       sections?: SectionOptions;
@@ -165,6 +177,8 @@ export type FieldSpec = { comps: Vec3<CompiledSource> } | { wires: Wire[] };
 /** Parçacık adım sayısı (tam / kaba). */
 export const PARTICLE_STEPS = 4000;
 export const DRAFT_PARTICLE_STEPS = 1000;
+/** frenet(κ, τ): RK4 adımı (s aralığı başına). */
+export const FRENET_STEPS = 4000;
 /** Tüpte en çok bu kadar nokta (yörünge seyreltilir). */
 const PARTICLE_TUBE_POINTS = 3000;
 
@@ -314,6 +328,7 @@ export function draftJob(job: MeshJob): MeshJob {
     case 'field':
       return job;
     case 'particle':
+    case 'frenet':
       return { ...job, steps: Math.min(job.steps, DRAFT_PARTICLE_STEPS) };
   }
 }
@@ -543,6 +558,34 @@ function buildMesh(job: MeshJob): MeshData {
         drift: traj.drift,
         rk4,
         stopped: traj.steps < job.steps,
+      };
+      return mesh;
+    }
+    case 'frenet': {
+      const kappa = bind(job.kappa, p);
+      const tau = bind(job.tau, p);
+      const [s0, s1] = job.s;
+      const c = frenetCurve(kappa, tau, s0, s1, job.steps);
+      if (!c) return emptyMesh();
+      const [kx, ky, kz] = job.scale;
+      const world = scaleBounds(job.bounds, job.scale);
+      const span = Math.max(
+        world.x[1] - world.x[0],
+        world.y[1] - world.y[0],
+        world.z[1] - world.z[0],
+      );
+      const pts = c.points.map((q): Point3 => [q[0] * kx, q[1] * ky, q[2] * kz]);
+      const mesh = toDataSpace(
+        mergeMeshes([tubeMesh([pts], span * TUBE_RADIUS), pointMesh(pts[0]!, span * POINT_RADIUS)]),
+        job.scale,
+      );
+      const h = (s1 - s0) / job.steps;
+      mesh.frenet = {
+        length: (c.points.length - 1) * h,
+        requested: s1 - s0,
+        start: s0,
+        gap: c.gap,
+        drift: c.drift,
       };
       return mesh;
     }

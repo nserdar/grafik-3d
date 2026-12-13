@@ -8,7 +8,7 @@ import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
 import { DEFAULT_SHADING, type ShadingSettings } from '../core/shading.ts';
 import { DEFAULT_FIELD, type FieldSettings } from '../geometry/field.ts';
 import type { IntegralResult } from '../geometry/integralJob.ts';
-import type { ParticleInfo } from '../geometry/mesh.ts';
+import type { FrenetInfo, ParticleInfo } from '../geometry/mesh.ts';
 import { OBJECT_COLORS } from '../scene/objects.ts';
 
 /** Listedeki bir satır: kullanıcının yazdığı LaTeX ve görünüm ayarları. */
@@ -65,6 +65,8 @@ export interface DrawState {
   pending?: true;
   /** Parçacık yörüngesinin enerji bilgisi. */
   particle?: ParticleInfo;
+  /** frenet(κ, τ) eğrisinin bilgisi. */
+  frenet?: FrenetInfo;
 }
 
 interface ObjectsState {
@@ -216,7 +218,8 @@ function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {
     a.pending === b.pending &&
     JSON.stringify(a.integral) === JSON.stringify(b.integral) &&
     JSON.stringify(a.curvatureStats) === JSON.stringify(b.curvatureStats) &&
-    JSON.stringify(a.particle) === JSON.stringify(b.particle)
+    JSON.stringify(a.particle) === JSON.stringify(b.particle) &&
+    JSON.stringify(a.frenet) === JSON.stringify(b.frenet)
   );
 }
 

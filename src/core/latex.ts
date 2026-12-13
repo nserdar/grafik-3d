@@ -30,6 +30,7 @@ export const KEYWORDS = [
   'biotsavart',
   'particle',
   'flow',
+  'frenet',
 ];
 
 /** Üs alabilen fonksiyon adları: sin²x → (sin(x))^2 */

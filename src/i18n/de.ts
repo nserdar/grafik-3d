@@ -20,6 +20,7 @@ export const de: Messages = {
     polar: 'Polarfläche · z = f(r, θ)',
     spherical: 'Kugelfläche · ρ = f(θ, φ)',
   },
+  frenetLabel: 'Kurve aus Krümmung und Torsion · κ(s), τ(s)',
   flowLabel: 'Flusstrajektorie · x′ = F(x)',
   notDrawnYet: 'Noch nicht gezeichnet',
   invalidRange: 'Ungültiger Bereich',
@@ -122,6 +123,12 @@ export const de: Messages = {
       `Spielen Sie ${t} wie die Zeit ab: schreiben Sie den Magneten oder die Schleife in Abhängigkeit von ${t}. Das Diagramm umfasst den ganzen Bereich des Schiebereglers (μ₀/4π = 1).`,
   },
 
+  frenet: {
+    readout: (l: string, gap: string) => `L = ${l} · Schließlücke |r(L) − r(0)| = ${gap}`,
+    stopped: (l: string) => `κ oder τ ist bei s = ${l} undefiniert: die Kurve endet dort.`,
+    drift: 'Abweichung von der Orthonormalität des Rahmens',
+    hint: 'Hauptsatz der Kurventheorie: κ(s) > 0 und τ(s) bestimmen die Kurve bis auf eine starre Bewegung. Die Frenet–Serret-Gleichungen werden mit RK4 über den s-Bereich gelöst; die Kurve beginnt im Ursprung in x-Richtung, erste Normale y. Konstante κ, τ: Helix; τ = 0: ebene Kurve; κ = s: Klothoide.',
+  },
   particle: {
     drift: 'Fehler der Energiebilanz',
     driftHint:

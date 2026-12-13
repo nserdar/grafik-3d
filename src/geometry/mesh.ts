@@ -2,6 +2,20 @@ import type { CurvatureStats } from './curvatureMap.ts';
 import type { InstanceData } from './field.ts';
 
 /** Yörüngenin enerji bilgisi (m = 1 birimleri). */
+/** frenet(κ, τ) eğrisinin bilgisi. */
+export interface FrenetInfo {
+  /** Çizilen yay uzunluğu (tanımsız κ/τ'da erken biterse kısa). */
+  length: number;
+  /** İstenen yay uzunluğu (s aralığı). */
+  requested: number;
+  /** s aralığının başı (erken bitişte durulan s = start + length). */
+  start: number;
+  /** |r(s₁) − r(s₀)|: kapanma açığı. */
+  gap: number;
+  /** Çatının ortonormallikten sapması. */
+  drift: number;
+}
+
 export interface ParticleInfo {
   ke0: number;
   ke1: number;
@@ -46,6 +60,7 @@ export interface MeshData {
   /** Sabit saydamlık (eşpotansiyel yüzeyler gibi katmanlar). */
   opacity?: number;
   /** Parçacık yörüngesi: enerji dengesi ve karşılaştırma (satırda gösterilir). */
+  frenet?: FrenetInfo;
   particle?: ParticleInfo;
 }
 

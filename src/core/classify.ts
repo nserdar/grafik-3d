@@ -96,8 +96,12 @@ export type Entry =
       velocity: PointRef;
       k: MathNode;
       deps: string[];
-      /** flow(F, P): x′ = F(x) yörüngesi (yük, hız ve B yok). */
-      mode?: 'flow';
+      /**
+       * flow(F, P): x′ = F(x) yörüngesi (yük, hız ve B yok). frenet(κ, τ): eğrilik ve
+       * burulmadan eğri (k = κ(s), tau = τ(s); s yay uzunluğu, aralığı satırın t aralığı).
+       */
+      mode?: 'flow' | 'frenet';
+      tau?: MathNode;
     };
 
 /** Biot–Savart teli: adlı eğri ve akım ifadesi. */
@@ -281,7 +285,7 @@ function classifyBare(s: string): Entry {
   if (dipoles) return dipoles;
   const wires = classifyWires(s);
   if (wires) return wires;
-  const particle = classifyParticle(s) ?? classifyFlow(s);
+  const particle = classifyParticle(s) ?? classifyFlow(s) ?? classifyFrenet(s);
   if (particle) return particle;
   const tuple = splitTuple(s);
   if (tuple) return classifyTuple(tuple);
@@ -344,7 +348,7 @@ function classifyNamed(name: string, rhs: string): Entry {
   if (dipoles) return { ...dipoles, name };
   const wires = classifyWires(rhs);
   if (wires) return { ...wires, name };
-  const particle = classifyParticle(rhs) ?? classifyFlow(rhs);
+  const particle = classifyParticle(rhs) ?? classifyFlow(rhs) ?? classifyFrenet(rhs);
   if (particle) return { ...particle, name };
   const tuple = splitTuple(rhs);
   if (tuple) return { ...classifyTuple(tuple), name };
@@ -539,6 +543,30 @@ function classifyFlow(s: string): Extract<Entry, { kind: 'particle' }> | null {
     velocity: ORIGIN(),
     k: new math.ConstantNode(1),
     deps: depsOfRefs([start]),
+  };
+}
+
+/** Frenet kipinde yay uzunluğu değişkeni (VARIABLES'ta değil: yalnızca burada serbest). */
+export const ARC = 's';
+
+/** frenet(κ, τ): κ(s) ve τ(s) ifadeleri; s dışında x, y, z, t, u, v kullanılamaz. */
+function classifyFrenet(s: string): Extract<Entry, { kind: 'particle' }> | null {
+  const call = splitCall(s, ['frenet']);
+  if (!call) return null;
+  if (call.args.length !== 2) throw new ParseIssue('arity', 'frenet');
+  const [k, tau] = call.args.map((a) => parseExpression(a)) as [MathNode, MathNode];
+  rejectVariables(variablesIn(k), []);
+  rejectVariables(variablesIn(tau), []);
+  return {
+    kind: 'particle',
+    mode: 'frenet',
+    e: null,
+    b: null,
+    start: ORIGIN(),
+    velocity: ORIGIN(),
+    k,
+    tau,
+    deps: depsOf([k, tau]).filter((d) => d !== ARC),
   };
 }
 

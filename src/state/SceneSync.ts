@@ -173,6 +173,7 @@ export class SceneSync {
         const magnitude = mesh.instances?.count ? mesh.instances.magnitude : stream?.range;
         const state = {
           ...(mesh.particle ? { particle: mesh.particle } : {}),
+          ...(mesh.frenet ? { frenet: mesh.frenet } : {}),
           ...(magnitude ? { magnitude } : {}),
           ...(map?.range ? { mapRange: map.range } : {}),
           ...(map?.contourStep ? { mapStep: map.contourStep } : {}),

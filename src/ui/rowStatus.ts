@@ -49,6 +49,8 @@ export function statusOf(
   }
   if (entry.kind === 'particle' && entry.mode === 'flow')
     return { text: t.flowLabel, error: false };
+  if (entry.kind === 'particle' && entry.mode === 'frenet')
+    return { text: t.frenetLabel, error: false };
   if (entry.kind === 'surface' && entry.coords) {
     return { text: t.polarLabels[entry.coords], error: false };
   }

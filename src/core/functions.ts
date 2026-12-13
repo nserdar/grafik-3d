@@ -1,5 +1,5 @@
 import type { ConstantNode, FunctionNode, MathNode, SymbolNode } from 'mathjs';
-import { depsOf, depsOfRefs, type Entry, type PointRef, type Vec3 } from './classify.ts';
+import { ARC, depsOf, depsOfRefs, type Entry, type PointRef, type Vec3 } from './classify.ts';
 import { ParseIssue, type Issue } from './issues.ts';
 import { math } from './math.ts';
 import {
@@ -230,6 +230,10 @@ function expandEntry(entry: Entry, f: (n: MathNode) => MathNode): Entry {
       const start = ref(entry.start);
       const velocity = ref(entry.velocity);
       const k = f(entry.k);
+      if (entry.mode === 'frenet' && entry.tau) {
+        const tau = f(entry.tau);
+        return { ...entry, k, tau, deps: depsOf([k, tau]).filter((d) => d !== ARC) };
+      }
       const deps = new Set([...depsOfRefs([start, velocity]), ...depsOf([k])]);
       return { ...entry, start, velocity, k, deps: [...deps].sort() };
     }

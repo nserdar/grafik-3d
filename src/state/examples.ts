@@ -199,6 +199,25 @@ const BASE_EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'frenet',
+    group: 'surfaces',
+    title: {
+      tr: "κ ve τ'dan eğri: helis, çember, klotoid",
+      en: 'Curve from κ and τ: helix, circle, clothoid',
+      de: 'Kurve aus κ und τ: Helix, Kreis, Klothoide',
+    },
+    scene: scene(
+      rows(
+        ['k=1', { slider: ['0', '2'] }],
+        ['w=0.3', { slider: ['-1.5', '1.5'] }],
+        ['frenet\\left(k,w\\right)', { t: ['0', '4\\pi'] }],
+        ['frenet\\left(s,0\\right)', { t: ['-4', '4'] }],
+      ),
+      { x: ['-4', '4'], y: ['-4', '4'], z: ['-4', '4'] },
+      true,
+    ),
+  },
+  {
     id: 'vectors',
     group: 'surfaces',
     title: { tr: 'Noktalar ve vektörler', en: 'Points and vectors', de: 'Punkte und Vektoren' },

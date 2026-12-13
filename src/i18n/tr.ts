@@ -22,6 +22,7 @@ export const tr = {
     polar: 'Kutupsal yüzey · z = f(r, θ)',
     spherical: 'Küresel yüzey · ρ = f(θ, φ)',
   },
+  frenetLabel: 'Eğrilik ve burulmadan eğri · κ(s), τ(s)',
   flowLabel: 'Akış yörüngesi · x′ = F(x)',
   invalidRange: 'Geçersiz aralık',
   invalidSlice: 'Dilim konumu bir sayı değil',
@@ -118,6 +119,12 @@ export const tr = {
       `${t} zaman gibi oynatılabilir: mıknatıs ya da halka ${t}'ye bağlı yazılır. Grafik kaydırıcının tüm aralığında hesaplanır (μ₀/4π = 1).`,
   },
 
+  frenet: {
+    readout: (l: string, gap: string) => `L = ${l} · kapanma açığı |r(L) − r(0)| = ${gap}`,
+    stopped: (l: string) => `κ ya da τ s = ${l} noktasında tanımsız: eğri orada bitti.`,
+    drift: 'çatı ortonormallik sapması',
+    hint: 'Eğrilerin temel teoremi: κ(s) > 0 ve τ(s) eğriyi katı hareket dışında belirler. Frenet–Serret denklemleri s aralığında RK4 ile çözülür; eğri orijinden x yönünde başlar, ilk normal y. Sabit κ, τ: helis; τ = 0: düzlem eğrisi; κ = s: klotoid.',
+  },
   particle: {
     drift: 'Enerji dengesi hatası',
     driftHint:
