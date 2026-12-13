@@ -507,7 +507,9 @@ function shadingSettings(v: unknown): ShadingSettings {
   const bool = (x: unknown, fallback: boolean) => (typeof x === 'boolean' ? x : fallback);
   return {
     colorMode:
-      g.colorMode === 'height' || (typeof g.colorMode === 'string' && isCurvatureMode(g.colorMode))
+      g.colorMode === 'height' ||
+      g.colorMode === 'distance' ||
+      (typeof g.colorMode === 'string' && isCurvatureMode(g.colorMode))
         ? (g.colorMode as ShadingSettings['colorMode'])
         : 'solid',
     contours: bool(g.contours, DEFAULT_SHADING.contours),
@@ -517,6 +519,11 @@ function shadingSettings(v: unknown): ShadingSettings {
         ? g.opacity
         : DEFAULT_SHADING.opacity,
     lines: CURVE_NETS.includes(g.lines as CurveNet) ? (g.lines as CurveNet) : DEFAULT_SHADING.lines,
+    ...(Array.isArray(g.distanceFrom) &&
+    g.distanceFrom.length === 3 &&
+    g.distanceFrom.every(isFiniteNumber)
+      ? { distanceFrom: g.distanceFrom as [number, number, number] }
+      : {}),
   };
 }
 

@@ -3,7 +3,9 @@ import { formatNumber } from '../core/format.ts';
 import { useT } from '../i18n/index.ts';
 import { CURVATURE_MODES, isCurvatureMode, type ShadingSettings } from '../core/shading.ts';
 
+import type { DistanceInfo } from '../geometry/heatGeodesic.ts';
 import { DIVERGING_GRADIENT, VIRIDIS_GRADIENT } from './gradients.ts';
+import { NumberField } from './NumberField.tsx';
 
 /** Yükseklik rengi, kontur ve ızgara çizgileri (eğride yalnızca renk). */
 export function ShadingControls({
@@ -12,8 +14,11 @@ export function ShadingControls({
   curvatureModes,
   curvature,
   stats,
+  distance,
   onChange,
 }: {
+  /** Jeodezik uzaklık boyaması (worker'dan). */
+  distance?: DistanceInfo | undefined;
   value: ShadingSettings;
   /** Yüzey (eğri değil): kontur/ızgara. */
   lines: boolean;
@@ -44,6 +49,7 @@ export function ShadingControls({
                   {t.shading.curvature[m]}
                 </option>
               ))}
+              {lines && <option value="distance">{t.shading.distance.label}</option>}
             </optgroup>
           )}
         </select>
@@ -96,6 +102,38 @@ export function ShadingControls({
         )}
       </div>
       {isCurvatureMode(value.colorMode) && stats && <CurvatureCheck stats={stats} />}
+      {value.colorMode === 'distance' && (
+        <div className="field-row shading-row" title={t.shading.distance.hint}>
+          <span className="rotation-label">{t.shading.distance.from}</span>
+          {[0, 1, 2].map((i) => (
+            <NumberField
+              key={i}
+              value={(value.distanceFrom ?? [0, 0, 0])[i]!}
+              label={`${t.shading.distance.from} ${'xyz'[i]}`}
+              onCommit={(v) => {
+                const next = [...(value.distanceFrom ?? [0, 0, 0])] as [number, number, number];
+                next[i] = v;
+                onChange({ distanceFrom: next });
+              }}
+            />
+          ))}
+          {distance && (
+            <>
+              <span className="field-legend">
+                0
+                <span className="field-gradient" style={{ background: VIRIDIS_GRADIENT }} />
+                {formatNumber(distance.max, 3)}
+              </span>
+              <span className="geodesic-readout">
+                {t.shading.distance.readout(
+                  distance.source.map((c) => formatNumber(c, 3)).join(', '),
+                  formatNumber(distance.step, 3),
+                )}
+              </span>
+            </>
+          )}
+        </div>
+      )}
     </>
   );
 }

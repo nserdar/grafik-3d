@@ -25,7 +25,7 @@ export interface ToolContext {
 export function isToolActive(obj: PlotObject, tool: AdvancedTool): boolean {
   switch (tool) {
     case 'curvature':
-      return isCurvatureMode(obj.shading.colorMode);
+      return isCurvatureMode(obj.shading.colorMode) || obj.shading.colorMode === 'distance';
     case 'shape':
       return obj.probe.shape;
     case 'gauss':

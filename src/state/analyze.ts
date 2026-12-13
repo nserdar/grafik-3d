@@ -279,6 +279,13 @@ export function jobFor(
   if (job && isCurvatureMode(obj.shading.colorMode)) {
     job = withCurvature(job, entry, obj.shading.colorMode);
   }
+  if (
+    job &&
+    obj.shading.colorMode === 'distance' &&
+    (job.kind === 'explicit' || job.kind === 'implicit' || job.kind === 'surface')
+  ) {
+    job = { ...job, distance: { from: obj.shading.distanceFrom ?? [0, 0, 0] } };
+  }
   return job && quality === 'draft' ? draftJob(job) : job;
 }
 

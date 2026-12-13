@@ -187,6 +187,12 @@ export const en: Messages = {
     curvatureGroup: 'By curvature',
     curvatureHint:
       'Blue negative, white zero, red positive. The sign of H and κ depends on the normal (up for z = f(x, y); a sphere with outward normal has H = −1/r); K does not.',
+    distance: {
+      label: 'Geodesic distance (heat method)',
+      from: 'source',
+      hint: 'Length of the shortest path along the surface from the source, via the heat method on the mesh (Crane et al. 2013): short heat flow, unit gradient field, Poisson. Works on implicit surfaces too. The source snaps to the nearest vertex (orange dot); dark bands are equal-distance lines. Error shrinks with mesh spacing; near boundaries and sharp corners it can be off by a few percent; separate pieces are grey.',
+      readout: (p: string, step: string) => `source (${p}) · band spacing ${step}`,
+    },
     net: {
       label: 'Curve net',
       none: 'No curve net',

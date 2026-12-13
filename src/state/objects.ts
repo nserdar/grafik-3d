@@ -1,3 +1,4 @@
+import type { DistanceInfo } from '../geometry/heatGeodesic.ts';
 import type { CurvatureStats } from '../geometry/curvatureMap.ts';
 import { create } from 'zustand';
 import { DEFAULT_ANIMATION, type AnimationSettings } from '../core/animate.ts';
@@ -60,6 +61,8 @@ export interface DrawState {
   curvature?: readonly [number, number];
   /** Eğriliğe göre boyamada sayısal öz-denetim (∫∫K dA, max |H|, χ). */
   curvatureStats?: CurvatureStats;
+  /** Jeodezik uzaklık boyaması bilgisi. */
+  distance?: DistanceInfo;
   /** Integral satırının sonucu; hesaplanırken `pending`. */
   integral?: IntegralResult;
   pending?: true;
@@ -218,6 +221,7 @@ function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {
     a.pending === b.pending &&
     JSON.stringify(a.integral) === JSON.stringify(b.integral) &&
     JSON.stringify(a.curvatureStats) === JSON.stringify(b.curvatureStats) &&
+    JSON.stringify(a.distance) === JSON.stringify(b.distance) &&
     JSON.stringify(a.particle) === JSON.stringify(b.particle) &&
     JSON.stringify(a.frenet) === JSON.stringify(b.frenet)
   );

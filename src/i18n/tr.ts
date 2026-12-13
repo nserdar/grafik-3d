@@ -186,6 +186,12 @@ export const tr = {
     curvatureGroup: 'Eğriliğe göre',
     curvatureHint:
       'Mavi negatif, beyaz sıfır, kırmızı pozitif. H ve κ işareti normal yönüne bağlı (açık yüzeyde yukarı; küre dışa normalle H = −1/r); K bağlı değil.',
+    distance: {
+      label: 'Jeodezik uzaklık (ısı yöntemi)',
+      from: 'kaynak',
+      hint: 'Yüzey boyunca kaynaktan en kısa yol uzunluğu, ağ üzerinde ısı yöntemiyle (Crane vd. 2013): kısa ısı akışı, birim gradyan alanı, Poisson. Örtük yüzeylerde de çalışır. Kaynak en yakın düğüme oturur (turuncu nokta); koyu bantlar eş-uzaklık çizgileri. Hata ağ aralığıyla azalır; sınırda ve sivri köşelerde birkaç yüzde sapabilir; ayrı parçalar gri.',
+      readout: (p: string, step: string) => `kaynak (${p}) · bant aralığı ${step}`,
+    },
     net: {
       label: 'Eğri ağı',
       none: 'Eğri ağı yok',

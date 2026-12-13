@@ -19,7 +19,9 @@ export interface ShadingSettings {
    * Düz renk, yüksekliğe (z) göre viridis ya da eğriliğe göre ıraksak ölçek: Gauss K, ortalama
    * H, asal κ₁ ≥ κ₂ (yalnızca yüzeylerde; worker'da düğüm başına hesaplanır).
    */
-  colorMode: 'solid' | 'height' | CurvatureMode;
+  colorMode: 'solid' | 'height' | CurvatureMode | 'distance';
+  /** Jeodezik uzaklık boyamasında kaynak nokta (en yakın düğüme oturur); yoksa orijin. */
+  distanceFrom?: [number, number, number];
   /** Eş yükselti çizgileri. */
   contours: boolean;
   /** Yüzey üzerinde ızgara çizgileri: açık yüzeyde x/y, örtükte x/y/z, parametrikte u/v. */

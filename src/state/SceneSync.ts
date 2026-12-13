@@ -179,6 +179,7 @@ export class SceneSync {
           ...(map?.contourStep ? { mapStep: map.contourStep } : {}),
           ...(mesh.curvatureRange ? { curvature: mesh.curvatureRange } : {}),
           ...(mesh.curvatureStats ? { curvatureStats: mesh.curvatureStats } : {}),
+          ...(mesh.distance ? { distance: mesh.distance } : {}),
         };
         this.onDrawState(id, Object.keys(state).length ? state : null);
       },

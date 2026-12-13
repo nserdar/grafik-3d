@@ -1,4 +1,5 @@
 import type { CurvatureStats } from './curvatureMap.ts';
+import type { DistanceInfo } from './heatGeodesic.ts';
 import type { InstanceData } from './field.ts';
 
 /** Yörüngenin enerji bilgisi (m = 1 birimleri). */
@@ -49,6 +50,8 @@ export interface MeshData {
   curvatureRange?: [number, number];
   /** Eğriliğe göre boyamada sayısal öz-denetim (∫∫K dA, max |H|, χ). */
   curvatureStats?: CurvatureStats;
+  /** Jeodezik uzaklık boyaması (ısı yöntemi): en büyük uzaklık, bant aralığı, kaynak. */
+  distance?: DistanceInfo;
   /** Renk ölçeğinin değer aralığı (akım çizgilerinde |F|, dilim haritasında gösterilen büyüklük). */
   range?: [number, number];
   /** Dilim haritasında kontur aralığı (düzeyler bunun katları). */

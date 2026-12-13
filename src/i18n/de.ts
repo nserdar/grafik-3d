@@ -191,6 +191,12 @@ export const de: Messages = {
     curvatureGroup: 'Nach Krümmung',
     curvatureHint:
       'Blau negativ, weiß null, rot positiv. Das Vorzeichen von H und κ hängt von der Normalen ab (nach oben bei z = f(x, y); eine Kugel mit äußerer Normale hat H = −1/r); K nicht.',
+    distance: {
+      label: 'Geodätischer Abstand (Wärmemethode)',
+      from: 'Quelle',
+      hint: 'Länge des kürzesten Wegs auf der Fläche von der Quelle aus, mit der Wärmemethode auf dem Netz (Crane u. a. 2013): kurzer Wärmefluss, Einheitsgradientenfeld, Poisson. Funktioniert auch bei impliziten Flächen. Die Quelle rastet am nächsten Knoten ein (oranger Punkt); dunkle Bänder sind Linien gleichen Abstands. Der Fehler sinkt mit der Netzweite; an Rändern und spitzen Ecken kann er einige Prozent betragen; getrennte Teile sind grau.',
+      readout: (p: string, step: string) => `Quelle (${p}) · Bandabstand ${step}`,
+    },
     net: {
       label: 'Kurvennetz',
       none: 'Kein Kurvennetz',

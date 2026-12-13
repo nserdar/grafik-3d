@@ -15,6 +15,7 @@ import { linkPart, mergePainted, triadParts } from './frameMesh.ts';
 import { arrowMesh, emptyMesh, mergeMeshes, pointMesh, segmentMesh } from './markers.ts';
 import { boris, flowPath, rk4Drift } from '../core/boris.ts';
 import { withCurvatureColors, type CurvatureSpec } from './curvatureMap.ts';
+import { withDistanceColors } from './heatGeodesic.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
 import { implicitSurface } from './implicit.ts';
 import { parametricSurface } from './parametric.ts';
@@ -33,6 +34,8 @@ export type MeshJob =
       sections?: SectionOptions;
       /** Eğriliğe göre boyama (K, H, κ₁, κ₂). */
       curvature?: CurvatureSpec;
+      /** Jeodezik uzaklık boyaması (ısı yöntemi): kaynak nokta. */
+      distance?: { from: [number, number, number] };
       axis: Axis;
       f: CompiledSource;
       bounds: Bounds;
@@ -45,6 +48,8 @@ export type MeshJob =
       sections?: SectionOptions;
       /** Eğriliğe göre boyama (K, H, κ₁, κ₂). */
       curvature?: CurvatureSpec;
+      /** Jeodezik uzaklık boyaması (ısı yöntemi): kaynak nokta. */
+      distance?: { from: [number, number, number] };
       f: CompiledSource;
       /** ∇f için otomatik türev kaynağı: kesin normaller. */
       df: DualSource;
@@ -58,6 +63,8 @@ export type MeshJob =
       sections?: SectionOptions;
       /** Eğriliğe göre boyama (K, H, κ₁, κ₂). */
       curvature?: CurvatureSpec;
+      /** Jeodezik uzaklık boyaması (ısı yöntemi): kaynak nokta. */
+      distance?: { from: [number, number, number] };
       comps: Vec3<CompiledSource>;
       u: readonly [number, number];
       v: readonly [number, number];
@@ -339,6 +346,7 @@ export function runJob(job: MeshJob): MeshData {
   let mesh = buildMesh(job);
   if ('curvature' in job && job.curvature)
     mesh = withCurvatureColors(mesh, job.curvature, job.params, job.bounds);
+  if ('distance' in job && job.distance) mesh = withDistanceColors(mesh, job.distance.from);
   return 'sections' in job && job.sections
     ? addSections(mesh, job.bounds, job.sections, 'params' in job ? job.params : {})
     : mesh;

@@ -51,3 +51,24 @@ describe('Helmholtz alan ayarı', () => {
     expect(range('solenoidal')).toBeLessThan(0.2 * range('none'));
   });
 });
+
+describe('jeodezik uzaklık boyaması (worker işi)', () => {
+  it('örtük küre: kaynak kutupta, en büyük uzaklık ≈ πR, paylaşımda kalır', () => {
+    const bounds = { x: [-2.5, 2.5], y: [-2.5, 2.5], z: [-2.5, 2.5] } as const;
+    const base = newObject('x^2+y^2+z^2=4');
+    const obj = {
+      ...base,
+      shading: {
+        ...base.shading,
+        colorMode: 'distance' as const,
+        distanceFrom: [0, 0, 3] as [number, number, number],
+      },
+    };
+    const job = jobFor(obj, bounds, resolveObjects([obj]), 'full') as MeshJob;
+    const mesh = runJob(job);
+    expect(mesh.colors).toBeDefined();
+    expect(mesh.distance!.source[2]).toBeGreaterThan(1.9);
+    expect(mesh.distance!.max).toBeGreaterThan(0.95 * 2 * Math.PI);
+    expect(mesh.distance!.max).toBeLessThan(1.05 * 2 * Math.PI);
+  });
+});

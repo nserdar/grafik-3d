@@ -302,6 +302,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             curvatureModes={tools.show.curvature}
             curvature={drawState?.curvature}
             stats={drawState?.curvatureStats}
+            distance={drawState?.distance}
             onChange={(patch) => update(obj.id, { shading: { ...obj.shading, ...patch } })}
           />
         )}

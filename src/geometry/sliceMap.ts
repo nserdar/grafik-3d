@@ -20,11 +20,12 @@ export type MapScale = 'diverging' | 'sequential';
 const NEGATIVE = [0.129, 0.4, 0.675];
 const NEUTRAL = [0.93, 0.93, 0.93];
 const POSITIVE = [0.698, 0.094, 0.169];
-const UNDEFINED_GRAY = 0.25;
+export const UNDEFINED_GRAY = 0.25;
 /** Renk ölçeğinin alt ve üst uçta kırptığı oran. */
 const CLIP = 0.02;
 
-const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+export const srgbToLinear = (c: number) =>
+  c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 
 /** t ∈ [−1, 1] → doğrusal RGB, mavi–beyaz–kırmızı. */
 export function diverging(t: number): [number, number, number] {
