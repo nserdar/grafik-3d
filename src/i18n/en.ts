@@ -498,6 +498,20 @@ export const en: Messages = {
       notRigid: 'The rotation part of M is not orthonormal (det R must be 1).',
       pitch: (i: string) => `S${i}: ω · v ≠ 0 (helical screws are not supported).`,
       zero: (i: string) => `S${i} is the zero vector.`,
+      urdf: 'Load URDF…',
+      urdfHint:
+        'Serial chain from a URDF file: joint origin/axis/limit are read and turned into screw axes and M at the home pose (visual meshes, mass and mimic are ignored). For branching models pick the tip link; limits go to the sliders.',
+      urdfTip: 'Tip link',
+      urdfTipOption: (link: string, n: string) => `${link} (${n} joints)`,
+      urdfLoaded: (name: string, joints: string) =>
+        `Read URDF "${name}": ${joints}. Apply with "Build DH table".`,
+      urdfErrors: {
+        xml: (d: string) => `Could not read the URDF (XML or a missing field${d ? `: ${d}` : ''}).`,
+        noJoints: () => 'The URDF has no movable joints.',
+        tree: (d: string) => `The links do not form a single-rooted tree${d ? ` (${d})` : ''}.`,
+        type: (d: string) => `Unsupported joint type: ${d} (floating/planar).`,
+        axis: (d: string) => `Zero joint axis: ${d}.`,
+      },
       done: (n: string, f: string) =>
         `Built a ${n}-row DH table (${f} fixed rows); sliders at the home pose.`,
     },

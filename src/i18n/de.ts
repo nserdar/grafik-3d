@@ -523,6 +523,21 @@ export const de: Messages = {
       pitch: (i: string) =>
         `S${i}: ω · v ≠ 0 (Schraubenbewegungen mit Steigung werden nicht unterstützt).`,
       zero: (i: string) => `S${i} ist der Nullvektor.`,
+      urdf: 'URDF laden…',
+      urdfHint:
+        'Serielle Kette aus einer URDF-Datei: Gelenk-origin/axis/limit werden gelesen und in der Grundstellung in Schraubachsen und M umgewandelt (Visualisierungsnetze, Masse und mimic werden ignoriert). Bei verzweigten Modellen das Endglied wählen; Limits gehen an die Schieberegler.',
+      urdfTip: 'Endglied',
+      urdfTipOption: (link: string, n: string) => `${link} (${n} Gelenke)`,
+      urdfLoaded: (name: string, joints: string) =>
+        `URDF „${name}“ gelesen: ${joints}. Mit „DH-Tabelle aufbauen“ übernehmen.`,
+      urdfErrors: {
+        xml: (d: string) => `URDF nicht lesbar (XML oder fehlendes Feld${d ? `: ${d}` : ''}).`,
+        noJoints: () => 'Die URDF hat keine beweglichen Gelenke.',
+        tree: (d: string) =>
+          `Die Glieder bilden keinen Baum mit einer Wurzel${d ? ` (${d})` : ''}.`,
+        type: (d: string) => `Nicht unterstützter Gelenktyp: ${d} (floating/planar).`,
+        axis: (d: string) => `Gelenkachse ist null: ${d}.`,
+      },
       done: (n: string, f: string) =>
         `DH-Tabelle mit ${n} Zeilen aufgebaut (${f} feste Zeilen); Schieberegler in Grundstellung.`,
     },

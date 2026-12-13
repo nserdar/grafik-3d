@@ -34,6 +34,8 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const scale = (a: V3, s: number): V3 => [a[0] * s, a[1] * s, a[2] * s];
 const norm = (a: V3) => Math.hypot(...a);
 const EPS = 1e-9;
+/** M'nin katılık toleransı (elle/yuvarlanmış girişe izin verir). */
+const RIGID = 1e-4;
 
 const col = (T: Mat4, j: number): V3 => [T[j]!, T[4 + j]!, T[8 + j]!];
 
@@ -102,9 +104,9 @@ export function poeToDh(
   // M katı mı?
   const R = [0, 1, 2].map((j) => col(M, j));
   if (
-    R.some((c) => Math.abs(norm(c) - 1) > 1e-6) ||
-    Math.abs(dot(R[0]!, R[1]!)) > 1e-6 ||
-    Math.abs(dot(cross(R[0]!, R[1]!), R[2]!) - 1) > 1e-6
+    R.some((c) => Math.abs(norm(c) - 1) > RIGID) ||
+    Math.abs(dot(R[0]!, R[1]!)) > RIGID ||
+    Math.abs(dot(cross(R[0]!, R[1]!), R[2]!) - 1) > RIGID
   )
     return { error: 'notRigid' };
 

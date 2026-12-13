@@ -218,16 +218,18 @@ export function RobotPanel({
         rows={rows}
         joints={obj.dh.rows.map((r) => r.joint)}
         variables={joints.map((j) => (j.name ? j.value : null))}
-        onApply={(dhRows, home) =>
+        onApply={(dhRows, home, limits) =>
           applyRobot(
             dhRows,
             home.map((h, i) => {
               const v = formatNumber(h, 4);
               const prismatic = dhRows.filter((r) => r.joint !== 'F')[i]!.joint === 'P';
               const span = prismatic ? 1 : Math.PI;
+              // URDF limiti PoE θ cinsinden: DH q = θ + ofset
+              const [lo, hi] = limits?.[i] ?? [-span, span];
               return {
                 latex: `q_${i + 1}=${v}`,
-                slider: [formatNumber(h - span, 4), formatNumber(h + span, 4)],
+                slider: [formatNumber(h + lo, 4), formatNumber(h + hi, 4)],
               };
             }),
           )

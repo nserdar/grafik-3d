@@ -502,6 +502,20 @@ export const tr = {
       notRigid: "M'nin dönme kısmı ortonormal değil (det R = 1 olmalı).",
       pitch: (i: string) => `S${i}: ω · v ≠ 0 (helisel vida desteklenmiyor).`,
       zero: (i: string) => `S${i} sıfır vektör.`,
+      urdf: 'URDF yükle…',
+      urdfHint:
+        "URDF dosyasından seri zincir: eklem origin/axis/limit okunur, ev duruşunda vida eksenlerine ve M'ye çevrilir (görsel ağlar, kütle ve mimic yok sayılır). Dallanan modelde uç bağı seçilir; limitler kaydırıcılara geçer.",
+      urdfTip: 'Uç bağı',
+      urdfTipOption: (link: string, n: string) => `${link} (${n} eklem)`,
+      urdfLoaded: (name: string, joints: string) =>
+        `URDF "${name}" okundu: ${joints}. "DH tablosunu kur" ile uygulanır.`,
+      urdfErrors: {
+        xml: (d: string) => `URDF okunamadı (XML ya da eksik alan${d ? `: ${d}` : ''}).`,
+        noJoints: () => "URDF'de hareketli eklem yok.",
+        tree: (d: string) => `Bağlar tek köklü bir ağaç oluşturmuyor${d ? ` (${d})` : ''}.`,
+        type: (d: string) => `Desteklenmeyen eklem türü: ${d} (floating/planar).`,
+        axis: (d: string) => `Eklem ekseni sıfır: ${d}.`,
+      },
       done: (n: string, f: string) =>
         `${n} satırlık DH tablosu kuruldu (${f} sabit satır); kaydırıcılar ev duruşunda.`,
     },
