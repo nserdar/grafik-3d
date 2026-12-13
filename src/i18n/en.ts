@@ -484,6 +484,23 @@ export const en: Messages = {
       noHome:
         'PoE needs each joint variable to be a single name in its cell (like q₁); an expression (q₁ + π/2) leaves the home configuration ambiguous.',
     },
+    poe: {
+      title: 'Build from PoE (screw axes → DH)',
+      hint: "Enter the space screw axes Sᵢ = (ω, v) and the home frame M; an equivalent standard DH table (with fixed base and tool rows if needed) replaces this robot's table. Revolute: |ω| = 1, v = −ω × q (zero pitch); prismatic: ω = 0, v the direction. Joint cells are plain q_i; the PoE home pose (θ = 0) becomes the sliders' start value: q_i = θ_i + offset.",
+      screws: 'Sᵢ = ωx ωy ωz vx vy vz (one joint per line)',
+      m: 'M (3 × 4: R | p)',
+      apply: 'Build DH table',
+      fill: 'Fill from current robot',
+      fillHint:
+        "This robot's screw axes and M (at home pose; at the current pose if home is undefined)",
+      parseScrews: 'Each line needs 6 numbers (ω, v).',
+      parseM: 'M needs 12 numbers (3 × 4) or 16 numbers (4 × 4).',
+      notRigid: 'The rotation part of M is not orthonormal (det R must be 1).',
+      pitch: (i: string) => `S${i}: ω · v ≠ 0 (helical screws are not supported).`,
+      zero: (i: string) => `S${i} is the zero vector.`,
+      done: (n: string, f: string) =>
+        `Built a ${n}-row DH table (${f} fixed rows); sliders at the home pose.`,
+    },
     gravity: {
       toggle: 'Gravity torque',
       hint: 'Static holding torque G(q) = ∂V/∂q: the torque each joint must apply to hold the arm in this pose (g = 9.81 m/s² along −z). Model: each DH link is a uniform rod from the previous frame origin to its own, ρ = 1 kg/m (mass ρ√(a² + d²); a prismatic row does not count its variable d); weight arrows at the centres of mass in the scene.',

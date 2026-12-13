@@ -489,6 +489,22 @@ export const tr = {
       noHome:
         'PoE için eklem değişkeni hücrede tek bir ad olmalı (q₁ gibi); ifade (q₁ + π/2) ev konumunu belirsiz bırakır.',
     },
+    poe: {
+      title: "PoE'den kur (vida eksenleri → DH)",
+      hint: "Uzay vida eksenleri Sᵢ = (ω, v) ve ev çerçevesi M yazılır; eşdeğer standart DH tablosu (gerekirse taban ve uç sabit satırlarıyla) bu robotun tablosunun yerine geçer. Döner: |ω| = 1, v = −ω × q (hatve 0); prizmatik: ω = 0, v yön. Eklem hücreleri yalın q_i; PoE'nin ev duruşu (θ = 0) kaydırıcıların başlangıç değeridir: q_i = θ_i + ofset.",
+      screws: 'Sᵢ = ωx ωy ωz vx vy vz (satır başına bir eklem)',
+      m: 'M (3 × 4: R | p)',
+      apply: 'DH tablosunu kur',
+      fill: 'Şimdiki robottan doldur',
+      fillHint: 'Bu robotun vida eksenleri ve M (ev duruşunda; tanımsızsa şimdiki duruşta)',
+      parseScrews: 'Her satırda 6 sayı olmalı (ω, v).',
+      parseM: 'M için 12 sayı (3 × 4) ya da 16 sayı (4 × 4) gerekli.',
+      notRigid: "M'nin dönme kısmı ortonormal değil (det R = 1 olmalı).",
+      pitch: (i: string) => `S${i}: ω · v ≠ 0 (helisel vida desteklenmiyor).`,
+      zero: (i: string) => `S${i} sıfır vektör.`,
+      done: (n: string, f: string) =>
+        `${n} satırlık DH tablosu kuruldu (${f} sabit satır); kaydırıcılar ev duruşunda.`,
+    },
     gravity: {
       toggle: 'Yerçekimi torku',
       hint: 'Statik tutma torku G(q) = ∂V/∂q: kolu bu duruşta tutmak için eklemlerin uygulaması gereken tork (g = 9,81 m/s², −z yönünde). Model: her DH bağı, önceki çerçeve orijininden kendisininkine uzanan düzgün çubuk, ρ = 1 kg/m (kütle ρ√(a² + d²); prizmatik satırda değişken d sayılmaz); sahnede kütle merkezlerinde ağırlık okları.',

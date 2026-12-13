@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { linkTransform, PAYLOAD_LIMIT, WORKSPACE_COUNTS } from '../core/dh.ts';
+import { linkTransform, PAYLOAD_LIMIT, WORKSPACE_COUNTS, type DhRow } from '../core/dh.ts';
 import { formatNumber } from '../core/format.ts';
 import { presetSliders, ROBOT_PRESETS, type RobotPreset } from '../core/robots.ts';
 import { useLang, useT } from '../i18n/index.ts';
@@ -15,6 +15,7 @@ import { IkPanel } from './IkPanel.tsx';
 import { JacobianTable } from './JacobianTable.tsx';
 import { GravityPanel } from './GravityPanel.tsx';
 import { ManipulabilityPanel } from './ManipulabilityPanel.tsx';
+import { PoeBuilder } from './PoeBuilder.tsx';
 import { FramePanel } from './FramePanel.tsx';
 import { Slider } from './Slider.tsx';
 import { TrajectoryPanel } from './TrajectoryPanel.tsx';
@@ -51,11 +52,12 @@ export function RobotPanel({
 
   // Hazır robot: tabloyu değiştirir; q_i kaydırıcıları başlangıç duruşu ve limitlerle yazılır
   // (varsa güncellenir, yoksa eklenir).
-  const applyPreset = (p: RobotPreset) => {
-    update(obj.id, { dh: { ...obj.dh, rows: p.rows } });
+  const applyPreset = (p: RobotPreset) => applyRobot(p.rows, presetSliders(p));
+  const applyRobot = (dhRows: DhRow[], sliders: { latex: string; slider: [string, string] }[]) => {
+    update(obj.id, { dh: { ...obj.dh, rows: dhRows } });
     // Yeni satırlar sırayla robotun arkasına (q_3, q_4, … düzeninde)
     let after = obj.id;
-    presetSliders(p).forEach((sl, i) => {
+    sliders.forEach((sl, i) => {
       const name = `q_${i + 1}`;
       const existing = objects.find((o) => {
         const e = resolution.entries[o.id];
@@ -212,6 +214,25 @@ export function RobotPanel({
           </select>
         )}
       </div>
+      <PoeBuilder
+        rows={rows}
+        joints={obj.dh.rows.map((r) => r.joint)}
+        variables={joints.map((j) => (j.name ? j.value : null))}
+        onApply={(dhRows, home) =>
+          applyRobot(
+            dhRows,
+            home.map((h, i) => {
+              const v = formatNumber(h, 4);
+              const prismatic = dhRows.filter((r) => r.joint !== 'F')[i]!.joint === 'P';
+              const span = prismatic ? 1 : Math.PI;
+              return {
+                latex: `q_${i + 1}=${v}`,
+                slider: [formatNumber(h - span, 4), formatNumber(h + span, 4)],
+              };
+            }),
+          )
+        }
+      />
       <div className="dh-actions">
         <label className="field-check" title={s.jacobianHint}>
           {s.jacobian}

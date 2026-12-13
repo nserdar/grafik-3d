@@ -2240,3 +2240,25 @@ button,
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+.poe-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.poe-builder label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.poe-text {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}

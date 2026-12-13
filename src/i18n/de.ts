@@ -508,6 +508,24 @@ export const de: Messages = {
       noHome:
         'Für PoE muss jede Gelenkvariable allein als Name in ihrer Zelle stehen (wie q₁); ein Ausdruck (q₁ + π/2) lässt die Grundstellung offen.',
     },
+    poe: {
+      title: 'Aus PoE aufbauen (Schraubachsen → DH)',
+      hint: 'Raumschraubachsen Sᵢ = (ω, v) und Grundstellungsrahmen M eingeben; eine äquivalente Standard-DH-Tabelle (bei Bedarf mit festen Basis- und Werkzeugzeilen) ersetzt die Tabelle dieses Roboters. Drehgelenk: |ω| = 1, v = −ω × q (Steigung 0); Schubgelenk: ω = 0, v die Richtung. Gelenkzellen sind reine q_i; die PoE-Grundstellung (θ = 0) wird der Startwert der Schieberegler: q_i = θ_i + Versatz.',
+      screws: 'Sᵢ = ωx ωy ωz vx vy vz (ein Gelenk pro Zeile)',
+      m: 'M (3 × 4: R | p)',
+      apply: 'DH-Tabelle aufbauen',
+      fill: 'Aus aktuellem Roboter füllen',
+      fillHint:
+        'Schraubachsen und M dieses Roboters (in Grundstellung; sonst in der aktuellen Stellung)',
+      parseScrews: 'Jede Zeile braucht 6 Zahlen (ω, v).',
+      parseM: 'M braucht 12 Zahlen (3 × 4) oder 16 Zahlen (4 × 4).',
+      notRigid: 'Der Rotationsteil von M ist nicht orthonormal (det R muss 1 sein).',
+      pitch: (i: string) =>
+        `S${i}: ω · v ≠ 0 (Schraubenbewegungen mit Steigung werden nicht unterstützt).`,
+      zero: (i: string) => `S${i} ist der Nullvektor.`,
+      done: (n: string, f: string) =>
+        `DH-Tabelle mit ${n} Zeilen aufgebaut (${f} feste Zeilen); Schieberegler in Grundstellung.`,
+    },
     gravity: {
       toggle: 'Schwerkraftmoment',
       hint: 'Statisches Haltemoment G(q) = ∂V/∂q: das Moment, das jedes Gelenk aufbringen muss, um den Arm in dieser Stellung zu halten (g = 9,81 m/s² in −z-Richtung). Modell: jedes DH-Glied ist ein gleichförmiger Stab vom vorherigen Rahmenursprung zum eigenen, ρ = 1 kg/m (Masse ρ√(a² + d²); bei Schubgelenken zählt das variable d nicht); Gewichtspfeile in den Schwerpunkten in der Szene.',
