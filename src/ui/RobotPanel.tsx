@@ -302,7 +302,11 @@ export function RobotPanel({
         )}
       </div>
       {obj.dh.jacobian && rows && (
-        <JacobianTable rows={rows} joints={obj.dh.rows.map((r) => r.joint)} />
+        <JacobianTable
+          rows={rows}
+          joints={obj.dh.rows.map((r) => r.joint)}
+          variables={joints.map((j) => (j.name ? j.value : null))}
+        />
       )}
       {obj.dh.ellipsoid && rows && (
         <ManipulabilityPanel

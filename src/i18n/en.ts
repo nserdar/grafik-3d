@@ -457,6 +457,25 @@ export const en: Messages = {
       'Each joint variable must be a separate parameter with a slider (add the joint sliders first).',
     dragOk: (error) => `on target (error ${error})`,
     dragMiss: (error) => `unreachable: nearest pose is ${error} away`,
+    screw: {
+      kind: 'Jacobian form',
+      geometric: 'Geometric (tip velocity)',
+      space: 'Space J_s (screw axes)',
+      body: 'Body J_b (in the tip frame)',
+      hint: 'Geometric: each column is the linear and angular velocity of the tip. Space J_s: the screw axes S = (ω, −ω × q) in the current configuration; the linear part is the velocity of the point at the space origin (v_tip = v_s + ω × p_tip). Body J_b = Ad_{T⁻¹} J_s: the same twists expressed in the tip frame.',
+      poeTitle: 'Product of exponentials: T(q) = e^([S₁]q₁) ⋯ e^([Sₙ]qₙ) M (home q = 0)',
+      poeHint:
+        'Space screw axes and tip frame M at home (all joint variables 0). A revolute screw has pitch 0 and its axis is a line through a point. Prismatic: ω = 0, pitch ∞.',
+      revolute: (axis: string, point: string, pitch: string) =>
+        `revolute: axis ${axis}, point ${point}, pitch ${pitch}`,
+      prismatic: (axis: string) => `prismatic: direction ${axis}, pitch ∞`,
+      homeTip: (p: string) => `tip ${p}`,
+      matches: (e: string) => `✓ PoE = DH (difference ${e})`,
+      mismatch: (e: string) =>
+        `⚠ PoE ≠ DH (difference ${e}): the joint variable may be scaled in its cell`,
+      noHome:
+        'PoE needs each joint variable to be a single name in its cell (like q₁); an expression (q₁ + π/2) leaves the home configuration ambiguous.',
+    },
     jacobianMatrix: 'Jacobian matrix',
     jointColumn: (i) => `Joint ${i}`,
     preset: 'Preset robot',

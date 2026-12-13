@@ -2204,3 +2204,12 @@ button,
   height: 3px;
   border-radius: 2px;
 }
+
+.screw-name {
+  font-weight: 600;
+}
+
+.screw-row {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}

@@ -463,6 +463,24 @@ export const tr = {
       'Her eklem değişkeni kaydırıcılı ayrı bir parametre olmalı (önce eklem kaydırıcılarını ekleyin).',
     dragOk: (error: string) => `hedefte (hata ${error})`,
     dragMiss: (error: string) => `ulaşılamaz: en yakın duruş ${error} uzakta`,
+    screw: {
+      kind: 'Jacobian biçimi',
+      geometric: 'Geometrik (uç hızı)',
+      space: 'Uzay J_s (vida eksenleri)',
+      body: 'Gövde J_b (uç çerçevesinde)',
+      hint: 'Geometrik: sütun, uç noktanın doğrusal ve açısal hızı. Uzay J_s: o anki konumdaki vida eksenleri S = (ω, −ω × q); doğrusal kısım uzay orijininden geçen noktanın hızıdır (v_uç = v_s + ω × p_uç). Gövde J_b = Ad_{T⁻¹} J_s: aynı bükülmeler uç çerçevesinde.',
+      poeTitle: 'Üstel çarpım: T(q) = e^([S₁]q₁) ⋯ e^([Sₙ]qₙ) M (ev konumu q = 0)',
+      poeHint:
+        "Ev konumunda (tüm eklem değişkenleri 0) uzay vida eksenleri ve uç çerçevesi M. Döner eklemde vida hatvesi 0'dır; eksen bir noktadan geçen doğrudur. Prizmatikte ω = 0, hatve ∞.",
+      revolute: (axis: string, point: string, pitch: string) =>
+        `döner: eksen ${axis}, nokta ${point}, hatve ${pitch}`,
+      prismatic: (axis: string) => `prizmatik: yön ${axis}, hatve ∞`,
+      homeTip: (p: string) => `uç ${p}`,
+      matches: (e: string) => `✓ PoE = DH (fark ${e})`,
+      mismatch: (e: string) => `⚠ PoE ≠ DH (fark ${e}): eklem değişkeni hücrede ölçekli olabilir`,
+      noHome:
+        'PoE için eklem değişkeni hücrede tek bir ad olmalı (q₁ gibi); ifade (q₁ + π/2) ev konumunu belirsiz bırakır.',
+    },
     jacobianMatrix: 'Jacobian matrisi',
     jointColumn: (i: number) => `Eklem ${i}`,
     preset: 'Hazır robot',

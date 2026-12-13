@@ -481,6 +481,25 @@ export const de: Messages = {
       'Jede Gelenkvariable muss ein eigener Parameter mit Schieberegler sein (zuerst die Gelenk-Schieberegler hinzufügen).',
     dragOk: (error) => `am Ziel (Fehler ${error})`,
     dragMiss: (error) => `unerreichbar: die nächste Stellung ist ${error} entfernt`,
+    screw: {
+      kind: 'Jacobi-Form',
+      geometric: 'Geometrisch (Spitzengeschwindigkeit)',
+      space: 'Raum J_s (Schraubachsen)',
+      body: 'Körper J_b (im Spitzenrahmen)',
+      hint: 'Geometrisch: jede Spalte ist die lineare und die Winkelgeschwindigkeit der Spitze. Raum J_s: die Schraubachsen S = (ω, −ω × q) in der aktuellen Stellung; der lineare Teil ist die Geschwindigkeit des Punkts im Raumursprung (v_Spitze = v_s + ω × p_Spitze). Körper J_b = Ad_{T⁻¹} J_s: dieselben Twists im Spitzenrahmen.',
+      poeTitle: 'Produkt der Exponentiale: T(q) = e^([S₁]q₁) ⋯ e^([Sₙ]qₙ) M (Grundstellung q = 0)',
+      poeHint:
+        'Raum-Schraubachsen und Spitzenrahmen M in der Grundstellung (alle Gelenkvariablen 0). Eine Drehschraube hat Steigung 0, ihre Achse ist eine Gerade durch einen Punkt. Schubgelenk: ω = 0, Steigung ∞.',
+      revolute: (axis: string, point: string, pitch: string) =>
+        `Dreh: Achse ${axis}, Punkt ${point}, Steigung ${pitch}`,
+      prismatic: (axis: string) => `Schub: Richtung ${axis}, Steigung ∞`,
+      homeTip: (p: string) => `Spitze ${p}`,
+      matches: (e: string) => `✓ PoE = DH (Differenz ${e})`,
+      mismatch: (e: string) =>
+        `⚠ PoE ≠ DH (Differenz ${e}): die Gelenkvariable ist in ihrer Zelle möglicherweise skaliert`,
+      noHome:
+        'Für PoE muss jede Gelenkvariable allein als Name in ihrer Zelle stehen (wie q₁); ein Ausdruck (q₁ + π/2) lässt die Grundstellung offen.',
+    },
     jacobianMatrix: 'Jacobi-Matrix',
     jointColumn: (i) => `Gelenk ${i}`,
     preset: 'Vorgefertigter Roboter',
