@@ -240,7 +240,11 @@ export const de: Messages = {
       div: 'Karte von div F',
       curl: 'Karte von |rot F|',
       magnitude: 'Karte von |F|',
+      lic: 'Strömungstextur (LIC)',
     },
+    licNote: 'Farbe |F|, Streifen zeigen die Strömungsrichtung',
+    licHint:
+      'Linienintegralfaltung (LIC): weißes Rauschen wird entlang des auf die Schnittebene projizierten Feldes gemittelt, die Textur streckt sich entlang der Stromlinien. Farbe ist |F| (Bereich in der Legende), Helligkeit die Textur. Wo das Feld senkrecht zur Ebene steht, bleibt die Textur verrauscht; die Richtung (vor/zurück) ist aus der Textur nicht ablesbar.',
     mapPlane: 'Kartenebene',
     mapContours: 'Höhenlinien',
     mapContoursTitle:

@@ -231,7 +231,16 @@ export const en: Messages = {
     },
     curlArrows: 'curl F arrows',
     map: 'Slice color map',
-    maps: { none: 'No color map', div: 'div F map', curl: '|curl F| map', magnitude: '|F| map' },
+    maps: {
+      none: 'No color map',
+      div: 'div F map',
+      curl: '|curl F| map',
+      magnitude: '|F| map',
+      lic: 'Flow texture (LIC)',
+    },
+    licNote: 'colour |F|, streaks show flow direction',
+    licHint:
+      'Line integral convolution (LIC): white noise is averaged along the field projected onto the slice plane, so the texture stretches along streamlines. Colour is |F| (range in the legend), brightness the texture. Where the field is perpendicular to the plane the texture stays noisy; the sense (forward/backward) cannot be read from the texture.',
     mapPlane: 'Map plane',
     mapContours: 'Contours',
     mapContoursTitle:

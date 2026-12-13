@@ -235,7 +235,11 @@ export const tr = {
       div: 'div F haritası',
       curl: '|curl F| haritası',
       magnitude: '|F| haritası',
+      lic: 'Akış dokusu (LIC)',
     },
+    licNote: 'renk |F|, çizgiler akış yönü',
+    licHint:
+      'Çizgi integral evrişimi (LIC): alanın dilim düzlemine izdüşümü boyunca beyaz gürültü ortalanır; doku akım çizgilerinin yönünde uzar. Renk |F| (göstergedeki aralık), parlaklık doku. Düzleme dik alan olan yerlerde doku gürültü kalır; yön işareti (ileri/geri) dokudan okunmaz.',
     mapPlane: 'Harita düzlemi',
     mapContours: 'Kontur',
     mapContoursTitle:

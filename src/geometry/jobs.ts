@@ -22,6 +22,7 @@ import { parametricSurface } from './parametric.ts';
 import type { MeshData } from './mesh.ts';
 import { toDataSpace } from './space.ts';
 import { tubeMesh } from './tube.ts';
+import { sliceLic } from './lic.ts';
 
 /**
  * Worker'a gönderilen iş: yalnızca düz veri (structured clone ile kopyalanır).
@@ -303,7 +304,9 @@ export function jobFromEntry(
               },
             }
           : {}),
-        ...(!entry.wires && (field.curlArrows || (field.map && field.map.quantity !== 'magnitude'))
+        ...(!entry.wires &&
+        (field.curlArrows ||
+          (field.map && field.map.quantity !== 'magnitude' && field.map.quantity !== 'lic'))
           ? {
               jacobian: entry.comps.map((c) =>
                 toDualSource(c, ['x', 'y', 'z'], ['x', 'y', 'z'], 1),
@@ -453,7 +456,9 @@ function buildMesh(job: MeshJob): MeshData {
         });
       }
       const map = job.options.map;
-      if (map) {
+      if (map?.quantity === 'lic') {
+        extras.push({ ...sliceLic(f, map.axis, map.at, job.bounds), role: 'map' });
+      } else if (map) {
         const out = new Float64Array(3);
         const g =
           map.quantity === 'magnitude'

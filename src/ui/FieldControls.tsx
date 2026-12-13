@@ -172,7 +172,7 @@ export function FieldControls({
             })
           }
         >
-          {(['none', 'div', 'curl', 'magnitude'] as const).map((q) => (
+          {(['none', 'div', 'curl', 'magnitude', 'lic'] as const).map((q) => (
             <option key={q} value={q}>
               {t.field.maps[q]}
             </option>
@@ -215,15 +215,21 @@ export function FieldControls({
                 {formatNumber(mapRange[1], 3)}
               </span>
             )}
-            <label className="field-check" title={t.field.mapContoursTitle}>
-              <input
-                type="checkbox"
-                checked={value.map.contours === true}
-                onChange={(e) => onChange({ map: { ...value.map, contours: e.target.checked } })}
-              />
-              {t.field.mapContours}
-              {value.map.contours && mapStep ? ` (Δ = ${formatNumber(mapStep, 3)})` : ''}
-            </label>
+            {value.map.quantity === 'lic' ? (
+              <span className="geodesic-readout" title={t.field.licHint}>
+                {t.field.licNote}
+              </span>
+            ) : (
+              <label className="field-check" title={t.field.mapContoursTitle}>
+                <input
+                  type="checkbox"
+                  checked={value.map.contours === true}
+                  onChange={(e) => onChange({ map: { ...value.map, contours: e.target.checked } })}
+                />
+                {t.field.mapContours}
+                {value.map.contours && mapStep ? ` (Δ = ${formatNumber(mapStep, 3)})` : ''}
+              </label>
+            )}
           </>
         )}
       </div>

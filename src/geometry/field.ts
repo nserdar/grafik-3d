@@ -43,7 +43,7 @@ export interface FieldOptions {
 export const HELMHOLTZ_PARTS = ['none', 'grad', 'solenoidal'] as const;
 export type HelmholtzPart = Exclude<(typeof HELMHOLTZ_PARTS)[number], 'none'>;
 
-export type MapQuantity = 'div' | 'curl' | 'magnitude';
+export type MapQuantity = 'div' | 'curl' | 'magnitude' | 'lic';
 
 /** Satırda saklanan ayarlar (paylaşım bağlantısına da yazılır). */
 export type SliceAxis = 'none' | 'x' | 'y' | 'z';

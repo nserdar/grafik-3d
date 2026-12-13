@@ -574,6 +574,7 @@ const MAP_QUANTITIES: readonly FieldSettings['map']['quantity'][] = [
   'div',
   'curl',
   'magnitude',
+  'lic',
 ];
 
 function mapSettings(v: unknown): FieldSettings['map'] {
