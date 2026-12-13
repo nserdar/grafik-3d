@@ -187,6 +187,13 @@ export const en: Messages = {
     curvatureGroup: 'By curvature',
     curvatureHint:
       'Blue negative, white zero, red positive. The sign of H and κ depends on the normal (up for z = f(x, y); a sphere with outward normal has H = −1/r); K does not.',
+    flow: {
+      label: 'Flow texture (surface LIC)',
+      field: 'Field',
+      none: 'no field selected',
+      legend: '|F tangential|',
+      hint: 'The tangential projection of the chosen vector field onto the surface is textured by line integral convolution (LIC): streaks show the flow direction on the surface, colour the size of the tangential part. The field must be a named vector field row (e.g. F = (−y, x, 0)); wire (Biot–Savart) fields are not supported. The texture is traced on the (u, v) parameter grid; closed surfaces may show a seam; where the field is normal to the surface the texture stays noisy.',
+    },
     distance: {
       label: 'Geodesic distance (heat method)',
       from: 'source',

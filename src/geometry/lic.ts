@@ -150,8 +150,39 @@ export function sliceLic(
       vv[k] = out[b]! * sv;
       mag[k] = Math.hypot(out[0]!, out[1]!, out[2]!);
     }
-  const intensity = licIntensity(vu, vv, n);
-  // Renk ölçeği: |F|'nin %2–%98 aralığı
+  const { colors, range } = licColors(licIntensity(vu, vv, n), mag, log);
+  const indices = new Uint32Array(6 * (n - 1) * (n - 1));
+  let t = 0;
+  for (let j = 0; j < n - 1; j++)
+    for (let i = 0; i < n - 1; i++) {
+      const k = i + j * n;
+      indices.set([k, k + 1, k + n + 1, k, k + n + 1, k + n], t);
+      t += 6;
+    }
+  const normals = new Float32Array(3 * count);
+  const normal = [0, 0, 0];
+  normal[{ x: 0, y: 1, z: 2 }[axis]] = 1;
+  for (let k = 0; k < count; k++) normals.set(normal, 3 * k);
+  return {
+    positions,
+    normals,
+    indices,
+    colors,
+    unlit: true,
+    ...(range ? { range } : {}),
+  };
+}
+
+/**
+ * LIC yoğunluğu ve büyüklükten köşe renkleri: renk viridis(|F|, %2–%98 aralığı ya da log),
+ * parlaklık doku; tanımsız köşe gri. range: göstergedeki |F| aralığı (veri yoksa yok).
+ */
+export function licColors(
+  intensity: Float64Array,
+  mag: Float64Array,
+  log: boolean,
+): { colors: Float32Array; range?: [number, number] } {
+  const count = mag.length;
   const finite = Array.from(mag)
     .filter(Number.isFinite)
     .sort((x, y) => x - y);
@@ -178,24 +209,5 @@ export function sliceLic(
     const shade = 0.15 + 1.1 * I;
     colors.set([c[0] * shade, c[1] * shade, c[2] * shade], 3 * k);
   }
-  const indices = new Uint32Array(6 * (n - 1) * (n - 1));
-  let t = 0;
-  for (let j = 0; j < n - 1; j++)
-    for (let i = 0; i < n - 1; i++) {
-      const k = i + j * n;
-      indices.set([k, k + 1, k + n + 1, k, k + n + 1, k + n], t);
-      t += 6;
-    }
-  const normals = new Float32Array(3 * count);
-  const normal = [0, 0, 0];
-  normal[{ x: 0, y: 1, z: 2 }[axis]] = 1;
-  for (let k = 0; k < count; k++) normals.set(normal, 3 * k);
-  return {
-    positions,
-    normals,
-    indices,
-    colors,
-    unlit: true,
-    ...(finite.length ? { range: [lo, hi] as [number, number] } : {}),
-  };
+  return finite.length ? { colors, range: [lo, hi] } : { colors };
 }

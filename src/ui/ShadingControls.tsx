@@ -15,8 +15,14 @@ export function ShadingControls({
   curvature,
   stats,
   distance,
+  flowFields,
+  flowRange,
   onChange,
 }: {
+  /** Yüzey LIC için seçilebilir alan satırlarının adları (yalnızca parametrik/açık yüzeyde). */
+  flowFields?: readonly string[];
+  /** Yüzey LIC renginin aralığı (worker'dan). */
+  flowRange?: readonly [number, number] | undefined;
   /** Jeodezik uzaklık boyaması (worker'dan). */
   distance?: DistanceInfo | undefined;
   value: ShadingSettings;
@@ -38,10 +44,21 @@ export function ShadingControls({
           aria-label={t.shading.color}
           title={t.shading.color}
           value={value.colorMode}
-          onChange={(e) => onChange({ colorMode: e.target.value as ShadingSettings['colorMode'] })}
+          onChange={(e) => {
+            const colorMode = e.target.value as ShadingSettings['colorMode'];
+            const keep = value.flowField && flowFields?.includes(value.flowField);
+            onChange(
+              colorMode === 'flow' && !keep && flowFields?.[0]
+                ? { colorMode, flowField: flowFields[0] }
+                : { colorMode },
+            );
+          }}
         >
           <option value="solid">{t.shading.solid}</option>
           <option value="height">{t.shading.height}</option>
+          {(value.colorMode === 'flow' || (flowFields && flowFields.length > 0)) && (
+            <option value="flow">{t.shading.flow.label}</option>
+          )}
           {curvatureModes && (
             <optgroup label={t.shading.curvatureGroup}>
               {CURVATURE_MODES.map((m) => (
@@ -102,6 +119,41 @@ export function ShadingControls({
         )}
       </div>
       {isCurvatureMode(value.colorMode) && stats && <CurvatureCheck stats={stats} />}
+      {value.colorMode === 'flow' && (
+        <div className="field-row shading-row" title={t.shading.flow.hint}>
+          <select
+            aria-label={t.shading.flow.field}
+            title={t.shading.flow.field}
+            value={value.flowField ?? ''}
+            onChange={(e) => onChange({ flowField: e.target.value })}
+          >
+            {!flowFields?.includes(value.flowField ?? '') && (
+              <option value={value.flowField ?? ''}>{t.shading.flow.none}</option>
+            )}
+            {flowFields?.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <label className="field-check" title={t.field.licLogHint}>
+            <input
+              type="checkbox"
+              checked={value.flowLog === true}
+              onChange={(e) => onChange({ flowLog: e.target.checked ? true : undefined })}
+            />
+            {t.field.licLog}
+          </label>
+          {flowRange && (
+            <span className="field-legend" aria-label={t.shading.flow.legend}>
+              {formatNumber(flowRange[0], 3)}
+              <span className="field-gradient" style={{ background: VIRIDIS_GRADIENT }} />
+              {formatNumber(flowRange[1], 3)}
+              {value.flowLog ? ' (log)' : ''}
+            </span>
+          )}
+        </div>
+      )}
       {value.colorMode === 'distance' && (
         <div className="field-row shading-row" title={t.shading.distance.hint}>
           <span className="rotation-label">{t.shading.distance.from}</span>

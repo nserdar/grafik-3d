@@ -23,11 +23,19 @@ import type { MeshData } from './mesh.ts';
 import { toDataSpace } from './space.ts';
 import { tubeMesh } from './tube.ts';
 import { sliceLic } from './lic.ts';
+import { surfaceLic } from './surfaceLic.ts';
 
 /**
  * Worker'a gönderilen iş: yalnızca düz veri (structured clone ile kopyalanır).
  * İfadeler derlenmiş JS kaynağı olarak gider; worker math.js yüklemez.
  */
+/** Yüzey LIC: alan bileşenleri (x, y, z girdili), parametreleri ve log renk seçeneği. */
+export interface FlowSpec {
+  comps: Vec3<CompiledSource>;
+  params: Params;
+  log?: boolean;
+}
+
 export type MeshJob =
   | {
       kind: 'explicit';
@@ -37,6 +45,8 @@ export type MeshJob =
       curvature?: CurvatureSpec;
       /** Jeodezik uzaklık boyaması (ısı yöntemi): kaynak nokta. */
       distance?: { from: [number, number, number] };
+      /** Yüzey LIC: dokulanan alan. */
+      flow?: FlowSpec;
       axis: Axis;
       f: CompiledSource;
       bounds: Bounds;
@@ -66,6 +76,8 @@ export type MeshJob =
       curvature?: CurvatureSpec;
       /** Jeodezik uzaklık boyaması (ısı yöntemi): kaynak nokta. */
       distance?: { from: [number, number, number] };
+      /** Yüzey LIC: dokulanan alan. */
+      flow?: FlowSpec;
       comps: Vec3<CompiledSource>;
       u: readonly [number, number];
       v: readonly [number, number];
@@ -350,6 +362,7 @@ export function runJob(job: MeshJob): MeshData {
   if ('curvature' in job && job.curvature)
     mesh = withCurvatureColors(mesh, job.curvature, job.params, job.bounds);
   if ('distance' in job && job.distance) mesh = withDistanceColors(mesh, job.distance.from);
+  if ((job.kind === 'surface' || job.kind === 'explicit') && job.flow) mesh = withFlow(job, mesh);
   return 'sections' in job && job.sections
     ? addSections(mesh, job.bounds, job.sections, 'params' in job ? job.params : {})
     : mesh;
@@ -644,6 +657,55 @@ function jacobianOf(src: Vec3<DualSource>, p: Params) {
 }
 
 /** Derlenmiş bileşenlerden alan fonksiyonu. */
+/**
+ * Yüzey LIC: ağ parametre ızgarasında (taslakta 128², tamda 256²) yeniden kurulur; ızgara
+ * çizgileri gibi ekler korunur.
+ */
+function withFlow(
+  job: Extract<MeshJob, { kind: 'surface' | 'explicit' }>,
+  mesh: MeshData,
+): MeshData {
+  const flow = job.flow!;
+  const field = compiledField(flow.comps, flow.params);
+  const n = job.resolution < SURFACE_RESOLUTION ? 128 : 256;
+  const log = flow.log === true;
+  let lic: MeshData;
+  if (job.kind === 'surface') {
+    const [fx, fy, fz] = job.comps.map((c) => bind(c, job.params)) as Vec3<ReturnType<typeof bind>>;
+    lic = surfaceLic(
+      (u, v) => [fx(u, v), fy(u, v), fz(u, v)],
+      job.u,
+      job.v,
+      field,
+      job.bounds,
+      n,
+      log,
+    );
+  } else {
+    const f = bind(job.f, job.params);
+    const [ia, ib] = EXPLICIT_INPUTS[job.axis];
+    const at = { x: 0, y: 1, z: 2 } as const;
+    lic = surfaceLic(
+      (a, b) => {
+        const p: [number, number, number] = [0, 0, 0];
+        p[at[ia]] = a;
+        p[at[ib]] = b;
+        p[at[job.axis]] = f(a, b);
+        return p;
+      },
+      job.bounds[ia],
+      job.bounds[ib],
+      field,
+      job.bounds,
+      n,
+      log,
+    );
+    // Açık yüzeyin ızgara çizgileri konumdan çizilir; params gerekmez
+    delete lic.params;
+  }
+  return { ...lic, ...(mesh.extras ? { extras: mesh.extras } : {}) };
+}
+
 function compiledField(comps: Vec3<CompiledSource>, p: Params): FieldFn {
   const [fx, fy, fz] = comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;
   return (x, y, z, out) => {

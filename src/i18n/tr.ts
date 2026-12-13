@@ -186,6 +186,13 @@ export const tr = {
     curvatureGroup: 'Eğriliğe göre',
     curvatureHint:
       'Mavi negatif, beyaz sıfır, kırmızı pozitif. H ve κ işareti normal yönüne bağlı (açık yüzeyde yukarı; küre dışa normalle H = −1/r); K bağlı değil.',
+    flow: {
+      label: 'Akış dokusu (yüzey LIC)',
+      field: 'Alan',
+      none: 'alan seçilmedi',
+      legend: '|F teğet|',
+      hint: 'Seçilen vektör alanının yüzeye teğet izdüşümü çizgi integral evrişimiyle (LIC) dokulanır: çizgiler yüzey üzerindeki akış yönünü, renk teğet bileşenin büyüklüğünü gösterir. Alan, adı olan bir vektör alanı satırı olmalı (ör. F = (−y, x, 0)); tel (Biot–Savart) alanları desteklenmez. Doku (u, v) parametre ızgarasında izlenir; kapalı yüzeylerde dikişte süreksizlik olabilir; yüzeye dik alan olan yerlerde doku gürültü kalır.',
+    },
     distance: {
       label: 'Jeodezik uzaklık (ısı yöntemi)',
       from: 'kaynak',

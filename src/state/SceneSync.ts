@@ -180,6 +180,7 @@ export class SceneSync {
           ...(mesh.curvatureRange ? { curvature: mesh.curvatureRange } : {}),
           ...(mesh.curvatureStats ? { curvatureStats: mesh.curvatureStats } : {}),
           ...(mesh.distance ? { distance: mesh.distance } : {}),
+          ...(mesh.range && !mesh.role ? { flowRange: mesh.range } : {}),
         };
         this.onDrawState(id, Object.keys(state).length ? state : null);
       },

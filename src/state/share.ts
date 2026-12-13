@@ -266,7 +266,9 @@ export function hashForScene(scene: SharedScene): string {
 /** Ayar nesnesinin varsayılandan farklı alanları, `key` altında; fark yoksa boş. */
 function diff<K extends string, T extends object>(key: K, value: T, defaults: T) {
   const out: Partial<T> = {};
-  for (const k of Object.keys(defaults) as (keyof T)[]) {
+  // Varsayılanda olmayan isteğe bağlı alanlar da (ör. distanceFrom, flowField) yazılır.
+  const keys = new Set([...Object.keys(defaults), ...Object.keys(value)] as (keyof T)[]);
+  for (const k of keys) {
     // İç içe ayarlar (akım çizgileri) değerce karşılaştırılır.
     if (JSON.stringify(value[k]) !== JSON.stringify(defaults[k])) out[k] = value[k];
   }
@@ -509,6 +511,7 @@ function shadingSettings(v: unknown): ShadingSettings {
     colorMode:
       g.colorMode === 'height' ||
       g.colorMode === 'distance' ||
+      g.colorMode === 'flow' ||
       (typeof g.colorMode === 'string' && isCurvatureMode(g.colorMode))
         ? (g.colorMode as ShadingSettings['colorMode'])
         : 'solid',
@@ -524,6 +527,10 @@ function shadingSettings(v: unknown): ShadingSettings {
     g.distanceFrom.every(isFiniteNumber)
       ? { distanceFrom: g.distanceFrom as [number, number, number] }
       : {}),
+    ...(typeof g.flowField === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,15}$/.test(g.flowField)
+      ? { flowField: g.flowField }
+      : {}),
+    ...(g.flowLog === true ? { flowLog: true } : {}),
   };
 }
 

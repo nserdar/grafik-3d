@@ -45,6 +45,7 @@ import {
   PARTICLE_STEPS,
   FRENET_STEPS,
   type FieldSpec,
+  type FlowSpec,
   type MeshJob,
   type SectionOptions,
 } from '../geometry/jobs.ts';
@@ -286,7 +287,35 @@ export function jobFor(
   ) {
     job = { ...job, distance: { from: obj.shading.distanceFrom ?? [0, 0, 0] } };
   }
+  if (
+    job &&
+    obj.shading.colorMode === 'flow' &&
+    (job.kind === 'explicit' || job.kind === 'surface')
+  ) {
+    const flow = flowSpec(obj.shading.flowField, resolution, obj.shading.flowLog === true);
+    if (flow) job = { ...job, flow };
+  }
   return job && quality === 'draft' ? draftJob(job) : job;
+}
+
+/** Yüzey LIC için adı verilen (sembolik ya da yüklü) alan satırı; tellilerde ve tanımsızda null. */
+function flowSpec(
+  name: string | undefined,
+  resolution: ObjectsResolution,
+  log: boolean,
+): FlowSpec | null {
+  if (!name) return null;
+  const field = Object.values(resolution.entries).find(
+    (e): e is Extract<Entry, { kind: 'field' }> => e.kind === 'field' && e.name === name,
+  );
+  if (!field || field.wires) return null;
+  const { values, points } = resolution;
+  if (field.deps.some((d) => !(d in values) && !(d in points))) return null;
+  return {
+    comps: field.comps.map((c) => toSource(c, ['x', 'y', 'z'])) as Vec3<CompiledSource>,
+    params: pickParams(values, field.deps),
+    ...(log ? { log: true } : {}),
+  };
 }
 
 /**

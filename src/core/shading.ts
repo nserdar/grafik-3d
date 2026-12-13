@@ -19,9 +19,13 @@ export interface ShadingSettings {
    * Düz renk, yüksekliğe (z) göre viridis ya da eğriliğe göre ıraksak ölçek: Gauss K, ortalama
    * H, asal κ₁ ≥ κ₂ (yalnızca yüzeylerde; worker'da düğüm başına hesaplanır).
    */
-  colorMode: 'solid' | 'height' | CurvatureMode | 'distance';
+  colorMode: 'solid' | 'height' | CurvatureMode | 'distance' | 'flow';
   /** Jeodezik uzaklık boyamasında kaynak nokta (en yakın düğüme oturur); yoksa orijin. */
   distanceFrom?: [number, number, number];
+  /** Yüzey LIC'de dokulanan vektör alanı satırının adı (ör. "E"); alanın teğet izdüşümü. */
+  flowField?: string;
+  /** Yüzey LIC renginde |F_teğet| log ölçekte. */
+  flowLog?: boolean;
   /** Eş yükselti çizgileri. */
   contours: boolean;
   /** Yüzey üzerinde ızgara çizgileri: açık yüzeyde x/y, örtükte x/y/z, parametrikte u/v. */

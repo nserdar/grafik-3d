@@ -191,6 +191,13 @@ export const de: Messages = {
     curvatureGroup: 'Nach Krümmung',
     curvatureHint:
       'Blau negativ, weiß null, rot positiv. Das Vorzeichen von H und κ hängt von der Normalen ab (nach oben bei z = f(x, y); eine Kugel mit äußerer Normale hat H = −1/r); K nicht.',
+    flow: {
+      label: 'Strömungstextur (Flächen-LIC)',
+      field: 'Feld',
+      none: 'kein Feld gewählt',
+      legend: '|F tangential|',
+      hint: 'Die tangentiale Projektion des gewählten Vektorfelds auf die Fläche wird mit Linienintegralfaltung (LIC) texturiert: Streifen zeigen die Strömungsrichtung auf der Fläche, die Farbe die Größe des tangentialen Anteils. Das Feld muss eine benannte Vektorfeld-Zeile sein (z. B. F = (−y, x, 0)); Drahtfelder (Biot–Savart) werden nicht unterstützt. Die Textur wird auf dem (u, v)-Parametergitter verfolgt; geschlossene Flächen können eine Naht zeigen; wo das Feld senkrecht zur Fläche steht, bleibt die Textur verrauscht.',
+    },
     distance: {
       label: 'Geodätischer Abstand (Wärmemethode)',
       from: 'Quelle',

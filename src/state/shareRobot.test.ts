@@ -81,3 +81,29 @@ describe('Kartezyen yörünge ayarı', () => {
     expect(decodeScene(encodeScene(scene))!.objects[0]!.dh.trajectory).toEqual(trajectory);
   });
 });
+
+describe('yüzey LIC paylaşımı', () => {
+  it('flow kipi, alan adı ve log korunur; geçersiz ad atılır', async () => {
+    const { decodeScene, encodeScene } = await import('./share.ts');
+    const { newObject, toPortable } = await import('./objects.ts');
+    const o = newObject('z=x^2');
+    const scene = {
+      objects: toPortable([
+        {
+          ...o,
+          shading: { ...o.shading, colorMode: 'flow' as const, flowField: 'E', flowLog: true },
+        },
+        { ...o, shading: { ...o.shading, colorMode: 'flow' as const, flowField: '<b>' } },
+      ]),
+      bounds: { x: ['-5', '5'], y: ['-5', '5'], z: ['-5', '5'] } as const,
+      equalScale: false,
+    };
+    const back = decodeScene(encodeScene(scene))!;
+    expect(back.objects[0]!.shading).toMatchObject({
+      colorMode: 'flow',
+      flowField: 'E',
+      flowLog: true,
+    });
+    expect(back.objects[1]!.shading!.flowField).toBeUndefined();
+  });
+});

@@ -303,6 +303,14 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             curvature={drawState?.curvature}
             stats={drawState?.curvatureStats}
             distance={drawState?.distance}
+            {...(entry.kind === 'surface' || entry.kind === 'explicit'
+              ? {
+                  flowFields: Object.values(resolution.entries).flatMap((e) =>
+                    e.kind === 'field' && e.name && !e.wires ? [e.name] : [],
+                  ),
+                  flowRange: drawState?.flowRange,
+                }
+              : {})}
             onChange={(patch) => update(obj.id, { shading: { ...obj.shading, ...patch } })}
           />
         )}

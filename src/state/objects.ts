@@ -63,6 +63,8 @@ export interface DrawState {
   curvatureStats?: CurvatureStats;
   /** Jeodezik uzaklık boyaması bilgisi. */
   distance?: DistanceInfo;
+  /** Yüzey LIC renginin |F_teğet| aralığı. */
+  flowRange?: readonly [number, number];
   /** Integral satırının sonucu; hesaplanırken `pending`. */
   integral?: IntegralResult;
   pending?: true;
@@ -216,6 +218,8 @@ function sameDrawState(a: DrawState | undefined, b: DrawState | undefined) {
     a.mapRange?.[0] === b.mapRange?.[0] &&
     a.mapRange?.[1] === b.mapRange?.[1] &&
     a.mapStep === b.mapStep &&
+    a.flowRange?.[0] === b.flowRange?.[0] &&
+    a.flowRange?.[1] === b.flowRange?.[1] &&
     a.curvature?.[0] === b.curvature?.[0] &&
     a.curvature?.[1] === b.curvature?.[1] &&
     a.pending === b.pending &&
