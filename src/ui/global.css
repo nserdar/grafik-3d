@@ -1781,6 +1781,8 @@ button,
 .geodesic-row {
   flex-wrap: wrap;
   gap: 4px 8px;
+  margin-top: 4px;
+  font-size: 12px;
 }
 
 .geodesic-field {
@@ -2186,4 +2188,19 @@ button,
   padding: 0 6px;
   font-weight: 600;
   color: var(--muted);
+}
+
+.net-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.net-key i {
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
 }

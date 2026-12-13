@@ -7,7 +7,8 @@ import type { PlotObject } from './objects.ts';
  * kalabalık azalır. Açık olan bir araç düzeyden bağımsız her zaman görünür (paylaşılan sahnede
  * ya da düzey değişince hiçbir şey sessizce kaybolmaz).
  */
-export type AdvancedTool = 'curvature' | 'shape' | 'gauss' | 'frame' | 'extras' | 'geodesic';
+export type AdvancedTool =
+  'curvature' | 'shape' | 'gauss' | 'frame' | 'extras' | 'geodesic' | 'lines';
 
 /** Satırda hangi ileri araçların anlamı var (girdi türüne göre). */
 export interface ToolContext {
@@ -35,6 +36,8 @@ export function isToolActive(obj: PlotObject, tool: AdvancedTool): boolean {
       return obj.probe.extras.length > 0;
     case 'geodesic':
       return obj.geodesic.enabled;
+    case 'lines':
+      return obj.shading.lines !== 'none';
   }
 }
 
@@ -49,6 +52,7 @@ function applicable(tool: AdvancedTool, ctx: ToolContext): boolean {
     case 'extras':
       return ctx.curveProbe;
     case 'geodesic':
+    case 'lines':
       return ctx.geodesic;
   }
 }
@@ -60,6 +64,7 @@ const TOOLS: readonly AdvancedTool[] = [
   'frame',
   'extras',
   'geodesic',
+  'lines',
 ];
 
 /** Görünür ileri araçlar ve Temel düzeyde gizlenen (uygulanabilir) araç sayısı. */

@@ -180,6 +180,15 @@ export const en: Messages = {
     curvatureGroup: 'By curvature',
     curvatureHint:
       'Blue negative, white zero, red positive. The sign of H and κ depends on the normal (up for z = f(x, y); a sphere with outward normal has H = −1/r); K does not.',
+    net: {
+      label: 'Curve net',
+      none: 'No curve net',
+      principal: 'Lines of curvature',
+      asymptotic: 'Asymptotic curves',
+      both: 'Curvature + asymptotic',
+      asymptoticKey: 'asymptotic (K < 0)',
+      hint: 'Lines of curvature are tangent to a principal direction (κ₁ or κ₂) at every point; asymptotic curves are tangent to the directions of zero normal curvature (II(w, w) = 0) and exist only where K < 0. Lines stop at umbilics (κ₁ = κ₂) and at the parabolic line (K = 0).',
+    },
     opacity: 'Opacity',
     checkHint:
       'Numerical self-check: ∫∫K dA over the drawn part (exact K at the nodes, trapezoid rule). On a closed surface Gauss–Bonnet gives ∫∫K dA = 2πχ, with χ = V − E + F taken independently from the mesh topology. A minimal surface has H ≡ 0.',

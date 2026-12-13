@@ -184,6 +184,15 @@ export const de: Messages = {
     curvatureGroup: 'Nach Krümmung',
     curvatureHint:
       'Blau negativ, weiß null, rot positiv. Das Vorzeichen von H und κ hängt von der Normalen ab (nach oben bei z = f(x, y); eine Kugel mit äußerer Normale hat H = −1/r); K nicht.',
+    net: {
+      label: 'Kurvennetz',
+      none: 'Kein Kurvennetz',
+      principal: 'Krümmungslinien',
+      asymptotic: 'Asymptotenlinien',
+      both: 'Krümmungs- + Asymptotenlinien',
+      asymptoticKey: 'Asymptotenlinien (K < 0)',
+      hint: 'Krümmungslinien berühren in jedem Punkt eine Hauptrichtung (κ₁ oder κ₂); Asymptotenlinien berühren die Richtungen mit Normalkrümmung null (II(w, w) = 0) und existieren nur, wo K < 0 ist. Die Linien enden an Nabelpunkten (κ₁ = κ₂) und an der parabolischen Linie (K = 0).',
+    },
     opacity: 'Deckkraft',
     checkHint:
       'Numerische Selbstprüfung: ∫∫K dA über den gezeichneten Teil (exaktes K an den Knoten, Trapezregel). Auf einer geschlossenen Fläche liefert Gauß–Bonnet ∫∫K dA = 2πχ, wobei χ = V − E + F unabhängig aus der Topologie des Netzes bestimmt wird. Eine Minimalfläche hat H ≡ 0.',

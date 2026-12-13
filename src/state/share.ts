@@ -27,7 +27,13 @@ import {
 import { DEFAULT_GEODESIC, type GeodesicSettings } from '../core/geodesicSettings.ts';
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
-import { DEFAULT_SHADING, isCurvatureMode, type ShadingSettings } from '../core/shading.ts';
+import {
+  CURVE_NETS,
+  DEFAULT_SHADING,
+  isCurvatureMode,
+  type CurveNet,
+  type ShadingSettings,
+} from '../core/shading.ts';
 import {
   DEFAULT_CURL,
   DEFAULT_FIELD,
@@ -491,6 +497,7 @@ function shadingSettings(v: unknown): ShadingSettings {
       isFiniteNumber(g.opacity) && g.opacity >= 0.1 && g.opacity <= 1
         ? g.opacity
         : DEFAULT_SHADING.opacity,
+    lines: CURVE_NETS.includes(g.lines as CurveNet) ? (g.lines as CurveNet) : DEFAULT_SHADING.lines,
   };
 }
 

@@ -8,6 +8,7 @@ import { type Issue } from '../core/issues.ts';
 import { useT } from '../i18n/index.ts';
 import { AudioTraceControls } from './AudioTraceControls.tsx';
 import { FramePanel } from './FramePanel.tsx';
+import { CurveNetControl } from './CurveNetControl.tsx';
 import { GeodesicControls } from './GeodesicControls.tsx';
 import { useDisplay } from '../state/display.ts';
 import { geodesicCapable } from '../state/geodesics.ts';
@@ -313,6 +314,12 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
         )}
 
         {shadable(entry) && entry.kind !== 'curve' && <AudioTraceControls id={obj.id} />}
+        {tools.show.lines && (
+          <CurveNetControl
+            value={obj.shading.lines}
+            onChange={(lines) => update(obj.id, { shading: { ...obj.shading, lines } })}
+          />
+        )}
         {tools.show.geodesic && (
           <GeodesicControls
             id={obj.id}

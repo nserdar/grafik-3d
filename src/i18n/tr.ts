@@ -179,6 +179,15 @@ export const tr = {
     curvatureGroup: 'Eğriliğe göre',
     curvatureHint:
       'Mavi negatif, beyaz sıfır, kırmızı pozitif. H ve κ işareti normal yönüne bağlı (açık yüzeyde yukarı; küre dışa normalle H = −1/r); K bağlı değil.',
+    net: {
+      label: 'Eğri ağı',
+      none: 'Eğri ağı yok',
+      principal: 'Eğrilik çizgileri',
+      asymptotic: 'Asimptotik eğriler',
+      both: 'Eğrilik + asimptotik',
+      asymptoticKey: 'asimptotik (K < 0)',
+      hint: 'Eğrilik çizgileri her noktada asal yöne (κ₁ ya da κ₂) teğettir; asimptotik eğriler normal eğriliğin sıfır olduğu yönlere (II(w, w) = 0) teğettir ve yalnızca K < 0 bölgesinde vardır. Çizgiler göbek noktalarında (κ₁ = κ₂) ve parabolik çizgide (K = 0) durur.',
+    },
     opacity: 'Opaklık',
     checkHint:
       'Sayısal öz-denetim: ∫∫K dA çizilen parça üzerinde (düğümlerde kesin K, yamuk kuralı). Kapalı yüzeyde Gauss–Bonnet ∫∫K dA = 2πχ; χ = V − E + F ağın topolojisinden, bağımsız. Minimal yüzeyde H ≡ 0.',

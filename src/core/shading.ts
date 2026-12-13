@@ -26,13 +26,19 @@ export interface ShadingSettings {
   grid: boolean;
   /** Opaklık (0.1–1): içindekini göstermesi gereken yüzeyler (Gauss küresi) için. */
   opacity: number;
+  /** Yüzey üzerinde eğri ağı: eğrilik çizgileri (asal yönler) ve/veya asimptotik eğriler. */
+  lines: CurveNet;
 }
+
+export type CurveNet = 'none' | 'principal' | 'asymptotic' | 'both';
+export const CURVE_NETS: readonly CurveNet[] = ['none', 'principal', 'asymptotic', 'both'];
 
 export const DEFAULT_SHADING: ShadingSettings = {
   colorMode: 'solid',
   contours: false,
   grid: true,
   opacity: 1,
+  lines: 'none',
 };
 
 export interface ResolvedShading {

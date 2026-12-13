@@ -161,7 +161,13 @@ describe('vektör alanı ayarları', () => {
 
 describe('yüzey boyama ayarları', () => {
   it('gidiş-dönüş; bozuk değerler varsayılana döner', () => {
-    const shading = { colorMode: 'height', contours: true, grid: false, opacity: 0.4 } as const;
+    const shading = {
+      colorMode: 'height',
+      contours: true,
+      grid: false,
+      opacity: 0.4,
+      lines: 'both',
+    } as const;
     const s = { ...scene, objects: [obj('z=x', { shading })] };
     expect(decodeScene(encodeScene(s))!.objects[0]!.shading).toEqual(shading);
     const raw = compressToEncodedURIComponent(

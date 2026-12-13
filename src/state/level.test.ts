@@ -29,7 +29,7 @@ describe('Temel ↔ İleri katmanlama', () => {
   it('Temel düzeyde yüzeyin ileri araçları gizli ve sayılır', () => {
     const { show, hidden } = advancedTools(newObject('z=xy'), SURFACE, false);
     expect(show).toMatchObject({ curvature: false, shape: false, gauss: false, geodesic: false });
-    expect(hidden).toBe(4);
+    expect(hidden).toBe(5);
   });
 
   it('İleri düzeyde yalnızca uygulanabilir araçlar görünür', () => {
@@ -41,6 +41,7 @@ describe('Temel ↔ İleri katmanlama', () => {
       frame: false,
       extras: false,
       geodesic: true,
+      lines: true,
     });
     expect(surface.hidden).toBe(0);
     const curve = advancedTools(newObject('(\\cos t,\\sin t,t)'), CURVE, true);
@@ -56,7 +57,7 @@ describe('Temel ↔ İleri katmanlama', () => {
     const { show, hidden } = advancedTools(obj, SURFACE, false);
     expect(show.curvature).toBe(true);
     expect(show.geodesic).toBe(true);
-    expect(hidden).toBe(2);
+    expect(hidden).toBe(3);
     const curve = {
       ...newObject('(\\cos t,\\sin t,t)'),
       probe: { ...newObject().probe, enabled: true, frame: 'bishop' as const },
@@ -66,7 +67,7 @@ describe('Temel ↔ İleri katmanlama', () => {
 
   it('prob kapalıyken prob araçları uygulanamaz (sayılmaz)', () => {
     const ctx = { ...SURFACE, surfaceProbe: false };
-    expect(advancedTools(newObject('z=xy'), ctx, false).hidden).toBe(2);
+    expect(advancedTools(newObject('z=xy'), ctx, false).hidden).toBe(3);
   });
 });
 
