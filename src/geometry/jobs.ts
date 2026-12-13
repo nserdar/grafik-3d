@@ -17,6 +17,7 @@ import { boris, flowPath, rk4Drift } from '../core/boris.ts';
 import { withCurvatureColors, type CurvatureSpec } from './curvatureMap.ts';
 import { withDistanceColors } from './heatGeodesic.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
+import { adaptiveExplicit } from './adaptiveExplicit.ts';
 import { implicitSurfaceAdaptive, implicitSurface } from './implicit.ts';
 import { parametricSurface } from './parametric.ts';
 import type { MeshData } from './mesh.ts';
@@ -373,6 +374,12 @@ function buildMesh(job: MeshJob): MeshData {
   switch (job.kind) {
     case 'explicit': {
       const f = bind(job.f, p);
+      // Tam çözünürlükte quadtree (inceltme + süreksizlik kırma); taslakta yoğun ızgara
+      if (job.resolution >= EXPLICIT_RESOLUTION) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { adaptive, ...mesh } = adaptiveExplicit((a, b) => f(a, b), job.axis, job.bounds);
+        return mesh;
+      }
       return explicitSurface((a, b) => f(a, b), job.axis, job.bounds, job.resolution);
     }
     case 'implicit': {

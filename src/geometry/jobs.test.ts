@@ -10,8 +10,12 @@ describe('jobFromEntry / runJob', () => {
     const m1 = runJob(job);
     const m2 = runJob(cloned);
     expect(m2.positions).toEqual(m1.positions);
-    // Düğüm 0: (x, y) = (-5, -5) → z = 2 sin(-5) - 5
-    expect(m1.positions[2]).toBeCloseTo(2 * Math.sin(-5) - 5, 5);
+    // Köşe (x, y) = (-5, -5) → z = 2 sin(-5) - 5
+    let k = -1;
+    for (let v = 0; v < m1.positions.length; v += 3)
+      if (m1.positions[v] === -5 && m1.positions[v + 1] === -5) k = v;
+    expect(k).toBeGreaterThanOrEqual(0);
+    expect(m1.positions[k + 2]).toBeCloseTo(2 * Math.sin(-5) - 5, 5);
   });
 
   it('örtük yüzey işi: x² + y² + z² = c, c parametresiyle', () => {
