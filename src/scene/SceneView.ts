@@ -1,4 +1,11 @@
 import {
+  gpuGeometryKey,
+  gpuGrid,
+  installGpuExplicit,
+  updateGpuExplicit,
+  type GpuExplicitSpec,
+} from './gpuExplicit.ts';
+import {
   type BufferAttribute,
   Color,
   Fog,
@@ -6,7 +13,9 @@ import {
   Group,
   HemisphereLight,
   InstancedMesh,
+  type Material,
   Mesh,
+  type MeshStandardMaterial,
   type Object3D,
   type Intersection,
   PerspectiveCamera,
@@ -267,6 +276,43 @@ export class SceneView {
     if (id === this.highlightId) applyHighlight(mesh, true);
     this.shadowDirty = true;
     for (const l of this.surfaceListeners) l(id);
+    this.requestRender();
+  }
+
+  /**
+   * Açık yüzeyin GPU önizlemesi (kaydırıcı sürüklenirken): aynı ifade ve kutuysa yalnızca
+   * tekdüzeler güncellenir; değilse düz ızgara kurulur ve köşe gölgelendiricisi yamanır.
+   */
+  setGpuSurface(id: string, spec: GpuExplicitSpec, style: SurfaceStyle) {
+    const old = this.objects.get(id);
+    const key = gpuGeometryKey(spec);
+    if (old instanceof Mesh && old.userData.gpuKey === key) {
+      updateGpuExplicit(old.material as Material, spec);
+      applyStyle(old, style);
+      this.requestRender();
+      return;
+    }
+    // Renk ölçeği: önceki (worker) ağın aralığı korunur; yoksa kutu aralığı
+    const extent =
+      old instanceof Mesh
+        ? ((old.material as Material).userData.extent as [number, number][] | undefined)
+        : undefined;
+    this.removeObject(id);
+    const mesh = createSurface(gpuGrid(spec), style, this.clip);
+    if (!(mesh instanceof Mesh)) return;
+    const material = mesh.material as MeshStandardMaterial;
+    if (extent) material.userData.extent = extent;
+    else delete material.userData.extent;
+    applyStyle(mesh, style);
+    installGpuExplicit(material, spec);
+    mesh.userData.gpuKey = key;
+    // Konumlar gölgelendiricide: sınır küresi ızgaradan bilinmez
+    mesh.frustumCulled = false;
+    mesh.name = id;
+    this.objects.set(id, mesh);
+    this.objectGroup.add(mesh);
+    if (id === this.highlightId) applyHighlight(mesh, true);
+    this.shadowDirty = true;
     this.requestRender();
   }
 

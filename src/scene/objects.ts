@@ -1,3 +1,4 @@
+import { installGpuExplicit, type GpuExplicitSpec } from './gpuExplicit.ts';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -179,6 +180,8 @@ export function applyStyle(obj: Object3D, style: SurfaceStyle) {
     if (m.userData.shading) applyShading(m, style.shading);
     else {
       installShading(m, style.shading);
+      // GPU önizlemesinin yaması boyamanın üstüne yeniden kurulur
+      if (m.userData.gpuSpec) installGpuExplicit(m, m.userData.gpuSpec as GpuExplicitSpec);
       m.needsUpdate = true;
     }
   }

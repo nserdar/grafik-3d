@@ -7,6 +7,7 @@ import type { Bounds } from '../core/bounds.ts';
 import { resolveShading, type ResolvedShading } from '../core/shading.ts';
 import { analyze, entryOf, jobFor, resolveObjects, surfaceRanges } from './analyze.ts';
 import type { DrawState, PlotObject } from './objects.ts';
+import { gpuExplicitSpec } from './gpuSurface.ts';
 
 /** Hatalı satırın son geçerli çiziminin saydamlığı. */
 export const STALE_OPACITY = 0.25;
@@ -97,6 +98,15 @@ export class SceneSync {
       } else if (jobKey !== prev.jobKey) {
         next.jobKey = jobKey;
         next.draft = interacting;
+        // Sürüklemede açık yüzey GPU'da: worker'a iş gitmez, yalnızca tekdüzeler değişir
+        const gpu = interacting ? gpuExplicitSpec(obj, job, resolution, bounds) : null;
+        if (gpu) {
+          this.client.cancel(obj.id);
+          next.shown = true;
+          next.stale = false;
+          this.view.setGpuSurface(obj.id, gpu, this.style(next));
+          continue;
+        }
         this.compute(obj.id, interacting ? jobFor(obj, bounds, resolution, 'draft', scale)! : job);
         // Yeni sonuç gelene kadar eski çizim stilini korur (soluksa soluk).
         if (restyle) this.applyStyle(obj.id);
