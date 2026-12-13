@@ -3,6 +3,7 @@ import { useT } from '../i18n/index.ts';
 import { collectParts, writeGlb } from '../export/collect.ts';
 import { DEFAULT_STL, writeObj, writeStl, type StlOptions } from '../export/formats.ts';
 import { PNG_SCALES, renderPng, type PngScale } from '../export/png.ts';
+import { sceneSvg } from '../export/svgScene.ts';
 import { videoFileName } from '../record/plan.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { useObjects } from '../state/objects.ts';
@@ -63,7 +64,7 @@ const yieldFrame = () => new Promise((r) => setTimeout(r, 30));
 export function ExportPanel({ view, onClose }: { view: SceneView; onClose: () => void }) {
   const t = useT();
   const [settings, setSettings] = useState(load);
-  const [busy, setBusy] = useState<'png' | 'model' | null>(null);
+  const [busy, setBusy] = useState<'png' | 'svg' | 'model' | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -93,7 +94,7 @@ export function ExportPanel({ view, onClose }: { view: SceneView; onClose: () =>
     };
   }, [onClose]);
 
-  const run = async (kind: 'png' | 'model', job: () => Promise<string>) => {
+  const run = async (kind: 'png' | 'svg' | 'model', job: () => Promise<string>) => {
     setBusy(kind);
     setMessage(null);
     await yieldFrame(); // "Hazırlanıyor" görünsün
@@ -118,6 +119,22 @@ export function ExportPanel({ view, onClose }: { view: SceneView; onClose: () =>
       );
       download(blob, videoFileName(new Date(), 'png'));
       return `${width}×${height} · ${(blob.size / 1e6).toFixed(1)} MB`;
+    });
+
+  const exportSvg = () =>
+    run('svg', () => {
+      const objects = useObjects.getState().objects;
+      const names = new Map(objects.map((o, i) => [o.id, t.export.rowName(i + 1)]));
+      const { svg, triangles } = sceneSvg(view, names, settings.transparent);
+      const blob = new Blob([svg], { type: 'image/svg+xml' });
+      download(blob, videoFileName(new Date(), 'svg'));
+      const size =
+        blob.size >= 1e6
+          ? `${(blob.size / 1e6).toFixed(1)} MB`
+          : `${Math.round(blob.size / 1e3)} KB`;
+      return Promise.resolve(
+        `${t.export.svgSummary(new Intl.NumberFormat().format(triangles))} · ${size}`,
+      );
     });
 
   const exportModel = () =>
@@ -186,6 +203,15 @@ export function ExportPanel({ view, onClose }: { view: SceneView; onClose: () =>
         onClick={() => void exportPng()}
       >
         {busy === 'png' ? t.export.working : t.export.downloadPng}
+      </button>
+      <button
+        type="button"
+        className="record-start"
+        title={t.export.svgHint}
+        disabled={busy !== null}
+        onClick={() => void exportSvg()}
+      >
+        {busy === 'svg' ? t.export.working : t.export.downloadSvg}
       </button>
 
       <div className="bounds-title export-section">{t.export.model}</div>

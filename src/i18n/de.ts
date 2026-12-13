@@ -792,6 +792,10 @@ export const de: Messages = {
     scale: 'Skalierung',
     transparent: 'Transparenter Hintergrund',
     downloadPng: 'PNG herunterladen',
+    downloadSvg: 'SVG herunterladen (Vektor)',
+    svgHint:
+      'Die aktuelle Ansicht als Vektorgrafik: Dreiecke werden von der Kamera aus projiziert und von hinten nach vorn sortiert (verdeckte Flächen werden von den vorderen überdeckt), Achsen mit Buchstaben. Gitter-/Höhenlinien auf Flächen, Beschriftungen und Schatten fehlen; bei sich schneidenden Flächen ist die Reihenfolge näherungsweise. Dichte Netze ergeben große Dateien.',
+    svgSummary: (n: string) => `${n} Dreiecke`,
     model: '3D-Modell',
     format: 'Format',
     sizeMm: 'Größe (mm)',

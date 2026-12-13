@@ -763,6 +763,10 @@ export const en: Messages = {
     scale: 'Scale',
     transparent: 'Transparent background',
     downloadPng: 'Download PNG',
+    downloadSvg: 'Download SVG (vector)',
+    svgHint:
+      'The current view as vectors: triangles are projected from the camera and sorted far to near (hidden surfaces are covered by those in front), axes with their letters. Surface grid/contour lines, labels and shadows are not included; ordering is approximate where surfaces intersect. Dense meshes can make large files.',
+    svgSummary: (n: string) => `${n} triangles`,
     model: '3D model',
     format: 'Format',
     sizeMm: 'Size (mm)',

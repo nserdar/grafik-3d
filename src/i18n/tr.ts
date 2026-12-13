@@ -768,6 +768,10 @@ export const tr = {
     scale: 'Büyütme',
     transparent: 'Saydam arka plan',
     downloadPng: 'PNG indir',
+    downloadSvg: 'SVG indir (vektör)',
+    svgHint:
+      'Ekrandaki görünüm vektör olarak: üçgenler kameradan izdüşürülüp uzaktan yakına sıralanır (gizli yüzeyler öndekilerce örtülür), eksenler harfleriyle. Yüzeydeki ızgara/kontur çizgileri, etiketler ve gölge yoktur; kesişen yüzeylerde sıralama yaklaşıktır. Yoğun ağlarda dosya büyüyebilir.',
+    svgSummary: (n: string) => `${n} üçgen`,
     model: '3B model',
     format: 'Biçim',
     sizeMm: 'Boyut (mm)',
