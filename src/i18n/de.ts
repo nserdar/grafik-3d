@@ -500,6 +500,15 @@ export const de: Messages = {
       noHome:
         'Für PoE muss jede Gelenkvariable allein als Name in ihrer Zelle stehen (wie q₁); ein Ausdruck (q₁ + π/2) lässt die Grundstellung offen.',
     },
+    gravity: {
+      toggle: 'Schwerkraftmoment',
+      hint: 'Statisches Haltemoment G(q) = ∂V/∂q: das Moment, das jedes Gelenk aufbringen muss, um den Arm in dieser Stellung zu halten (g = 9,81 m/s² in −z-Richtung). Modell: jedes DH-Glied ist ein gleichförmiger Stab vom vorherigen Rahmenursprung zum eigenen, ρ = 1 kg/m (Masse ρ√(a² + d²); bei Schubgelenken zählt das variable d nicht); Gewichtspfeile in den Schwerpunkten in der Szene.',
+      payload: 'Last (kg)',
+      payloadHint: 'Punktlast an der Spitze (kg); mit orangem Pfeil dargestellt.',
+      formula: 'τ = G(q) = Σ mᵢ g J_v,cᵢᵀ ẑ (Haltemoment)',
+      summary: (m: string, v: string) =>
+        `Gesamtmasse ${m} kg · potentielle Energie V = ${v} J (Basis z = 0)`,
+    },
     jacobianMatrix: 'Jacobi-Matrix',
     jointColumn: (i) => `Gelenk ${i}`,
     preset: 'Vorgefertigter Roboter',

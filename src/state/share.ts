@@ -10,6 +10,7 @@ import { CURVE_EXTRAS, type CurveExtra } from '../core/curveExtras.ts';
 import {
   DEFAULT_DH,
   DH_LIMIT,
+  PAYLOAD_LIMIT,
   WORKSPACE_COUNTS,
   type DhExercise,
   type DhRow,
@@ -232,7 +233,7 @@ function decodeStep(raw: Record<string, unknown>): SharedStep {
       probe: probeSettings(o.p),
       sections: sectionSettings(o.k),
       geodesic: geodesicSettings(o.j),
-      dh: dhSettings(o.d, o.dt, o.dj, o.de, o.dw, o.dy, o.dx),
+      dh: dhSettings(o.d, o.dt, o.dj, o.de, o.dw, o.dy, o.dx, o.dg),
     }));
 
   const b = isRecord(raw.b) ? raw.b : {};
@@ -388,12 +389,14 @@ function dhCompact(dh: DhSettings): {
   dw?: number;
   dy?: [string, number, number, number[], number[]];
   dx?: [string, string[][]];
+  dg?: number;
 } {
   const trace = {
     ...(dh.trace ? { dt: 1 as const } : {}),
     ...(dh.jacobian ? { dj: dh.jacobian } : {}),
     ...(dh.ellipsoid ? { de: dh.ellipsoid === 'velocity' ? ('v' as const) : ('f' as const) } : {}),
     ...(dh.workspace ? { dw: dh.workspace } : {}),
+    ...(dh.gravity ? { dg: dh.gravity.payload } : {}),
     ...(dh.trajectory ? { dy: trajectoryCompact(dh.trajectory) } : {}),
     ...(dh.exercise
       ? { dx: [dh.exercise.kind, dh.exercise.answer.map(rowCompact)] as [string, string[][]] }
@@ -414,6 +417,7 @@ function dhSettings(
   workspace: unknown,
   trajectory: unknown,
   exercise: unknown,
+  gravity?: unknown,
 ): DhSettings {
   const extra: Omit<DhSettings, 'rows'> = {
     trace: trace === 1,
@@ -423,6 +427,9 @@ function dhSettings(
     ...(WORKSPACE_COUNTS.includes(workspace as number) ? { workspace: workspace as number } : {}),
     ...trajectorySettings(trajectory),
     ...exerciseSettings(exercise),
+    ...(isFiniteNumber(gravity) && gravity >= 0 && gravity <= PAYLOAD_LIMIT
+      ? { gravity: { payload: gravity } }
+      : {}),
   };
   if (!Array.isArray(v)) return { ...DEFAULT_DH, ...extra };
   const rows = dhRows(v);

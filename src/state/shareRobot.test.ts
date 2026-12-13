@@ -43,3 +43,18 @@ describe('robot sahnesi bağlantıda', () => {
     expect(decodeScene(encodeScene(broken))!.objects[0]!.dh.exercise).toBeUndefined();
   });
 });
+
+describe('yerçekimi torku ayarı', () => {
+  it('gidiş-dönüş', () => {
+    const obj = {
+      ...newObject('R=\\operatorname{dh}'),
+      dh: { rows: ROBOT_PRESETS[0]!.rows, trace: false, gravity: { payload: 2.5 } },
+    };
+    const scene = {
+      objects: toPortable([obj]),
+      bounds: { x: ['-1', '1'], y: ['-1', '1'], z: ['0', '2'] } as const,
+      equalScale: true,
+    };
+    expect(decodeScene(encodeScene(scene))!.objects[0]!.dh.gravity).toEqual({ payload: 2.5 });
+  });
+});

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { linkTransform, WORKSPACE_COUNTS } from '../core/dh.ts';
+import { linkTransform, PAYLOAD_LIMIT, WORKSPACE_COUNTS } from '../core/dh.ts';
 import { formatNumber } from '../core/format.ts';
 import { presetSliders, ROBOT_PRESETS, type RobotPreset } from '../core/robots.ts';
 import { useLang, useT } from '../i18n/index.ts';
@@ -13,6 +13,7 @@ import { missingJointSliders, robotJoints } from '../state/robotJoints.ts';
 import { ExercisePanel } from './ExercisePanel.tsx';
 import { IkPanel } from './IkPanel.tsx';
 import { JacobianTable } from './JacobianTable.tsx';
+import { GravityPanel } from './GravityPanel.tsx';
 import { ManipulabilityPanel } from './ManipulabilityPanel.tsx';
 import { FramePanel } from './FramePanel.tsx';
 import { Slider } from './Slider.tsx';
@@ -284,6 +285,36 @@ export function RobotPanel({
             ))}
           </select>
         </label>
+        <label className="field-check" title={s.gravity.hint}>
+          <input
+            type="checkbox"
+            checked={Boolean(obj.dh.gravity)}
+            onChange={(e) => {
+              const dh = { ...obj.dh };
+              delete dh.gravity;
+              update(obj.id, { dh: e.target.checked ? { ...dh, gravity: { payload: 0 } } : dh });
+            }}
+          />
+          {s.gravity.toggle}
+        </label>
+        {obj.dh.gravity && (
+          <label className="geodesic-field" title={s.gravity.payloadHint}>
+            <span>{s.gravity.payload}</span>
+            <input
+              className="bounds-input"
+              type="number"
+              min={0}
+              max={PAYLOAD_LIMIT}
+              step={0.5}
+              value={obj.dh.gravity.payload}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (e.target.value !== '' && Number.isFinite(v) && v >= 0 && v <= PAYLOAD_LIMIT)
+                  update(obj.id, { dh: { ...obj.dh, gravity: { payload: v } } });
+              }}
+            />
+          </label>
+        )}
         <label className="field-check" title={drag ? s.dragHint : s.dragDisabled}>
           <input
             type="checkbox"
@@ -313,6 +344,13 @@ export function RobotPanel({
           kind={obj.dh.ellipsoid}
           rows={rows}
           joints={obj.dh.rows.map((r) => r.joint)}
+        />
+      )}
+      {obj.dh.gravity && rows && (
+        <GravityPanel
+          rows={rows}
+          joints={obj.dh.rows.map((r) => r.joint)}
+          payload={obj.dh.gravity.payload}
         />
       )}
       {obj.dh.workspace && <WorkspacePanel id={obj.id} />}

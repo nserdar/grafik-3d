@@ -26,6 +26,7 @@ import { LabelSync } from '../state/LabelSync.ts';
 import { IkSync } from '../state/IkSync.ts';
 import { RobotDragSync } from '../state/RobotDragSync.ts';
 import { RobotEllipsoidSync } from '../state/RobotEllipsoidSync.ts';
+import { RobotGravitySync } from '../state/RobotGravitySync.ts';
 import { CurveNetSync } from '../state/CurveNetSync.ts';
 import { LenzSync } from '../state/LenzSync.ts';
 import { RobotJacobianSync } from '../state/RobotJacobianSync.ts';
@@ -191,6 +192,7 @@ export function App() {
     const lenz = new LenzSync(view);
     const curveNets = new CurveNetSync(view);
     const ellipsoids = new RobotEllipsoidSync(view);
+    const gravities = new RobotGravitySync(view);
     const exercises = new ExerciseSync(view);
     const labels = new LabelSync(view);
     const stopTrajectories = startTrajectoryPlayer();
@@ -239,6 +241,7 @@ export function App() {
       lenz.dispose();
       curveNets.dispose();
       ellipsoids.dispose();
+      gravities.dispose();
       exercises.dispose();
       labels.dispose();
       stopTrajectories();

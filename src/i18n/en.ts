@@ -476,6 +476,15 @@ export const en: Messages = {
       noHome:
         'PoE needs each joint variable to be a single name in its cell (like q₁); an expression (q₁ + π/2) leaves the home configuration ambiguous.',
     },
+    gravity: {
+      toggle: 'Gravity torque',
+      hint: 'Static holding torque G(q) = ∂V/∂q: the torque each joint must apply to hold the arm in this pose (g = 9.81 m/s² along −z). Model: each DH link is a uniform rod from the previous frame origin to its own, ρ = 1 kg/m (mass ρ√(a² + d²); a prismatic row does not count its variable d); weight arrows at the centres of mass in the scene.',
+      payload: 'payload (kg)',
+      payloadHint: 'Point payload at the tip (kg); shown with an orange arrow.',
+      formula: 'τ = G(q) = Σ mᵢ g J_v,cᵢᵀ ẑ (holding torque)',
+      summary: (m: string, v: string) =>
+        `total mass ${m} kg · potential energy V = ${v} J (base z = 0)`,
+    },
     jacobianMatrix: 'Jacobian matrix',
     jointColumn: (i) => `Joint ${i}`,
     preset: 'Preset robot',

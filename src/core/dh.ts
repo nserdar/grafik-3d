@@ -44,7 +44,12 @@ export interface DhSettings {
   trajectory?: TrajectorySettings;
   /** "Tahmin et, sonra göster" alıştırması. */
   exercise?: DhExercise;
+  /** Yerçekimi torku (statik tutma torku) ve uç yükü (kg); yoksa kapalı. */
+  gravity?: { payload: number };
 }
+
+/** Uç yükü sınırı (kg). */
+export const PAYLOAD_LIMIT = 1000;
 
 /** Yeni satırın tablosu: düzlemsel 2R kol (q₁, q₂ kaydırıcıyla). */
 export const DEFAULT_DH: DhSettings = {

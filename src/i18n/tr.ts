@@ -481,6 +481,15 @@ export const tr = {
       noHome:
         'PoE için eklem değişkeni hücrede tek bir ad olmalı (q₁ gibi); ifade (q₁ + π/2) ev konumunu belirsiz bırakır.',
     },
+    gravity: {
+      toggle: 'Yerçekimi torku',
+      hint: 'Statik tutma torku G(q) = ∂V/∂q: kolu bu duruşta tutmak için eklemlerin uygulaması gereken tork (g = 9,81 m/s², −z yönünde). Model: her DH bağı, önceki çerçeve orijininden kendisininkine uzanan düzgün çubuk, ρ = 1 kg/m (kütle ρ√(a² + d²); prizmatik satırda değişken d sayılmaz); sahnede kütle merkezlerinde ağırlık okları.',
+      payload: 'yük (kg)',
+      payloadHint: 'Uçta noktasal yük (kg); turuncu okla gösterilir.',
+      formula: 'τ = G(q) = Σ mᵢ g J_v,cᵢᵀ ẑ (tutma torku)',
+      summary: (m: string, v: string) =>
+        `toplam kütle ${m} kg · potansiyel enerji V = ${v} J (taban z = 0)`,
+    },
     jacobianMatrix: 'Jacobian matrisi',
     jointColumn: (i: number) => `Eklem ${i}`,
     preset: 'Hazır robot',
