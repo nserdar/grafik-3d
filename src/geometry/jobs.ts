@@ -20,6 +20,7 @@ import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
 import { adaptiveExplicit } from './adaptiveExplicit.ts';
 import { implicitSurfaceAdaptive, implicitSurface } from './implicit.ts';
 import { parametricSurface } from './parametric.ts';
+import { adaptiveParametric } from './adaptiveParametric.ts';
 import type { MeshData } from './mesh.ts';
 import { toDataSpace } from './space.ts';
 import { tubeMesh } from './tube.ts';
@@ -434,6 +435,19 @@ function buildMesh(job: MeshJob): MeshData {
     case 'surface': {
       const [fx, fy, fz] = job.comps.map((c) => bind(c, p)) as Vec3<ReturnType<typeof bind>>;
       const n = job.resolution;
+      // Tam çözünürlükte quadtree (dikiş ve kutup birleşimiyle); taslakta yoğun ızgara.
+      // Eğrilik boyaması (∫∫K dA: düzgün ızgarada periyodik yamuk kuralı çok doğru) ve
+      // jeodezik uzaklık (ısı yöntemi) düzenli ağda kalır.
+      if (n >= SURFACE_RESOLUTION && !job.distance && !job.curvature) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { adaptive, ...mesh } = adaptiveParametric(
+          (u, v) => [fx(u, v), fy(u, v), fz(u, v)],
+          job.u,
+          job.v,
+          job.bounds,
+        );
+        return mesh;
+      }
       return parametricSurface(
         (u, v) => [fx(u, v), fy(u, v), fz(u, v)],
         job.u,
