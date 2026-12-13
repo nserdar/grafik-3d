@@ -350,3 +350,22 @@ describe('sunum adımları', () => {
     expect(back.steps![0]!.objects[0]!.latex).toBe('a=0');
   });
 });
+
+describe('jeodezik ayarları', () => {
+  it('iki nokta kipi gidiş-dönüş; tanınmayan kip atışa döner', () => {
+    const geodesic = {
+      ...DEFAULT_GEODESIC,
+      enabled: true,
+      mode: 'connect',
+      u: '0.5',
+      u2: '\\pi/2',
+      v2: '1',
+    } as const;
+    const s = { ...scene, objects: [obj('z=xy', { geodesic })] };
+    expect(decodeScene(encodeScene(s))!.objects[0]!.geodesic).toEqual(geodesic);
+    const raw = compressToEncodedURIComponent(
+      JSON.stringify({ v: 1, o: [{ l: 'z', c: '#000000', j: { enabled: true, mode: 'x' } }] }),
+    );
+    expect(decodeScene(raw)!.objects[0]!.geodesic.mode).toBe('shoot');
+  });
+});

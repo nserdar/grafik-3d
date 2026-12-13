@@ -298,6 +298,9 @@ function geodesicSettings(v: unknown): GeodesicSettings {
     angle: isFiniteNumber(g.angle) ? g.angle : d.angle,
     length: str(g.length, d.length),
     circles: g.circles === true,
+    mode: g.mode === 'connect' ? 'connect' : 'shoot',
+    u2: str(g.u2, d.u2),
+    v2: str(g.v2, d.v2),
   };
 }
 

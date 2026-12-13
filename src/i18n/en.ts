@@ -262,6 +262,13 @@ export const en: Messages = {
       '24 geodesics at equal metric angles from the start, and geodesic circles at three radii (the largest is s/2 or 0.15 × the box)',
     readout: (s, drift, c0, c1) =>
       `s = ${s} · speed drift ${drift} · Clairaut L_z ${c0} → ${c1} (constant on a surface of revolution)`,
+    mode: 'Geodesic mode',
+    modes: { shoot: 'Shoot', connect: 'Two points' },
+    connectHint:
+      'Geodesic between two points: the initial angle and arc length from A are corrected with Newton until the end lands on B (shooting method). The geodesic may not be unique (two arcs on a sphere, many on a torus); the shortest of several initial guesses is shown, which need not be the shortest path.',
+    connectReadout: (l: string, chord: string, it: number) =>
+      `L = ${l} ≥ |AB| = ${chord} (chord) · Newton ${it} steps`,
+    connectFailed: 'No geodesic found: the domain or the box may cut between the points.',
     stops: {
       domain: 'left the parameter domain or the box',
       singular: 'stopped at a singular point',

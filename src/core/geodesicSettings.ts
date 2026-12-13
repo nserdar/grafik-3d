@@ -14,6 +14,11 @@ export interface GeodesicSettings {
   length: string;
   /** Başlangıç çevresinde jeodezik çemberler (yelpaze ve üç yarıçap). */
   circles: boolean;
+  /** Atış (yön + uzunluk) ya da iki nokta arası (sınır değer problemi). */
+  mode: 'shoot' | 'connect';
+  /** İki nokta kipinde hedef (u₁, v₁), ifade olarak. */
+  u2: string;
+  v2: string;
 }
 
 export const DEFAULT_GEODESIC: GeodesicSettings = {
@@ -23,4 +28,7 @@ export const DEFAULT_GEODESIC: GeodesicSettings = {
   angle: 30,
   length: '',
   circles: false,
+  mode: 'shoot',
+  u2: '',
+  v2: '',
 };

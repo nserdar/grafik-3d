@@ -273,6 +273,14 @@ export const de: Messages = {
       '24 Geodäten in gleichen metrischen Winkeln vom Start und geodätische Kreise mit drei Radien (der größte ist s/2 oder 0,15 × der Bereich)',
     readout: (s, drift, c0, c1) =>
       `s = ${s} · Geschwindigkeitsdrift ${drift} · Clairaut L_z ${c0} → ${c1} (konstant auf einer Rotationsfläche)`,
+    mode: 'Geodätenmodus',
+    modes: { shoot: 'Schießen', connect: 'Zwei Punkte' },
+    connectHint:
+      'Geodäte zwischen zwei Punkten: Anfangswinkel und Bogenlänge ab A werden mit Newton korrigiert, bis das Ende auf B trifft (Schießverfahren). Die Geodäte muss nicht eindeutig sein (zwei Bögen auf einer Kugel, viele auf einem Torus); gezeigt wird die kürzeste aus mehreren Anfangsschätzungen, die nicht der kürzeste Weg sein muss.',
+    connectReadout: (l: string, chord: string, it: number) =>
+      `L = ${l} ≥ |AB| = ${chord} (Sehne) · Newton ${it} Schritte`,
+    connectFailed:
+      'Keine Geodäte gefunden: Definitionsbereich oder Darstellungsbereich trennen möglicherweise die Punkte.',
     stops: {
       domain: 'hat den Parameterbereich oder den Darstellungsbereich verlassen',
       singular: 'an einem singulären Punkt angehalten',

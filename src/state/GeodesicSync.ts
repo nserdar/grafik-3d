@@ -15,6 +15,8 @@ export interface GeodesicReadout {
   drift: number;
   clairaut: [number, number];
   stop: 'length' | 'domain' | 'singular';
+  /** İki nokta kipi: kiriş |AB|, Newton adımı; yakınsamadıysa failed. */
+  connect?: { chord: number; iterations: number; failed: boolean };
 }
 
 export const useGeodesics = create<Record<string, GeodesicReadout>>(() => ({}));
@@ -23,7 +25,15 @@ export const GEODESIC_COLORS = {
   path: '#d55e00',
   start: '#f0e442',
   circles: '#f0e442',
+  end: '#56b4e9',
   spokes: '#9a9aa8',
+};
+
+const EMPTY_READOUT: GeodesicReadout = {
+  arc: NaN,
+  drift: NaN,
+  clairaut: [NaN, NaN],
+  stop: 'length',
 };
 
 /** Kalınlıklar, kutunun en uzun kenarına (dünya) oranla. */
@@ -69,6 +79,11 @@ export class GeodesicSync extends OverlaySync {
           clairaut: geo.clairaut,
           stop: geo.stop,
         };
+      }
+      if (view.connect) {
+        const { end, ...info } = view.connect;
+        readouts[obj.id] = { ...(readouts[obj.id] ?? EMPTY_READOUT), connect: info };
+        group.add(mesh(pointMesh(w(end), span * START_RADIUS), GEODESIC_COLORS.end));
       }
       group.add(mesh(pointMesh(w(view.start), span * START_RADIUS), GEODESIC_COLORS.start));
       if (view.circles) {

@@ -265,6 +265,14 @@ export const tr = {
       "Başlangıçtan eşit metrik açıyla 24 jeodezik ve üç yarıçapta jeodezik çemberler (en büyüğü s/2 ya da kutu boyunun 0,15'i)",
     readout: (s: string, drift: string, c0: string, c1: string) =>
       `s = ${s} · hız sapması ${drift} · Clairaut L_z ${c0} → ${c1} (dönel yüzeyde sabit)`,
+    mode: 'Jeodezik kipi',
+    modes: { shoot: 'Atış', connect: 'İki nokta' },
+    connectHint:
+      "İki nokta arası jeodezik: A'dan çıkış açısı ve yay uzunluğu, uç nokta B'ye denk gelene kadar Newton ile düzeltilir (atış yöntemi). Jeodezik tek olmayabilir (kürede iki yay, torda birçok); birkaç başlangıç tahmininden en kısası gösterilir, bu en kısa yol olmayabilir.",
+    connectReadout: (l: string, chord: string, it: number) =>
+      `L = ${l} ≥ |AB| = ${chord} (kiriş) · Newton ${it} adım`,
+    connectFailed:
+      'Jeodezik bulunamadı: noktalar arasında tanım bölgesi ya da kutu kesiliyor olabilir.',
     stops: {
       domain: 'tanım bölgesinden ya da kutudan çıktı',
       singular: 'tekil noktada durdu',

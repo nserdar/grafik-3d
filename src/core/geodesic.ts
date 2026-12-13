@@ -275,3 +275,268 @@ function pointAtArc(g: Geodesic, r: number): Vec3 | null {
   }
   return g.points[0] ?? null;
 }
+
+export interface Connection {
+  geodesic: Geodesic;
+  /** Newton adımı sayısı (en iyi tahminde). */
+  iterations: number;
+  /** Uç noktanın B'ye (u, v) uzaklığı. */
+  residual: number;
+}
+
+/** Periyodik parametrede farkı (−p/2, p/2] aralığına sarar. */
+const wrapDiff = (d: number, p: number) => (p > 0 ? d - p * Math.round(d / p) : d);
+
+/**
+ * İki nokta arası jeodezik (sınır değer problemi), atış yöntemiyle: A'dan (u, v) düzleminde α
+ * açısıyla çıkan, s uzunluklu jeodeziğin ucu B'ye denk gelene kadar (α, s) Newton ile düzeltilir
+ * (Jacobian sonlu farkla, adım yarılayan çizgi araması). Birkaç başlangıç tahmini (düz çizgi
+ * yönü ± sapma; periyodikte öbür yoldan) denenir, yakınsayanların en kısası döner. Jeodezik
+ * tek değildir (kürede iki yay, torda birçok): en kısa bulunanı yerel bir minimumdur, küresel
+ * en kısa olduğu garanti değildir.
+ */
+export function connectGeodesic(
+  jet: SurfaceJet,
+  a: readonly [number, number],
+  b: readonly [number, number],
+  o: Omit<GeodesicOptions, 'length'> & { grid?: GridDomain },
+): Connection | null {
+  const [pu, pv] = o.periods ?? [0, 0];
+  const pA = position(jet, a[0], a[1]);
+  const pB = position(jet, b[0], b[1]);
+  if (!pA || !pB) return null;
+  const chord = Math.hypot(pB[0] - pA[0], pB[1] - pA[1], pB[2] - pA[2]);
+  if (chord === 0) return null;
+  const tol = 1e-9 * Math.max(1, chord);
+  const shootOpts = { ...o, tolerance: 1e-10, maxSteps: 20000 };
+
+  const shot = (alpha: number, s: number) => {
+    if (!(s > 0)) return null;
+    const g = shootGeodesic(jet, a[0], a[1], Math.cos(alpha), Math.sin(alpha), {
+      ...shootOpts,
+      length: s,
+    });
+    if (!g || g.stop !== 'length') return null;
+    const [eu, ev] = g.uv[g.uv.length - 1]!;
+    return { g, r: [wrapDiff(eu - b[0], pu), wrapDiff(ev - b[1], pv)] as [number, number] };
+  };
+  const norm = (r: [number, number]) => Math.hypot(r[0], r[1]);
+
+  // Düz (u, v) doğrusu boyunca 3B uzunluk: s için başlangıç tahmini
+  const guessLength = (du: number, dv: number) => {
+    let len = 0;
+    let prev = pA;
+    for (let i = 1; i <= 24; i++) {
+      const p = position(jet, a[0] + (du * i) / 24, a[1] + (dv * i) / 24);
+      if (!p) return chord;
+      len += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]);
+      prev = p;
+    }
+    return len;
+  };
+  const du0 = wrapDiff(b[0] - a[0], pu);
+  const dv0 = wrapDiff(b[1] - a[1], pv);
+  // Önce ızgarada en kısa kesikli yol (rotayı seçer: torda hangi yandan dolanacağı), sonra
+  // yedek olarak düz (u, v) doğrusu ve öbür periyodik yollar.
+  const guesses: [number, number][] = [];
+  const graph = o.grid ? gridPathGuess(jet, a, b, o.grid, o) : null;
+  if (graph) guesses.push(graph);
+  const routes: [number, number][] = [[du0, dv0]];
+  if (pu > 0) routes.push([du0 - Math.sign(du0 || 1) * pu, dv0]);
+  if (pv > 0) routes.push([du0, dv0 - Math.sign(dv0 || 1) * pv]);
+  for (const [du, dv] of routes) {
+    const alpha = Math.atan2(dv, du);
+    const s = guessLength(du, dv);
+    for (const off of [0, 0.25, -0.25, 0.6, -0.6]) guesses.push([alpha + off, s]);
+  }
+
+  let best: Connection | null = null;
+  for (const [alpha0, s0] of guesses) {
+    let alpha = alpha0;
+    let s = s0;
+    let cur = shot(alpha, s);
+    if (!cur) continue;
+    let it = 0;
+    for (; it < 40 && norm(cur.r) > tol; it++) {
+      const ha = 1e-6;
+      const hs = 1e-6 * s;
+      const fa = shot(alpha + ha, s);
+      const fs = shot(alpha, s + hs);
+      if (!fa || !fs) break;
+      const J = [
+        [(fa.r[0] - cur.r[0]) / ha, (fs.r[0] - cur.r[0]) / hs],
+        [(fa.r[1] - cur.r[1]) / ha, (fs.r[1] - cur.r[1]) / hs],
+      ];
+      const det = J[0]![0]! * J[1]![1]! - J[0]![1]! * J[1]![0]!;
+      if (!(Math.abs(det) > 1e-300)) break;
+      const dA = (J[1]![1]! * cur.r[0] - J[0]![1]! * cur.r[1]) / det;
+      const dS = (J[0]![0]! * cur.r[1] - J[1]![0]! * cur.r[0]) / det;
+      // Adım yarılama: kalıntı azalmıyorsa (ya da jeodezik bölgeden çıkıyorsa) küçült
+      let lambda = 1;
+      let next = null;
+      while (lambda > 1e-4) {
+        const cand = shot(alpha - lambda * dA, s - lambda * dS);
+        if (cand && norm(cand.r) < norm(cur.r)) {
+          next = cand;
+          break;
+        }
+        lambda /= 2;
+      }
+      if (!next) break;
+      alpha -= lambda * dA;
+      s -= lambda * dS;
+      cur = next;
+    }
+    const residual = norm(cur.r);
+    if (residual > 1e-6 * Math.max(1, chord)) continue;
+    if (!best || cur.g.arc < best.geodesic.arc - 1e-9) {
+      best = { geodesic: cur.g, iterations: it, residual };
+    }
+    // Izgara tahmini yakınsadıysa yedeklere gerek yok (rota zaten en kısa kesikli yoldan)
+    if (graph && alpha0 === graph[0] && s0 === graph[1]) break;
+  }
+  return best;
+}
+
+/** Izgara tahmini için (u, v) tanım bölgesi. */
+export interface GridDomain {
+  u: readonly [number, number];
+  v: readonly [number, number];
+  /** Kenar başına düğüm. */
+  n?: number;
+}
+
+/** 16 komşu (8 + at hamlesi): kesikli yolun açı yanlılığı ~%3'e iner. */
+const NEIGHBORS: [number, number][] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+  [2, 1],
+  [2, -1],
+  [-2, 1],
+  [-2, -1],
+  [1, 2],
+  [1, -2],
+  [-1, 2],
+  [-1, -2],
+];
+
+/**
+ * (u, v) ızgarasında yüzeydeki kiriş uzunluklarıyla Dijkstra: A'dan B'ye en kısa kesikli yol.
+ * Dönen tahmin: yolun ilk parçalarından çıkış açısı α ve yol uzunluğu s. Periyodik
+ * parametrelerde ızgara sarılır; tanımsız ya da kutu dışı düğümler kapalıdır.
+ */
+function gridPathGuess(
+  jet: SurfaceJet,
+  a: readonly [number, number],
+  b: readonly [number, number],
+  d: GridDomain,
+  o: Omit<GeodesicOptions, 'length'>,
+): [number, number] | null {
+  const n = d.n ?? 48;
+  const [pu, pv] = o.periods ?? [0, 0];
+  // Periyodikte son düğüm ilkiyle aynı olduğundan n aralık, değilse n − 1
+  const hu = (d.u[1] - d.u[0]) / (pu > 0 ? n : n - 1);
+  const hv = (d.v[1] - d.v[0]) / (pv > 0 ? n : n - 1);
+  const pos: (Vec3 | null)[] = new Array(n * n);
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < n; k++) {
+      const p = position(jet, d.u[0] + i * hu, d.v[0] + k * hv);
+      pos[i * n + k] = p && o.inBox(p) ? p : null;
+    }
+  }
+  const node = (u: number, v: number) => {
+    let i = Math.round((u - d.u[0]) / hu);
+    let k = Math.round((v - d.v[0]) / hv);
+    i = pu > 0 ? ((i % n) + n) % n : Math.min(n - 1, Math.max(0, i));
+    k = pv > 0 ? ((k % n) + n) % n : Math.min(n - 1, Math.max(0, k));
+    return i * n + k;
+  };
+  const src = node(a[0], a[1]);
+  const dst = node(b[0], b[1]);
+  if (!pos[src] || !pos[dst] || src === dst) return null;
+  const dist = new Float64Array(n * n).fill(Infinity);
+  const prev = new Int32Array(n * n).fill(-1);
+  const done = new Uint8Array(n * n);
+  dist[src] = 0;
+  // İkili yığın
+  const heap: number[] = [src];
+  const key = (x: number) => dist[x]!;
+  const push = (x: number) => {
+    heap.push(x);
+    let c = heap.length - 1;
+    while (c > 0) {
+      const p = (c - 1) >> 1;
+      if (key(heap[p]!) <= key(heap[c]!)) break;
+      [heap[p], heap[c]] = [heap[c]!, heap[p]!];
+      c = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0]!;
+    const last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      let c = 0;
+      for (;;) {
+        const l = 2 * c + 1;
+        const r = l + 1;
+        let m = c;
+        if (l < heap.length && key(heap[l]!) < key(heap[m]!)) m = l;
+        if (r < heap.length && key(heap[r]!) < key(heap[m]!)) m = r;
+        if (m === c) break;
+        [heap[m], heap[c]] = [heap[c]!, heap[m]!];
+        c = m;
+      }
+    }
+    return top;
+  };
+  while (heap.length) {
+    const x = pop();
+    if (done[x]) continue;
+    done[x] = 1;
+    if (x === dst) break;
+    const i = Math.floor(x / n);
+    const k = x % n;
+    const px = pos[x]!;
+    for (const [di, dk] of NEIGHBORS) {
+      let ii = i + di;
+      let kk = k + dk;
+      if (pu > 0) ii = (ii + n) % n;
+      else if (ii < 0 || ii >= n) continue;
+      if (pv > 0) kk = (kk + n) % n;
+      else if (kk < 0 || kk >= n) continue;
+      const y = ii * n + kk;
+      const py = pos[y];
+      if (!py || done[y]) continue;
+      // Uzun kenarda kiriş yüzeyi keser: orta noktadan iki parça
+      const mid = position(jet, d.u[0] + (i + di / 2) * hu, d.v[0] + (k + dk / 2) * hv);
+      if (!mid) continue;
+      const w =
+        Math.hypot(mid[0] - px[0], mid[1] - px[1], mid[2] - px[2]) +
+        Math.hypot(py[0] - mid[0], py[1] - mid[1], py[2] - mid[2]);
+      if (dist[x]! + w < dist[y]!) {
+        dist[y] = dist[x]! + w;
+        prev[y] = x;
+        push(y);
+      }
+    }
+  }
+  if (!Number.isFinite(dist[dst]!)) return null;
+  const path: number[] = [];
+  for (let x = dst; x !== -1; x = prev[x]!) path.push(x);
+  path.reverse();
+  // Çıkış yönü: A'dan yolun birkaç düğüm ötesine (u, v) farkı (periyodik sarılmış)
+  const ahead = path[Math.min(path.length - 1, 3)]!;
+  const tu = d.u[0] + Math.floor(ahead / n) * hu;
+  const tv = d.v[0] + (ahead % n) * hv;
+  const du = wrapDiff(tu - a[0], pu);
+  const dv = wrapDiff(tv - a[1], pv);
+  if (du === 0 && dv === 0) return null;
+  return [Math.atan2(dv, du), dist[dst]!];
+}

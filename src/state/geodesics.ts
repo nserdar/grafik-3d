@@ -5,6 +5,7 @@ import type { Params } from '../core/compile.ts';
 import { bindDual, toDualSource } from '../core/dual.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
 import {
+  connectGeodesic,
   geodesicCircles,
   shootGeodesic,
   tangentAngleDirection,
@@ -41,6 +42,8 @@ export interface SurfaceParam {
 export interface GeodesicView {
   start: Vec3;
   geodesic: Geodesic | null;
+  /** İki nokta kipi: hedef nokta ve çözüm bilgisi (yakınsamadıysa `failed`). */
+  connect?: { end: Vec3; chord: number; iterations: number; failed: boolean };
   circles: { spokes: Vec3[][]; circles: (Vec3 | null)[][] } | null;
 }
 
@@ -157,6 +160,24 @@ export function geodesicOf(
   const inDomain = (u: number, v: number) =>
     (pu > 0 || (u >= s.u[0] && u <= s.u[1])) && (pv > 0 || (v >= s.v[0] && v <= s.v[1]));
   const opts: Omit<GeodesicOptions, 'length'> = { inBox, inDomain, periods: [pu, pv] };
+  if (g.mode === 'connect') {
+    const u1 = num(g.u2, s.u[0] + 0.75 * (s.u[1] - s.u[0]));
+    const v1 = num(g.v2, s.v[0] + 0.75 * (s.v[1] - s.v[0]));
+    const end = s.jet(u1, v1)?.[0];
+    if (!end) return null;
+    const c = connectGeodesic(s.jet, [u0, v0], [u1, v1], { ...opts, grid: { u: s.u, v: s.v } });
+    return {
+      start,
+      geodesic: c?.geodesic ?? null,
+      circles: null,
+      connect: {
+        end,
+        chord: Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]),
+        iterations: c?.iterations ?? 0,
+        failed: !c,
+      },
+    };
+  }
   const dir = s.explicit
     ? ([Math.cos(angle), Math.sin(angle)] as [number, number])
     : tangentAngleDirection(s.jet, u0, v0, angle);

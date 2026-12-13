@@ -25,6 +25,7 @@ export function GeodesicControls({
   const t = useT();
   const readout = useGeodesics((s) => s[id]);
   const [a, b] = explicit ? ['x₀', 'y₀'] : ['u₀', 'v₀'];
+  const [c, d] = explicit ? ['x₁', 'y₁'] : ['u₁', 'v₁'];
   const n = (v: number, d = 3) => (Number.isFinite(v) ? formatNumber(v, d) : '—');
   return (
     <div className="field-row geodesic-row">
@@ -38,6 +39,15 @@ export function GeodesicControls({
       </label>
       {value.enabled && (
         <>
+          <select
+            aria-label={t.geodesic.mode}
+            title={value.mode === 'connect' ? t.geodesic.connectHint : t.geodesic.title}
+            value={value.mode}
+            onChange={(e) => onChange({ mode: e.target.value as GeodesicSettings['mode'] })}
+          >
+            <option value="shoot">{t.geodesic.modes.shoot}</option>
+            <option value="connect">{t.geodesic.modes.connect}</option>
+          </select>
           {fromProbe ? (
             <span className="record-hint">{t.geodesic.fromProbe}</span>
           ) : (
@@ -54,38 +64,71 @@ export function GeodesicControls({
                 placeholder={t.geodesic.auto}
                 onChange={(v) => onChange({ v })}
               />
-              <label className="geodesic-field">
-                <span>θ°</span>
+              {value.mode === 'shoot' && (
+                <label className="geodesic-field">
+                  <span>θ°</span>
+                  <input
+                    className="bounds-input"
+                    type="number"
+                    step={5}
+                    value={value.angle}
+                    aria-label={t.geodesic.angle}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      if (e.target.value !== '' && Number.isFinite(v)) onChange({ angle: v });
+                    }}
+                  />
+                </label>
+              )}
+            </>
+          )}
+          {value.mode === 'connect' ? (
+            <>
+              <span aria-hidden>→</span>
+              <Field
+                label={c}
+                value={value.u2}
+                placeholder={t.geodesic.auto}
+                onChange={(u2) => onChange({ u2 })}
+              />
+              <Field
+                label={d}
+                value={value.v2}
+                placeholder={t.geodesic.auto}
+                onChange={(v2) => onChange({ v2 })}
+              />
+            </>
+          ) : (
+            <>
+              <Field
+                label="s"
+                value={value.length}
+                placeholder={t.geodesic.auto}
+                title={t.geodesic.length}
+                onChange={(length) => onChange({ length })}
+              />
+              <label className="field-check" title={t.geodesic.circlesTitle}>
                 <input
-                  className="bounds-input"
-                  type="number"
-                  step={5}
-                  value={value.angle}
-                  aria-label={t.geodesic.angle}
-                  onChange={(e) => {
-                    const v = Number(e.target.value);
-                    if (e.target.value !== '' && Number.isFinite(v)) onChange({ angle: v });
-                  }}
+                  type="checkbox"
+                  checked={value.circles}
+                  onChange={(e) => onChange({ circles: e.target.checked })}
                 />
+                {t.geodesic.circles}
               </label>
             </>
           )}
-          <Field
-            label="s"
-            value={value.length}
-            placeholder={t.geodesic.auto}
-            title={t.geodesic.length}
-            onChange={(length) => onChange({ length })}
-          />
-          <label className="field-check" title={t.geodesic.circlesTitle}>
-            <input
-              type="checkbox"
-              checked={value.circles}
-              onChange={(e) => onChange({ circles: e.target.checked })}
-            />
-            {t.geodesic.circles}
-          </label>
-          {readout && (
+          {readout?.connect && (
+            <p className="geodesic-readout" role="status">
+              {readout.connect.failed
+                ? t.geodesic.connectFailed
+                : t.geodesic.connectReadout(
+                    n(readout.arc, 4),
+                    n(readout.connect.chord, 4),
+                    readout.connect.iterations,
+                  )}
+            </p>
+          )}
+          {readout && !readout.connect && (
             <p className="geodesic-readout" role="status">
               {t.geodesic.readout(
                 n(readout.arc),
