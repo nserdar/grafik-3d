@@ -216,6 +216,12 @@ export const tr = {
     sliceAt: (axis: string) => `Dilim konumu (${axis})`,
     magnitude: 'Büyüklük ölçeği',
     arrows: 'Oklar',
+    helmholtz: {
+      none: 'Helmholtz: alanın kendisi',
+      grad: 'Helmholtz: eğrisiz parça −∇φ',
+      solenoidal: 'Helmholtz: ıraksamasız parça',
+      hint: "Helmholtz ayrışımı F = −∇φ + S: φ, kutudaki ∇·F kaynağının Newton potansiyeli (32³ hücre, FFT); S = F + ∇φ ıraksamasız. Kutuda ayrışım tek değildir; bu, serbest uzay seçimidir: kaynağı kutuda kalan alanda tam gradyan kısmını verir. Doğruluk hücre boyuna bağlı (ince ayrıntıda ~%10). Div/curl haritası seçilen parçaya uygulanır: −∇φ'de curl, S'de div ~0 olmalı. Problar ve integraller F'yi kullanır.",
+    },
     curlArrows: 'curl F okları',
     map: 'Dilim renk haritası',
     maps: {

@@ -27,3 +27,27 @@ describe('frenet(κ, τ) satırı', () => {
     expect(mesh.frenet!.gap).toBeLessThan(1e-9);
   });
 });
+
+describe('Helmholtz alan ayarı', () => {
+  it("worker işi: ıraksamasız parçada div haritası F'ninkinden çok küçük", () => {
+    const latex =
+      'F=\\left(\\left(-2x-y\\right)e^{-x^2-y^2-z^2},\\left(x-2y\\right)e^{-x^2-y^2-z^2},-2ze^{-x^2-y^2-z^2}\\right)';
+    const bounds = { x: [-2.5, 2.5], y: [-2.5, 2.5], z: [-2.5, 2.5] } as const;
+    const range = (helmholtz: 'none' | 'solenoidal') => {
+      const obj = {
+        ...newObject(latex),
+        field: {
+          ...newObject(latex).field,
+          slice: 'z' as const,
+          helmholtz,
+          map: { quantity: 'div' as const, axis: 'z' as const, at: '0' },
+        },
+      };
+      const job = jobFor(obj, bounds, resolveObjects([obj]), 'full') as MeshJob;
+      const map = runJob(job).extras!.find((e) => e.role === 'map')!;
+      return Math.max(...map.range!.map(Math.abs));
+    };
+    expect(range('none')).toBeGreaterThan(1);
+    expect(range('solenoidal')).toBeLessThan(0.2 * range('none'));
+  });
+});

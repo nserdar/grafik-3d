@@ -221,6 +221,12 @@ export const de: Messages = {
     sliceAt: (axis: string) => `Schnittposition (${axis})`,
     magnitude: 'Betragsskala',
     arrows: 'Pfeile',
+    helmholtz: {
+      none: 'Helmholtz: das Feld selbst',
+      grad: 'Helmholtz: wirbelfreier Anteil −∇φ',
+      solenoidal: 'Helmholtz: quellenfreier Anteil',
+      hint: 'Helmholtz-Zerlegung F = −∇φ + S: φ ist das Newton-Potential der Quelle ∇·F im Kasten (32³ Zellen, FFT); S = F + ∇φ ist quellenfrei. Im Kasten ist die Zerlegung nicht eindeutig; dies ist die Freiraum-Wahl: Liegt die Quelle im Kasten, ergibt sie genau den Gradientenanteil. Die Genauigkeit hängt von der Zellgröße ab (~10 % bei feinen Details). Die div/curl-Karte gilt für den gewählten Anteil: curl von −∇φ und div von S sollten ~0 sein. Sonden und Integrale verwenden F.',
+    },
     curlArrows: 'rot-F-Pfeile',
     map: 'Farbkarte im Schnitt',
     maps: {

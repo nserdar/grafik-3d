@@ -36,7 +36,12 @@ export interface FieldOptions {
   curlArrows: boolean;
   /** Eşpotansiyel düzeyleri (charges alanında V = c); kapalıysa null. */
   equipotential: { levels: number[] } | null;
+  /** Helmholtz: alan yerine eğrisiz ya da ıraksamasız parçasını çiz (bkz. core/helmholtz). */
+  helmholtz?: HelmholtzPart;
 }
+
+export const HELMHOLTZ_PARTS = ['none', 'grad', 'solenoidal'] as const;
+export type HelmholtzPart = Exclude<(typeof HELMHOLTZ_PARTS)[number], 'none'>;
 
 export type MapQuantity = 'div' | 'curl' | 'magnitude';
 
@@ -60,6 +65,8 @@ export interface FieldSettings {
   curlArrows: boolean;
   /** Eşpotansiyel yüzeyler (yalnızca charges alanında): her işaret için düzey sayısı. */
   equipotential: { enabled: boolean; count: number };
+  /** Helmholtz ayrışımı: çizilen parça (prob ve integraller F'yi kullanır). */
+  helmholtz: (typeof HELMHOLTZ_PARTS)[number];
 }
 
 /** Curl probu (çark): eksen sabit bir yönde ya da curl F yönünde. */
@@ -155,6 +162,7 @@ export const DEFAULT_FIELD: FieldSettings = {
   map: { quantity: 'none', axis: 'z', at: '0' },
   curlArrows: false,
   equipotential: { enabled: false, count: 3 },
+  helmholtz: 'none',
 };
 
 /**

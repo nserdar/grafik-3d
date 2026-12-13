@@ -2,6 +2,7 @@ import { scaleBounds, UNIT_SCALE, type Bounds, type Scale } from '../core/bounds
 import type { Axis, Entry, Vec3 } from '../core/classify.ts';
 import { bind, toSource, type CompiledSource, type Params } from '../core/compile.ts';
 import { frenetCurve } from '../core/frenetCurve.ts';
+import { helmholtzSplit } from '../core/helmholtz.ts';
 import { bindDual, toDualSource, type DualSource } from '../core/dual.ts';
 import { sampleCurve, type Point3 } from './curve.ts';
 import { vectorField, type FieldFn, type FieldOptions } from './field.ts';
@@ -400,7 +401,10 @@ function buildMesh(job: MeshJob): MeshData {
       );
     }
     case 'field': {
-      const f: FieldFn = job.wires ? biotSavart(job.wires) : compiledField(job.comps, p);
+      const base: FieldFn = job.wires ? biotSavart(job.wires) : compiledField(job.comps, p);
+      // Helmholtz: alanın yerine seçilen parça; türevler (div/curl haritası) sayısal
+      const part = job.options.helmholtz;
+      const f: FieldFn = part ? helmholtzSplit(base, job.bounds)[part] : base;
       const mesh: MeshData = vectorField(f, job.bounds, job.scale, job.options);
       const stream = job.options.stream;
       if (stream && stream.seeds.length > 0) {
@@ -416,11 +420,12 @@ function buildMesh(job: MeshJob): MeshData {
       // Jacobian: sembolik alanda otomatik türev, Biot–Savart'ta merkezi fark.
       const b = job.bounds;
       const h = 1e-4 * Math.max(b.x[1] - b.x[0], b.y[1] - b.y[0], b.z[1] - b.z[0]);
-      const jac = job.jacobian
-        ? jacobianOf(job.jacobian, p)
-        : job.wires
-          ? (numericJacobian(f, h) as (x: number, y: number, z: number) => Mat3)
-          : undefined;
+      const jac =
+        job.jacobian && !part
+          ? jacobianOf(job.jacobian, p)
+          : job.wires || part
+            ? (numericJacobian(f, h) as (x: number, y: number, z: number) => Mat3)
+            : undefined;
       const curl =
         jac &&
         ((x: number, y: number, z: number): [number, number, number] => {

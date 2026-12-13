@@ -721,6 +721,31 @@ const BASE_EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'helmholtz-split',
+    group: 'calculus',
+    title: {
+      tr: 'Helmholtz ayrışımı: kaynak + girdap',
+      en: 'Helmholtz decomposition: source + vortex',
+      de: 'Helmholtz-Zerlegung: Quelle + Wirbel',
+    },
+    scene: scene(
+      rows([
+        'F=\\left(\\left(-2x-y\\right)e^{-x^2-y^2-z^2},\\left(x-2y\\right)e^{-x^2-y^2-z^2},-2ze^{-x^2-y^2-z^2}\\right)',
+        {
+          field: {
+            slice: 'z',
+            sliceAt: '0',
+            density: 14,
+            scale: 'normalize',
+            helmholtz: 'solenoidal',
+            map: { quantity: 'div', axis: 'z', at: '0' },
+          },
+        },
+      ]),
+      { x: ['-2.5', '2.5'], y: ['-2.5', '2.5'], z: ['-2.5', '2.5'] },
+    ),
+  },
+  {
     id: 'charges',
     group: 'em',
     title: {

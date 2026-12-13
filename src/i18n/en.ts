@@ -217,6 +217,12 @@ export const en: Messages = {
     sliceAt: (axis: string) => `Slice position (${axis})`,
     magnitude: 'Magnitude scale',
     arrows: 'Arrows',
+    helmholtz: {
+      none: 'Helmholtz: the field itself',
+      grad: 'Helmholtz: curl-free part −∇φ',
+      solenoidal: 'Helmholtz: divergence-free part',
+      hint: 'Helmholtz decomposition F = −∇φ + S: φ is the Newtonian potential of the source ∇·F inside the box (32³ cells, FFT); S = F + ∇φ is divergence-free. In a box the split is not unique; this is the free-space choice: for a field whose source stays in the box it gives exactly the gradient part. Accuracy depends on the cell size (~10% on fine detail). The div/curl map applies to the chosen part: curl of −∇φ and div of S should be ~0. Probes and integrals use F.',
+    },
     curlArrows: 'curl F arrows',
     map: 'Slice color map',
     maps: { none: 'No color map', div: 'div F map', curl: '|curl F| map', magnitude: '|F| map' },

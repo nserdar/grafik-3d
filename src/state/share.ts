@@ -49,6 +49,7 @@ import {
   MAX_SEEDS,
   MIN_DENSITY,
   MIN_SEEDS,
+  HELMHOLTZ_PARTS,
   type FieldScale,
   type CurlSettings,
   type FieldSettings,
@@ -536,6 +537,7 @@ function fieldSettings(v: unknown): FieldSettings {
     map: mapSettings(f.map),
     curlArrows: f.curlArrows === true,
     equipotential: equipotentialSettings(f.equipotential),
+    helmholtz: pick(f.helmholtz, HELMHOLTZ_PARTS, DEFAULT_FIELD.helmholtz),
   };
 }
 

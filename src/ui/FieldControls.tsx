@@ -3,6 +3,7 @@ import { useT } from '../i18n/index.ts';
 import { CURL_ARROW_COLOR } from '../geometry/jobs.ts';
 import { FLUX_COLORS } from '../state/FluxSync.ts';
 import {
+  HELMHOLTZ_PARTS,
   type FieldScale,
   type CurlSettings,
   type FieldSettings,
@@ -145,6 +146,20 @@ export function FieldControls({
           <span className="probe-chip" style={{ background: CURL_ARROW_COLOR }} aria-hidden />
           {t.field.curlArrows}
         </label>
+      </div>
+      <div className="field-row">
+        <select
+          aria-label={t.field.helmholtz.none}
+          title={t.field.helmholtz.hint}
+          value={value.helmholtz}
+          onChange={(e) => onChange({ helmholtz: e.target.value as FieldSettings['helmholtz'] })}
+        >
+          {HELMHOLTZ_PARTS.map((q) => (
+            <option key={q} value={q}>
+              {t.field.helmholtz[q]}
+            </option>
+          ))}
+        </select>
       </div>
       <div className="field-row">
         <select

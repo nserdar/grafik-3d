@@ -365,6 +365,7 @@ export function fieldOptions(
     stream,
     map,
     curlArrows: settings.curlArrows,
+    ...(settings.helmholtz !== 'none' ? { helmholtz: settings.helmholtz } : {}),
     equipotential:
       settings.equipotential.enabled && charges.length
         ? { levels: equipotentialLevels(charges, settings.equipotential.count, bounds) }
