@@ -238,6 +238,9 @@ export const en: Messages = {
       magnitude: '|F| map',
       lic: 'Flow texture (LIC)',
     },
+    licLog: 'log |F|',
+    licLogHint:
+      'Colour by the logarithm of |F|: weak regions stay distinguishable in fields with singularities such as charges and wires (the legend ends are still |F| values).',
     licNote: 'colour |F|, streaks show flow direction',
     licHint:
       'Line integral convolution (LIC): white noise is averaged along the field projected onto the slice plane, so the texture stretches along streamlines. Colour is |F| (range in the legend), brightness the texture. Where the field is perpendicular to the plane the texture stays noisy; the sense (forward/backward) cannot be read from the texture.',

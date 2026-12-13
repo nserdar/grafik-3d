@@ -242,6 +242,9 @@ export const de: Messages = {
       magnitude: 'Karte von |F|',
       lic: 'Strömungstextur (LIC)',
     },
+    licLog: 'log |F|',
+    licLogHint:
+      'Farbe nach dem Logarithmus von |F|: schwache Bereiche bleiben bei Feldern mit Singularitäten wie Ladungen und Drähten unterscheidbar (die Legendenenden sind weiterhin |F|-Werte).',
     licNote: 'Farbe |F|, Streifen zeigen die Strömungsrichtung',
     licHint:
       'Linienintegralfaltung (LIC): weißes Rauschen wird entlang des auf die Schnittebene projizierten Feldes gemittelt, die Textur streckt sich entlang der Stromlinien. Farbe ist |F| (Bereich in der Legende), Helligkeit die Textur. Wo das Feld senkrecht zur Ebene steht, bleibt die Textur verrauscht; die Richtung (vor/zurück) ist aus der Textur nicht ablesbar.',

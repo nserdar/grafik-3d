@@ -361,6 +361,7 @@ export function fieldOptions(
       axis: settings.map.axis,
       at,
       contours: settings.map.contours === true,
+      ...(settings.map.log ? { log: true } : {}),
     };
   }
   return {

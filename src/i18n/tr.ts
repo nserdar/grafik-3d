@@ -237,6 +237,9 @@ export const tr = {
       magnitude: '|F| haritası',
       lic: 'Akış dokusu (LIC)',
     },
+    licLog: 'log |F|',
+    licLogHint:
+      "Renk |F|'nin logaritmasına göre: yük ve tel gibi tekillikli alanlarda zayıf bölgeler de ayırt edilir (göstergedeki uçlar yine |F| değeridir).",
     licNote: 'renk |F|, çizgiler akış yönü',
     licHint:
       'Çizgi integral evrişimi (LIC): alanın dilim düzlemine izdüşümü boyunca beyaz gürültü ortalanır; doku akım çizgilerinin yönünde uzar. Renk |F| (göstergedeki aralık), parlaklık doku. Düzleme dik alan olan yerlerde doku gürültü kalır; yön işareti (ileri/geri) dokudan okunmaz.',

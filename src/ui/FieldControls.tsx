@@ -213,12 +213,27 @@ export function FieldControls({
                   }}
                 />
                 {formatNumber(mapRange[1], 3)}
+                {value.map.quantity === 'lic' && value.map.log ? ' (log)' : ''}
               </span>
             )}
             {value.map.quantity === 'lic' ? (
-              <span className="geodesic-readout" title={t.field.licHint}>
-                {t.field.licNote}
-              </span>
+              <>
+                <label className="field-check" title={t.field.licLogHint}>
+                  <input
+                    type="checkbox"
+                    checked={value.map.log === true}
+                    onChange={(e) => {
+                      const next = { ...value.map };
+                      delete next.log;
+                      onChange({ map: e.target.checked ? { ...next, log: true } : next });
+                    }}
+                  />
+                  {t.field.licLog}
+                </label>
+                <span className="geodesic-readout" title={t.field.licHint}>
+                  {t.field.licNote}
+                </span>
+              </>
             ) : (
               <label className="field-check" title={t.field.mapContoursTitle}>
                 <input

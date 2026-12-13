@@ -457,7 +457,10 @@ function buildMesh(job: MeshJob): MeshData {
       }
       const map = job.options.map;
       if (map?.quantity === 'lic') {
-        extras.push({ ...sliceLic(f, map.axis, map.at, job.bounds), role: 'map' });
+        extras.push({
+          ...sliceLic(f, map.axis, map.at, job.bounds, 256, map.log === true),
+          role: 'map',
+        });
       } else if (map) {
         const out = new Float64Array(3);
         const g =

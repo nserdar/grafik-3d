@@ -2,7 +2,8 @@
  * Çizgi integral evrişimi (LIC, Cabral & Leedom 1993) dilim düzleminde: alanın düzleme
  * izdüşümü n × n ızgarada bir kez örneklenir; her piksel için birim yön alanı boyunca ileri ve
  * geri RK2 ile izlenir, yol üzerindeki beyaz gürültü (çift doğrusal) kutu çekirdeğiyle
- * ortalanır. Sonuç akış yönünde uzayan çizgili bir dokudur; parlaklık LIC, renk |F| (viridis).
+ * ortalanır. Sonuç akış yönünde uzayan çizgili bir dokudur; parlaklık LIC, renk |F| (viridis;
+ * isteğe bağlı log ölçek: tekillikli alanlarda doğrusal ölçek neredeyse her yeri koyu bırakır).
  * Gürültü sabit tohumlu (aynı alan aynı doku). Düzleme dik alan (izdüşüm ≈ 0) olan yerlerde
  * doku gürültü olarak kalır.
  */
@@ -119,6 +120,8 @@ export function sliceLic(
   at: number,
   bounds: Bounds,
   n = 256,
+  /** |F| rengi log ölçekte (en büyüğün 1e-6'sı altı tabana kırpılır). */
+  log = false,
 ): MeshData {
   const [a, b] = planeAxes(axis);
   const names = ['x', 'y', 'z'] as const;
@@ -152,8 +155,17 @@ export function sliceLic(
   const finite = Array.from(mag)
     .filter(Number.isFinite)
     .sort((x, y) => x - y);
-  const lo = finite.length ? finite[Math.floor(0.02 * finite.length)]! : 0;
   const hi = finite.length ? finite[Math.floor(0.98 * (finite.length - 1))]! : 1;
+  const q2 = finite.length ? finite[Math.floor(0.02 * finite.length)]! : 0;
+  const lo = log ? Math.max(q2, hi * 1e-6) : q2;
+  const level = (m: number) =>
+    log
+      ? hi > lo && lo > 0
+        ? Math.log(Math.max(m, lo) / lo) / Math.log(hi / lo)
+        : 0.5
+      : hi > lo
+        ? (m - lo) / (hi - lo)
+        : 0.5;
   const colors = new Float32Array(3 * count);
   const gray = srgbToLinear(UNDEFINED_GRAY);
   for (let k = 0; k < count; k++) {
@@ -162,7 +174,7 @@ export function sliceLic(
       colors.set([gray, gray, gray], 3 * k);
       continue;
     }
-    const c = viridis(hi > lo ? Math.min(1, Math.max(0, (mag[k]! - lo) / (hi - lo))) : 0.5);
+    const c = viridis(Math.min(1, Math.max(0, level(mag[k]!))));
     const shade = 0.15 + 1.1 * I;
     colors.set([c[0] * shade, c[1] * shade, c[2] * shade], 3 * k);
   }

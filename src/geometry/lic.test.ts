@@ -64,4 +64,27 @@ describe('LIC', () => {
     const last = 3 * (47 + 24 * 48); // x = 1, tanımsız
     expect(mesh.colors![last]).toBe(mesh.colors![last + 1]);
   });
+
+  it('log ölçek: 1/r² alanında renklerin yayılımı doğrusala göre artar', () => {
+    const bounds = { x: [-1, 1], y: [-1, 1], z: [-1, 1] } as const;
+    const f = (x: number, y: number, _z: number, out: Float64Array) => {
+      const r2 = x * x + y * y + 0.001;
+      out[0] = x / r2 ** 1.5;
+      out[1] = y / r2 ** 1.5;
+      out[2] = 0;
+    };
+    // Kırmızı kanalın (viridis'te koyu → sarıda yüksek) yayılımı, parlaklıktan bağımsız ölçüt: median
+    const spread = (log: boolean) => {
+      const m = sliceLic(f, 'z', 0, bounds, 40, log);
+      const g = Array.from(
+        { length: 40 * 40 },
+        (_, k) =>
+          m.colors![3 * k + 1]! /
+          (m.colors![3 * k]! + m.colors![3 * k + 1]! + m.colors![3 * k + 2]! + 1e-9),
+      );
+      const mean = g.reduce((a, b) => a + b, 0) / g.length;
+      return Math.sqrt(g.reduce((a, b) => a + (b - mean) ** 2, 0) / g.length);
+    };
+    expect(spread(true)).toBeGreaterThan(1.5 * spread(false));
+  });
 });

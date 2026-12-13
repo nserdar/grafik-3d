@@ -585,6 +585,7 @@ function mapSettings(v: unknown): FieldSettings['map'] {
     axis: AXES3.includes(v.axis as 'x') ? (v.axis as 'x' | 'y' | 'z') : d.axis,
     at: text(v.at, LIMITS.range) ?? d.at,
     ...(v.contours === true ? { contours: true } : {}),
+    ...(v.log === true ? { log: true } : {}),
   };
 }
 

@@ -31,7 +31,14 @@ export interface FieldOptions {
     sinkRadius?: number;
   } | null;
   /** Dilimde renk haritası (div F, |curl F|, |F|); kapalıysa null. */
-  map: { quantity: MapQuantity; axis: Axis; at: number; contours: boolean } | null;
+  map: {
+    quantity: MapQuantity;
+    axis: Axis;
+    at: number;
+    contours: boolean;
+    /** LIC renginde |F| log ölçekte. */
+    log?: boolean;
+  } | null;
   /** Aynı ızgarada ayrı curl F okları. */
   curlArrows: boolean;
   /** Eşpotansiyel düzeyleri (charges alanında V = c); kapalıysa null. */
@@ -61,7 +68,14 @@ export interface FieldSettings {
   flux: FluxSettings;
   curl: CurlSettings;
   /** Dilim renk haritası: büyüklük ve düzlem. */
-  map: { quantity: 'none' | MapQuantity; axis: Axis; at: string; contours?: boolean };
+  map: {
+    quantity: 'none' | MapQuantity;
+    axis: Axis;
+    at: string;
+    contours?: boolean;
+    /** LIC renginde |F| log ölçekte. */
+    log?: boolean;
+  };
   curlArrows: boolean;
   /** Eşpotansiyel yüzeyler (yalnızca charges alanında): her işaret için düzey sayısı. */
   equipotential: { enabled: boolean; count: number };
