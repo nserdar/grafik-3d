@@ -422,6 +422,14 @@ export const tr = {
     trajectoryStale: 'Yörünge bu eklemlerle uyuşmuyor.',
     trajectoryReset: 'Yeniden kur',
     profile: 'Profil',
+    trajectorySpace: 'Yol uzayı',
+    trajectorySpaceHint:
+      'Eklem uzayı: her eklem A→B arasında doğrusal (uç eğri çizer). Kartezyen: uç A→B doğrusunda gider; eklemler her örnekte ters kinematikle (DLS, önceki çözümden) bulunur, aynı zaman profili yol parametresine uygulanır. Tekilliğe yakın eklem hızları büyür.',
+    trajectorySpaces: { joint: 'Eklem uzayı', cartesian: 'Kartezyen (uç doğrusal)' },
+    cartesianReadout: (len: string, dev: string, end: string) =>
+      `Uç yolu ${len} uzunluğunda doğru; çizgiden en büyük sapma ${dev}, B'de eklem farkı ${end}.`,
+    cartesianEndWarn:
+      'Uç B noktasına farklı bir eklem konfigürasyonuyla (ör. dirsek ters) vardı ya da limitler engelledi.',
     profiles: { cubic: 'Kübik', quintic: 'Kuintik', lspb: 'Trapez (LSPB)' },
     duration: 'Süre (s)',
     blend: 'Harmanlama oranı t_b/T',

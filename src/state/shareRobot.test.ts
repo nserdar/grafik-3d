@@ -58,3 +58,26 @@ describe('yerçekimi torku ayarı', () => {
     expect(decodeScene(encodeScene(scene))!.objects[0]!.dh.gravity).toEqual({ payload: 2.5 });
   });
 });
+
+describe('Kartezyen yörünge ayarı', () => {
+  it('gidiş-dönüş', () => {
+    const trajectory = {
+      profile: 'quintic' as const,
+      duration: 2,
+      blend: 0.3,
+      a: [0.1, 0.2],
+      b: [0.5, -0.4],
+      space: 'cartesian' as const,
+    };
+    const obj = {
+      ...newObject('R=\\operatorname{dh}'),
+      dh: { rows: ROBOT_PRESETS[0]!.rows, trace: false, trajectory },
+    };
+    const scene = {
+      objects: toPortable([obj]),
+      bounds: { x: ['-1', '1'], y: ['-1', '1'], z: ['0', '2'] } as const,
+      equalScale: true,
+    };
+    expect(decodeScene(encodeScene(scene))!.objects[0]!.dh.trajectory).toEqual(trajectory);
+  });
+});

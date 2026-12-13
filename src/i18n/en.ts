@@ -417,6 +417,14 @@ export const en: Messages = {
     trajectoryStale: 'The trajectory does not match these joints.',
     trajectoryReset: 'Rebuild',
     profile: 'Profile',
+    trajectorySpace: 'Path space',
+    trajectorySpaceHint:
+      'Joint space: each joint moves linearly from A to B (the tip traces a curve). Cartesian: the tip moves along the straight line A→B; joints come from inverse kinematics at every sample (DLS, warm-started from the previous solution) and the same time profile drives the path parameter. Joint speeds grow near singularities.',
+    trajectorySpaces: { joint: 'Joint space', cartesian: 'Cartesian (straight tip)' },
+    cartesianReadout: (len: string, dev: string, end: string) =>
+      `Tip path is a straight line of length ${len}; largest deviation ${dev}, joint difference at B ${end}.`,
+    cartesianEndWarn:
+      'The tip reached B in a different joint configuration (e.g. elbow flipped) or limits got in the way.',
     profiles: { cubic: 'Cubic', quintic: 'Quintic', lspb: 'Trapezoidal (LSPB)' },
     duration: 'Duration (s)',
     blend: 'Blend ratio t_b/T',

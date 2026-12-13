@@ -439,6 +439,14 @@ export const de: Messages = {
     trajectoryStale: 'Die Trajektorie passt nicht zu diesen Gelenken.',
     trajectoryReset: 'Neu erstellen',
     profile: 'Profil',
+    trajectorySpace: 'Bahnraum',
+    trajectorySpaceHint:
+      'Gelenkraum: jedes Gelenk bewegt sich linear von A nach B (die Spitze beschreibt eine Kurve). Kartesisch: die Spitze folgt der Geraden A→B; die Gelenke ergeben sich an jedem Abtastpunkt aus der inversen Kinematik (DLS, ausgehend von der vorherigen Lösung), dasselbe Zeitprofil treibt den Bahnparameter. Nahe Singularitäten wachsen die Gelenkgeschwindigkeiten.',
+    trajectorySpaces: { joint: 'Gelenkraum', cartesian: 'Kartesisch (gerade Spitze)' },
+    cartesianReadout: (len: string, dev: string, end: string) =>
+      `Spitzenbahn ist eine Gerade der Länge ${len}; größte Abweichung ${dev}, Gelenkdifferenz in B ${end}.`,
+    cartesianEndWarn:
+      'Die Spitze erreichte B in einer anderen Gelenkkonfiguration (z. B. umgeklappter Ellbogen) oder Limits haben gestört.',
     profiles: { cubic: 'Kubisch', quintic: 'Quintisch', lspb: 'Trapezförmig (LSPB)' },
     duration: 'Dauer (s)',
     blend: 'Übergangsanteil t_b/T',

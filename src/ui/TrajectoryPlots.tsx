@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatNumber } from '../core/format.ts';
-import { sampleTrajectory, type TrajectorySettings } from '../core/trajectory.ts';
+import type { TrajectorySettings } from '../core/trajectory.ts';
 import { useT } from '../i18n/index.ts';
 import { jointColor } from './jointColors.ts';
 import { LinePlot } from './LinePlot.tsx';
@@ -21,8 +21,11 @@ export function TrajectoryPlots({
   labels,
   t,
   onScrub,
+  sample,
 }: {
   tr: TrajectorySettings;
+  /** t → q, q̇, q̈ (eklem uzayı ya da Kartezyen yol) */
+  sample: (t: number) => { q: number[]; dq: number[]; ddq: number[] };
   /** Sütun adları (q1, q2…) ve tablo satırı sırası */
   labels: readonly string[];
   t: number;
@@ -32,9 +35,9 @@ export function TrajectoryPlots({
   const [hover, setHover] = useState<number | null>(null);
   const T = tr.duration;
   const times = Array.from({ length: SAMPLES + 1 }, (_, i) => (i / SAMPLES) * T);
-  const samples = times.map((x) => sampleTrajectory(tr, x));
+  const samples = times.map(sample);
   const shown = hover ?? t;
-  const current = sampleTrajectory(tr, shown);
+  const current = sample(shown);
   const titles: Record<Key, string> = { q: 'q', dq: 'q̇', ddq: 'q̈' };
 
   return (

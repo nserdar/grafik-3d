@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 import { formatNumber } from '../core/format.ts';
-import { sampleTrajectory, type TrajectorySettings } from '../core/trajectory.ts';
+import { cartesianPath, type CartesianPath } from '../core/cartesianPath.ts';
+import { samplePath, sampleTrajectory, type TrajectorySettings } from '../core/trajectory.ts';
 import { resolveObjects } from './analyze.ts';
+import { robotValues } from './dhStep.ts';
+import { ikJoints } from './robotDrag.ts';
 import { isManualClock, registerAnimator } from './clock.ts';
 import { useObjects, type PlotObject } from './objects.ts';
 import { robotJoints, type JointView } from './robotJoints.ts';
@@ -40,7 +43,7 @@ export function applyTrajectory(obj: PlotObject, t: number) {
   const { objects, setLatex } = useObjects.getState();
   const joints = robotJoints(obj, objects, resolveObjects(objects));
   if (!trajectoryFits(tr, joints)) return;
-  const { q } = sampleTrajectory(tr, t);
+  const { q } = trajectorySampler(obj, tr)(t);
   const latex: Record<string, string> = {};
   joints.forEach((j, i) => {
     latex[j.paramId!] = `${j.nameLatex}=${formatNumber(q[i]!, DECIMALS)}`;
@@ -85,4 +88,40 @@ export function advanceTrajectory(seconds: number) {
   const t = Math.min(tr.duration, s.t + seconds);
   applyTrajectory(obj, t);
   useTrajectory.getState().set(t >= tr.duration ? { t, playing: false } : { t });
+}
+
+const pathCache = new Map<string, CartesianPath>();
+
+/**
+ * Kartezyen yörüngenin eklem yolu (önbellekli): anahtar, eklem hücreleri sıfırlanmış sayısal tablo
+ * + A, B; böylece oynatma sırasında eklem kaydırıcıları değişince yeniden hesaplanmaz.
+ */
+export function cartesianFor(obj: PlotObject, tr: TrajectorySettings): CartesianPath | null {
+  const { objects } = useObjects.getState();
+  const resolution = resolveObjects(objects);
+  const rows = robotValues(obj.id, resolution);
+  const ik = ikJoints(robotJoints(obj, objects, resolution));
+  if (!rows || !ik || ik.length !== tr.a.length || tr.b.length !== tr.a.length) return null;
+  const template = rows.map((r, i) => {
+    const j = ik.find((x) => x.row === i);
+    return j ? { ...r, [j.joint === 'R' ? 'theta' : 'd']: 0 } : r;
+  });
+  const types = obj.dh.rows.map((r) => r.joint);
+  const key = JSON.stringify([template, types, ik.map((j) => [j.row, j.limits]), tr.a, tr.b]);
+  let path = pathCache.get(key);
+  if (!path) {
+    path = cartesianPath(template, types, ik, tr.a, tr.b);
+    if (pathCache.size > 16) pathCache.clear();
+    pathCache.set(key, path);
+  }
+  return path;
+}
+
+/** t → (q, q̇, q̈): eklem uzayında doğrudan, Kartezyende IK yol tablosundan. */
+export function trajectorySampler(
+  obj: PlotObject,
+  tr: TrajectorySettings,
+): (t: number) => { q: number[]; dq: number[]; ddq: number[] } {
+  const path = tr.space === 'cartesian' ? cartesianFor(obj, tr) : null;
+  return path ? (t) => samplePath(tr, t, path.path) : (t) => sampleTrajectory(tr, t);
 }

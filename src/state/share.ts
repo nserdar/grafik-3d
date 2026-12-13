@@ -312,14 +312,15 @@ function geodesicSettings(v: unknown): GeodesicSettings {
   };
 }
 
-function trajectoryCompact(t: TrajectorySettings): [string, number, number, number[], number[]] {
-  return [t.profile, t.duration, t.blend, t.a, t.b];
+function trajectoryCompact(t: TrajectorySettings): (string | number | number[])[] {
+  const out = [t.profile, t.duration, t.blend, t.a, t.b];
+  return t.space === 'cartesian' ? [...out, 'c'] : out;
 }
 
 /** Yörünge (bağlantıdan): profil ve sayılar geçersizse yok sayılır, sınırlar kırpılır. */
 function trajectorySettings(v: unknown): { trajectory?: TrajectorySettings } {
-  if (!Array.isArray(v) || v.length !== 5) return {};
-  const [profile, duration, blend, a, b] = v as unknown[];
+  if (!Array.isArray(v) || (v.length !== 5 && v.length !== 6)) return {};
+  const [profile, duration, blend, a, b, space] = v as unknown[];
   const list = (x: unknown): x is number[] =>
     Array.isArray(x) && x.length > 0 && x.length <= DH_LIMIT && x.every(isFiniteNumber);
   if (
@@ -338,6 +339,7 @@ function trajectorySettings(v: unknown): { trajectory?: TrajectorySettings } {
       blend: Math.min(MAX_BLEND, Math.max(MIN_BLEND, blend)),
       a,
       b,
+      ...(space === 'c' ? { space: 'cartesian' as const } : {}),
     },
   };
 }
@@ -387,7 +389,7 @@ function dhCompact(dh: DhSettings): {
   dj?: 'v' | 'w';
   de?: 'v' | 'f';
   dw?: number;
-  dy?: [string, number, number, number[], number[]];
+  dy?: (string | number | number[])[];
   dx?: [string, string[][]];
   dg?: number;
 } {

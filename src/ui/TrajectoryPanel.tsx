@@ -13,8 +13,10 @@ import { useT } from '../i18n/index.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import {
   applyTrajectory,
+  cartesianFor,
   initialTrajectory,
   trajectoryFits,
+  trajectorySampler,
   useTrajectory,
 } from '../state/robotTrajectory.ts';
 import type { JointView } from '../state/robotJoints.ts';
@@ -56,8 +58,24 @@ export function TrajectoryPanel({
 
   const fits = tr ? trajectoryFits(tr, joints) : false;
   const labels = joints.map((j) => `q${j.row + 1}`);
+  const cartesian = tr && fits && tr.space === 'cartesian' ? cartesianFor(obj, tr) : null;
+  const sample = tr && fits ? trajectorySampler(obj, tr) : null;
   const peak = tr ? peakScaling(tr.profile, tr.blend) : null;
   const largest = tr ? Math.max(...tr.a.map((q, i) => Math.abs(tr.b[i]! - q))) : 0;
+  // Kartezyende eklem hızları yolun geometrisine bağlı: tepe değerler örneklerden
+  const peaks = (() => {
+    if (!tr || !peak) return null;
+    if (!cartesian || !sample)
+      return { v: (peak.ds * largest) / tr.duration, a: (peak.dds * largest) / tr.duration ** 2 };
+    let v = 0;
+    let a = 0;
+    for (let i = 0; i <= 200; i++) {
+      const p = sample((i / 200) * tr.duration);
+      v = Math.max(v, ...p.dq.map(Math.abs));
+      a = Math.max(a, ...p.ddq.map(Math.abs));
+    }
+    return { v, a };
+  })();
   const outOfLimits =
     tr &&
     joints.some((j, i) => {
@@ -107,6 +125,22 @@ export function TrajectoryPanel({
                 write({ ...tr, duration: Math.min(MAX_DURATION, Math.max(MIN_DURATION, v)) })
               }
             />
+            <select
+              aria-label={s.trajectorySpace}
+              title={s.trajectorySpaceHint}
+              value={tr.space ?? 'joint'}
+              onChange={(e) => {
+                const next = { ...tr };
+                delete next.space;
+                write(e.target.value === 'cartesian' ? { ...next, space: 'cartesian' } : next);
+              }}
+            >
+              {(['joint', 'cartesian'] as const).map((k) => (
+                <option key={k} value={k}>
+                  {s.trajectorySpaces[k]}
+                </option>
+              ))}
+            </select>
             {tr.profile === 'lspb' && (
               <>
                 <span className="rotation-label">t_b/T</span>
@@ -184,13 +218,26 @@ export function TrajectoryPanel({
               onChange={(e) => scrub(Number(e.target.value))}
             />
           </div>
-          <TrajectoryPlots tr={tr} labels={labels} t={cursor} onScrub={scrub} />
-          <p className="geodesic-readout">
-            {s.trajectoryPeaks(
-              formatNumber((peak.ds * largest) / tr.duration, 3),
-              formatNumber((peak.dds * largest) / tr.duration ** 2, 3),
-            )}
-          </p>
+          {cartesian && (
+            <p
+              className={`geodesic-readout${cartesian.deviation > 1e-3 || cartesian.endMismatch > 1e-2 ? ' frame-warn' : ''}`}
+            >
+              {s.cartesianReadout(
+                formatNumber(Math.hypot(...cartesian.to.map((c, i) => c - cartesian.from[i]!)), 3),
+                formatNumber(cartesian.deviation, 4),
+                formatNumber(cartesian.endMismatch, 3),
+              )}
+              {cartesian.endMismatch > 1e-2 && <> {s.cartesianEndWarn}</>}
+            </p>
+          )}
+          {sample && (
+            <TrajectoryPlots tr={tr} labels={labels} t={cursor} onScrub={scrub} sample={sample} />
+          )}
+          {peaks && (
+            <p className="geodesic-readout">
+              {s.trajectoryPeaks(formatNumber(peaks.v, 3), formatNumber(peaks.a, 3))}
+            </p>
+          )}
         </>
       )}
     </div>

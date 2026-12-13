@@ -19,6 +19,11 @@ export interface TrajectorySettings {
   /** Başlangıç ve bitiş duruşu (eklem sırasıyla) */
   a: number[];
   b: number[];
+  /**
+   * Kartezyen: uç A'dan B'ye doğru çizgide (eklemler ters kinematikle, bkz. cartesianPath);
+   * yoksa eklem uzayında düz çizgi.
+   */
+  space?: 'cartesian';
 }
 
 export const MIN_DURATION = 0.1;
@@ -83,4 +88,41 @@ export function sampleTrajectory(
     dq: delta.map((d) => (inside ? (d * ds) / T : 0)),
     ddq: delta.map((d) => (inside ? (d * dds) / (T * T) : 0)),
   };
+}
+
+/**
+ * Yol tablosuyla örnekleme: path[k] = q(s_k), s_k = k/N eşit aralıklı. q(s) parçalı doğrusal,
+ * q′(s) ve q″(s) tablodan merkezi farkla; q̇ = q′ ṡ, q̈ = q″ ṡ² + q′ s̈.
+ */
+export function samplePath(
+  tr: TrajectorySettings,
+  t: number,
+  path: readonly (readonly number[])[],
+): { q: number[]; dq: number[]; ddq: number[] } {
+  const T = tr.duration;
+  const { s, ds, dds } = timeScaling(tr.profile, t / T, tr.blend);
+  const inside = t >= 0 && t <= T;
+  const N = path.length - 1;
+  const x = Math.min(N, Math.max(0, s * N));
+  const k = Math.min(N - 1, Math.floor(x));
+  const f = x - k;
+  const at = (i: number) => path[Math.min(N, Math.max(0, i))]!;
+  const n = path[0]!.length;
+  const q: number[] = [];
+  const dq: number[] = [];
+  const ddq: number[] = [];
+  const sd = ds / T;
+  const sdd = dds / (T * T);
+  for (let j = 0; j < n; j++) {
+    q.push(at(k)[j]! * (1 - f) + at(k + 1)[j]! * f);
+    // Türevler en yakın düğümde (uçlarda tek yanlı)
+    const m = Math.round(x);
+    const lo = Math.max(0, m - 1);
+    const hi = Math.min(N, m + 1);
+    const d1 = ((at(hi)[j]! - at(lo)[j]!) / (hi - lo)) * N;
+    const d2 = m > 0 && m < N ? (at(m + 1)[j]! - 2 * at(m)[j]! + at(m - 1)[j]!) * N * N : 0;
+    dq.push(inside ? d1 * sd : 0);
+    ddq.push(inside ? d2 * sd * sd + d1 * sdd : 0);
+  }
+  return { q, dq, ddq };
 }
