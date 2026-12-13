@@ -17,7 +17,7 @@ import { boris, flowPath, rk4Drift } from '../core/boris.ts';
 import { withCurvatureColors, type CurvatureSpec } from './curvatureMap.ts';
 import { withDistanceColors } from './heatGeodesic.ts';
 import { EXPLICIT_INPUTS, explicitSurface } from './explicit.ts';
-import { implicitSurface } from './implicit.ts';
+import { implicitSurfaceAdaptive, implicitSurface } from './implicit.ts';
 import { parametricSurface } from './parametric.ts';
 import type { MeshData } from './mesh.ts';
 import { toDataSpace } from './space.ts';
@@ -378,6 +378,18 @@ function buildMesh(job: MeshJob): MeshData {
     case 'implicit': {
       const f = bind(job.f, p);
       const df = bindDual(job.df, p);
+      // Tam çözünürlükte seyrek ince ızgara (etkin ~200³); taslakta ve ısı yönteminde
+      // (çok tepe noktası Poisson çözümünü yavaşlatır) yoğun ızgara.
+      if (job.resolution >= IMPLICIT_RESOLUTION && !job.distance) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { adaptive, ...mesh } = implicitSurfaceAdaptive(
+          (x, y, z) => f(x, y, z),
+          job.bounds,
+          {},
+          df,
+        );
+        return mesh;
+      }
       return implicitSurface((x, y, z) => f(x, y, z), job.bounds, job.resolution, df);
     }
     case 'frame': {
