@@ -10,6 +10,7 @@ Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%
 
 - [ ] GitHub'da açık depo oluştur, gönder, Pages kaynağını "GitHub Actions" yap (bkz. PLAN.md → Yayına alma)
 - [ ] Gerçek telefonda dene: panel sürükleme, iOS güvenli alanlar, panoya kopyalama, ana ekrana ekleme
+- [x] Almanca arayüz (Aralık 2026): TR / EN / DE; başlıkta dil seçici (kısaltma, seçenek adı kendi dilinde), komut paletinde "Dil: Deutsch" gibi komutlar; ilk açılışta tarayıcının tercih sırasındaki ilk desteklenen dil (önceden listede Türkçe varsa Türkçe seçiliyordu); örnek ve hazır robot başlıkları üç dilde. Not: Almanca metinler Claude tarafından çevrildi, ana dili Almanca biri tarafından gözden geçirilmedi; index.html ve PWA manifesti (açıklama, lang) Türkçe kalıyor
 
 ## Başlamadan önce doğrulanacaklar
 

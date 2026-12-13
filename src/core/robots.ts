@@ -12,7 +12,7 @@ import type { DhConvention, DhRow, JointType } from './dh.ts';
  */
 export interface RobotPreset {
   id: string;
-  title: { tr: string; en: string };
+  title: { tr: string; en: string; de: string };
   rows: DhRow[];
   /** Eklem başına (yalnızca R/P satırları, sırayla) limitler (LaTeX). */
   limits: [string, string][];
@@ -53,7 +53,7 @@ const stdR = (table: [string, string, string][]) =>
 export const ROBOT_PRESETS: readonly RobotPreset[] = [
   {
     id: 'planar2r',
-    title: { tr: 'Düzlemsel 2R kol', en: 'Planar 2R arm' },
+    title: { tr: 'Düzlemsel 2R kol', en: 'Planar 2R arm', de: 'Ebener 2R-Arm' },
     rows: stdR([
       ['0', '1', '0'],
       ['0', '0.8', '0'],
@@ -65,7 +65,7 @@ export const ROBOT_PRESETS: readonly RobotPreset[] = [
   },
   {
     id: 'planar3r',
-    title: { tr: 'Düzlemsel 3R kol', en: 'Planar 3R arm' },
+    title: { tr: 'Düzlemsel 3R kol', en: 'Planar 3R arm', de: 'Ebener 3R-Arm' },
     rows: stdR([
       ['0', '1', '0'],
       ['0', '0.8', '0'],
@@ -78,7 +78,7 @@ export const ROBOT_PRESETS: readonly RobotPreset[] = [
   },
   {
     id: 'scara',
-    title: { tr: 'SCARA (RRPR)', en: 'SCARA (RRPR)' },
+    title: { tr: 'SCARA (RRPR)', en: 'SCARA (RRPR)', de: 'SCARA (RRPR)' },
     rows: [
       row(1, 'R', 'std', { d: '0.4', a: '0.35' }),
       row(2, 'R', 'std', { a: '0.3', alpha: PI }),
@@ -92,7 +92,11 @@ export const ROBOT_PRESETS: readonly RobotPreset[] = [
   },
   {
     id: 'stanford',
-    title: { tr: 'Stanford kolu (RRPRRR)', en: 'Stanford arm (RRPRRR)' },
+    title: {
+      tr: 'Stanford kolu (RRPRRR)',
+      en: 'Stanford arm (RRPRRR)',
+      de: 'Stanford-Arm (RRPRRR)',
+    },
     rows: [
       row(1, 'R', 'std', { d: '0.412', alpha: NPI2 }),
       row(2, 'R', 'std', { d: '0.154', alpha: PI2 }),
@@ -108,7 +112,11 @@ export const ROBOT_PRESETS: readonly RobotPreset[] = [
   },
   {
     id: 'puma',
-    title: { tr: 'Puma 560 (standart DH)', en: 'Puma 560 (standard DH)' },
+    title: {
+      tr: 'Puma 560 (standart DH)',
+      en: 'Puma 560 (standard DH)',
+      de: 'Puma 560 (Standard-DH)',
+    },
     rows: stdR([
       ['0', '0', PI2],
       ['0', '0.4318', '0'],
@@ -124,7 +132,11 @@ export const ROBOT_PRESETS: readonly RobotPreset[] = [
   },
   {
     id: 'puma-mdh',
-    title: { tr: 'Puma 560 (modifiye DH, Craig)', en: 'Puma 560 (modified DH, Craig)' },
+    title: {
+      tr: 'Puma 560 (modifiye DH, Craig)',
+      en: 'Puma 560 (modified DH, Craig)',
+      de: 'Puma 560 (modifizierte DH, Craig)',
+    },
     rows: [
       ['0', '0', '0'],
       ['0', '0', NPI2],
@@ -140,7 +152,7 @@ export const ROBOT_PRESETS: readonly RobotPreset[] = [
   },
   {
     id: 'ur5',
-    title: { tr: 'UR5 (standart DH)', en: 'UR5 (standard DH)' },
+    title: { tr: 'UR5 (standart DH)', en: 'UR5 (standard DH)', de: 'UR5 (Standard-DH)' },
     rows: stdR([
       ['0.089159', '0', PI2],
       ['0', '-0.425', '0'],
@@ -156,7 +168,11 @@ export const ROBOT_PRESETS: readonly RobotPreset[] = [
   },
   {
     id: 'panda',
-    title: { tr: 'Franka Panda (modifiye DH)', en: 'Franka Panda (modified DH)' },
+    title: {
+      tr: 'Franka Panda (modifiye DH)',
+      en: 'Franka Panda (modified DH)',
+      de: 'Franka Panda (modifizierte DH)',
+    },
     rows: [
       ...[
         ['0.333', '0', '0'],
@@ -185,7 +201,11 @@ export const ROBOT_PRESETS: readonly RobotPreset[] = [
   },
   {
     id: 'iiwa',
-    title: { tr: 'KUKA LBR iiwa 14 R820 (standart DH)', en: 'KUKA LBR iiwa 14 R820 (standard DH)' },
+    title: {
+      tr: 'KUKA LBR iiwa 14 R820 (standart DH)',
+      en: 'KUKA LBR iiwa 14 R820 (standard DH)',
+      de: 'KUKA LBR iiwa 14 R820 (Standard-DH)',
+    },
     rows: stdR([
       ['0.36', '0', NPI2],
       ['0', '0', PI2],

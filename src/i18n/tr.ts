@@ -231,9 +231,9 @@ export const tr = {
   },
 
   language: {
-    /** Düğmede gösterilen, geçilecek dilin kısaltması. */
-    other: 'EN',
-    switch: 'Switch to English',
+    label: 'Dil',
+    /** Komut paletinde: dil adı kendi dilinde yazılır (Deutsch, English). */
+    switchTo: (name: string) => `Dil: ${name}`,
   },
 
   share: {

@@ -24,7 +24,7 @@ export type ExampleGroup =
 export interface Example {
   id: string;
   group: ExampleGroup;
-  title: { tr: string; en: string };
+  title: { tr: string; en: string; de: string };
   scene: SharedScene;
 }
 
@@ -84,7 +84,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'saddle',
     group: 'surfaces',
-    title: { tr: 'Eyer yüzeyi', en: 'Saddle' },
+    title: { tr: 'Eyer yüzeyi', en: 'Saddle', de: 'Sattel' },
     scene: scene(rows(['z=\\frac{x^2-y^2}{2}', { shading: HEIGHT }]), {
       x: ['-3', '3'],
       y: ['-3', '3'],
@@ -93,7 +93,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'ripple',
     group: 'surfaces',
-    title: { tr: 'Dalgalanma', en: 'Ripple' },
+    title: { tr: 'Dalgalanma', en: 'Ripple', de: 'Welle' },
     scene: scene(
       rows([
         'z=2\\cos\\left(\\sqrt{x^2+y^2}\\right)e^{-\\frac{x^2+y^2}{30}}',
@@ -105,7 +105,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'wave',
     group: 'surfaces',
-    title: { tr: 'Hareketli dalga (▶ ile oynat)', en: 'Moving wave (press ▶)' },
+    title: {
+      tr: 'Hareketli dalga (▶ ile oynat)',
+      en: 'Moving wave (press ▶)',
+      de: 'Laufende Welle (▶ drücken)',
+    },
     scene: scene(
       rows(
         ['z=\\sin\\left(x-a\\right)\\cos\\left(\\frac{y}{2}\\right)', { shading: HEIGHT }],
@@ -116,7 +120,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'torus',
     group: 'surfaces',
-    title: { tr: 'Simit (torus)', en: 'Torus' },
+    title: { tr: 'Simit (torus)', en: 'Torus', de: 'Torus' },
     scene: scene(
       rows([
         '\\left(\\left(3+\\cos v\\right)\\cos u,\\left(3+\\cos v\\right)\\sin u,\\sin v\\right)',
@@ -129,7 +133,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'mobius',
     group: 'surfaces',
-    title: { tr: 'Möbius şeridi', en: 'Möbius strip' },
+    title: { tr: 'Möbius şeridi', en: 'Möbius strip', de: 'Möbiusband' },
     scene: scene(
       rows([
         '\\left(\\left(3+v\\cos\\frac{u}{2}\\right)\\cos u,\\left(3+v\\cos\\frac{u}{2}\\right)\\sin u,v\\sin\\frac{u}{2}\\right)',
@@ -142,7 +146,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'sphere-plane',
     group: 'surfaces',
-    title: { tr: 'Küre ve düzlem', en: 'Sphere and plane' },
+    title: { tr: 'Küre ve düzlem', en: 'Sphere and plane', de: 'Kugel und Ebene' },
     scene: scene(
       rows(
         [
@@ -158,7 +162,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'hyperboloid',
     group: 'surfaces',
-    title: { tr: 'Tek kanatlı hiperboloit', en: 'Hyperboloid of one sheet' },
+    title: {
+      tr: 'Tek kanatlı hiperboloit',
+      en: 'Hyperboloid of one sheet',
+      de: 'Einschaliges Hyperboloid',
+    },
     scene: scene(rows(['x^2+y^2-z^2=1', { shading: { colorMode: 'height' } }]), {
       x: ['-3', '3'],
       y: ['-3', '3'],
@@ -168,7 +176,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'helix',
     group: 'surfaces',
-    title: { tr: 'Helis', en: 'Helix' },
+    title: { tr: 'Helis', en: 'Helix', de: 'Schraubenlinie' },
     scene: scene(
       rows([
         '\\left(2\\cos t,2\\sin t,\\frac{t}{4}\\right)',
@@ -181,7 +189,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'trefoil',
     group: 'surfaces',
-    title: { tr: 'Yonca düğümü', en: 'Trefoil knot' },
+    title: { tr: 'Yonca düğümü', en: 'Trefoil knot', de: 'Kleeblattknoten' },
     scene: scene(
       rows(
         '\\left(\\sin t+2\\sin\\left(2t\\right),\\cos t-2\\cos\\left(2t\\right),-\\sin\\left(3t\\right)\\right)',
@@ -193,7 +201,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'vectors',
     group: 'surfaces',
-    title: { tr: 'Noktalar ve vektörler', en: 'Points and vectors' },
+    title: { tr: 'Noktalar ve vektörler', en: 'Points and vectors', de: 'Punkte und Vektoren' },
     scene: scene(
       rows(
         'p=\\left(1,2,3\\right)',
@@ -209,7 +217,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'cylindrical',
     group: 'surfaces',
-    title: { tr: 'Silindirik giriş: r = f(θ, z)', en: 'Cylindrical input: r = f(θ, z)' },
+    title: {
+      tr: 'Silindirik giriş: r = f(θ, z)',
+      en: 'Cylindrical input: r = f(θ, z)',
+      de: 'Zylinderkoordinaten: r = f(θ, z)',
+    },
     scene: scene(
       rows(['r=2+\\frac{1}{2}\\sin\\left(3\\theta\\right)\\cos z', { shading: HEIGHT }]),
       {},
@@ -219,7 +231,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'polar-surface',
     group: 'surfaces',
-    title: { tr: 'Maymun eyeri: z = r³ cos 3θ', en: 'Monkey saddle: z = r³ cos 3θ' },
+    title: {
+      tr: 'Maymun eyeri: z = r³ cos 3θ',
+      en: 'Monkey saddle: z = r³ cos 3θ',
+      de: 'Affensattel: z = r³ cos 3θ',
+    },
     scene: scene(
       rows(['z=r^3\\cos\\left(3\\theta\\right)\\left\\{r\\le1.5\\right\\}', { shading: HEIGHT }]),
       {
@@ -232,7 +248,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'spherical',
     group: 'surfaces',
-    title: { tr: 'Küresel giriş: ρ = f(θ, φ)', en: 'Spherical input: ρ = f(θ, φ)' },
+    title: {
+      tr: 'Küresel giriş: ρ = f(θ, φ)',
+      en: 'Spherical input: ρ = f(θ, φ)',
+      de: 'Kugelkoordinaten: ρ = f(θ, φ)',
+    },
     scene: scene(
       rows([
         '\\rho=2+\\frac{1}{2}\\sin\\left(4\\theta\\right)\\sin^2\\varphi',
@@ -246,7 +266,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'catenoid',
     group: 'classics',
-    title: { tr: 'Katenoid (minimal, K < 0)', en: 'Catenoid (minimal, K < 0)' },
+    title: {
+      tr: 'Katenoid (minimal, K < 0)',
+      en: 'Catenoid (minimal, K < 0)',
+      de: 'Katenoid (minimal, K < 0)',
+    },
     scene: scene(
       rows([
         '\\left(\\cosh v\\cos u,\\cosh v\\sin u,v\\right)',
@@ -259,7 +283,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'helicoid',
     group: 'classics',
-    title: { tr: 'Helikoid (minimal, cetvelli)', en: 'Helicoid (minimal, ruled)' },
+    title: {
+      tr: 'Helikoid (minimal, cetvelli)',
+      en: 'Helicoid (minimal, ruled)',
+      de: 'Helikoid (minimal, Regelfläche)',
+    },
     scene: scene(
       rows([
         '\\left(\\sinh v\\sin u,-\\sinh v\\cos u,u\\right)',
@@ -275,6 +303,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Katenoid ↔ helikoid bükme (▶; K renkleri noktada sabit: izometri)',
       en: 'Catenoid ↔ helicoid bending (▶; K colours stay put: isometry)',
+      de: 'Biegung Katenoid ↔ Helikoid (▶; K-Farben bleiben: Isometrie)',
     },
     scene: scene(
       rows(
@@ -297,6 +326,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Enneper yüzeyi (minimal, kendini keser)',
       en: 'Enneper surface (minimal, self-intersecting)',
+      de: 'Enneper-Fläche (minimal, selbstdurchdringend)',
     },
     scene: scene(
       rows([
@@ -313,6 +343,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Scherk yüzeyi (minimal, dama tahtası)',
       en: "Scherk's surface (minimal, checkerboard)",
+      de: 'Scherksche Fläche (minimal, Schachbrett)',
     },
     scene: scene(
       rows(['z=\\ln\\left(\\frac{\\cos y}{\\cos x}\\right)', { shading: CURVATURE }]),
@@ -323,7 +354,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'pseudosphere',
     group: 'classics',
-    title: { tr: 'Psödoküre (her yerde K = −1)', en: 'Pseudosphere (K = −1 everywhere)' },
+    title: {
+      tr: 'Psödoküre (her yerde K = −1)',
+      en: 'Pseudosphere (K = −1 everywhere)',
+      de: 'Pseudosphäre (überall K = −1)',
+    },
     scene: scene(
       rows([
         '\\left(\\frac{\\cos u}{\\cosh v},\\frac{\\sin u}{\\cosh v},v-\\tanh v\\right)',
@@ -339,6 +374,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Kuen yüzeyi (K = −1, kendini keser)',
       en: "Kuen's surface (K = −1, self-intersecting)",
+      de: 'Kuensche Fläche (K = −1, selbstdurchdringend)',
     },
     scene: scene(
       rows([
@@ -355,6 +391,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Dini yüzeyi (burgulu psödoküre, sabit K = −1/(1 + 0,2²) ≈ −0,96)',
       en: "Dini's surface (twisted pseudosphere, constant K = −1/(1 + 0.2²) ≈ −0.96)",
+      de: 'Dinische Fläche (verdrillte Pseudosphäre, konstantes K = −1/(1 + 0,2²) ≈ −0,96)',
     },
     scene: scene(
       rows([
@@ -371,6 +408,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Klein şişesi (8 biçimli, yönlendirilemez)',
       en: 'Klein bottle (figure-8, non-orientable)',
+      de: 'Kleinsche Flasche (Achterform, nicht orientierbar)',
     },
     scene: scene(
       rows([
@@ -384,7 +422,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'roman',
     group: 'classics',
-    title: { tr: 'Steiner Roma yüzeyi (örtük)', en: 'Steiner Roman surface (implicit)' },
+    title: {
+      tr: 'Steiner Roma yüzeyi (örtük)',
+      en: 'Steiner Roman surface (implicit)',
+      de: 'Römische Fläche von Steiner (implizit)',
+    },
     scene: scene(
       rows(['x^2y^2+y^2z^2+z^2x^2-xyz=0', { shading: HEIGHT }]),
       { x: ['-0.6', '0.6'], y: ['-0.6', '0.6'], z: ['-0.6', '0.6'] },
@@ -398,6 +440,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Çerçeve bileşkesi T₂ = T₁·rotz(θ)·trans(1,5; 0; 0) (▶)',
       en: 'Frame composition T₂ = T₁·rotz(θ)·trans(1.5, 0, 0) (▶)',
+      de: 'Verkettung von Koordinatensystemen T₂ = T₁·rotz(θ)·trans(1.5, 0, 0) (▶)',
     },
     scene: scene(
       rows(
@@ -416,6 +459,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'DH tablosu: dirsekli 3R kol (DH ↔ MDH dönüştürücü, T₀ₙ denetimi) (▶)',
       en: 'DH table: articulated 3R arm (DH ↔ MDH converter, T₀ₙ check) (▶)',
+      de: 'DH-Tabelle: Knickarm 3R (Umwandlung DH ↔ MDH, T₀ₙ-Prüfung) (▶)',
     },
     scene: scene(
       rows(
@@ -453,6 +497,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Gimbal kilidi: ZYX halkaları — θ → ±90° iken dış ve orta halka çakışır (▶)',
       en: 'Gimbal lock: ZYX rings — at θ → ±90° the outer and middle rings coincide (▶)',
+      de: 'Gimbal Lock: ZYX-Ringe — bei θ → ±90° fallen äußerer und mittlerer Ring zusammen (▶)',
     },
     scene: scene(
       rows(
@@ -480,6 +525,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Manipülabilite: 2R kolda hız elipsoidi, q₂ → 0 iken tekillik (▶)',
       en: 'Manipulability: velocity ellipsoid of a 2R arm, singular as q₂ → 0 (▶)',
+      de: 'Manipulierbarkeit: Geschwindigkeitsellipsoid eines 2R-Arms, singulär für q₂ → 0 (▶)',
     },
     scene: scene(
       rows(
@@ -509,6 +555,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Eklem yörüngesi: kuintik A → B, q, q̇, q̈ grafikleri ve uç izi',
       en: 'Joint trajectory: quintic A → B, q, q̇, q̈ charts and tip trace',
+      de: 'Gelenktrajektorie: quintisch A → B, Diagramme q, q̇, q̈ und Spur der Spitze',
     },
     scene: scene(
       rows(
@@ -553,6 +600,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Alıştırma: 3R kolun DH tablosunu bul (hedef robot hayalet)',
       en: 'Exercise: find the DH table of a 3R arm (target as a ghost)',
+      de: 'Übung: DH-Tabelle eines 3R-Arms finden (Ziel als Geist)',
     },
     scene: scene(
       rows(
@@ -601,6 +649,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Alıştırma: 2R kolun ucu nerede? (tahmin et, sonra göster)',
       en: 'Exercise: where is the tip of a 2R arm? (predict, then reveal)',
+      de: 'Übung: wo ist die Spitze eines 2R-Arms? (vorhersagen, dann aufdecken)',
     },
     scene: scene(
       rows(
@@ -627,6 +676,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'slerp ile doğrusal karışım: L = (1 − s)A + sB katı değil (▶)',
       en: 'slerp vs linear blend: L = (1 − s)A + sB is not rigid (▶)',
+      de: 'slerp vs. lineare Mischung: L = (1 − s)A + sB ist nicht starr (▶)',
     },
     scene: scene(
       rows(
@@ -643,7 +693,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'gradient',
     group: 'calculus',
-    title: { tr: 'Gradyan alanı', en: 'Gradient field' },
+    title: { tr: 'Gradyan alanı', en: 'Gradient field', de: 'Gradientenfeld' },
     scene: scene(
       rows(
         ['f\\left(x,y\\right)=3e^{-\\frac{x^2+y^2}{6}}', { shading: { colorMode: 'height' } }],
@@ -654,7 +704,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'charges',
     group: 'em',
-    title: { tr: 'Nokta yükleri (şablon)', en: 'Point charges (template)' },
+    title: {
+      tr: 'Nokta yükleri (şablon)',
+      en: 'Point charges (template)',
+      de: 'Punktladungen (Vorlage)',
+    },
     scene: scene(
       rows(
         ['A=\\left(-1.5,0,0\\right)', { color: '#d55e00' }],
@@ -693,7 +747,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'wire',
     group: 'em',
-    title: { tr: 'Düz tel ve Ampère halkası', en: 'Straight wire and Ampère loop' },
+    title: {
+      tr: 'Düz tel ve Ampère halkası',
+      en: 'Straight wire and Ampère loop',
+      de: 'Gerader Draht und Ampèresche Schleife',
+    },
     scene: scene(
       rows(
         ['C\\left(t\\right)=\\left(0,0,t\\right)', { t: ['-30', '30'], color: '#e69f00' }],
@@ -727,7 +785,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'loop',
     group: 'em',
-    title: { tr: 'Akım halkası', en: 'Current loop' },
+    title: { tr: 'Akım halkası', en: 'Current loop', de: 'Leiterschleife' },
     scene: scene(
       rows(
         ['C\\left(t\\right)=\\left(\\cos t,\\sin t,0\\right)', { color: '#e69f00' }],
@@ -760,7 +818,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'solenoid',
     group: 'em',
-    title: { tr: 'Solenoid', en: 'Solenoid' },
+    title: { tr: 'Solenoid', en: 'Solenoid', de: 'Spule' },
     scene: scene(
       rows(
         [
@@ -797,7 +855,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'helmholtz',
     group: 'em',
-    title: { tr: 'Helmholtz bobini', en: 'Helmholtz coil' },
+    title: { tr: 'Helmholtz bobini', en: 'Helmholtz coil', de: 'Helmholtz-Spule' },
     scene: scene(
       rows(
         ['C_1\\left(t\\right)=\\left(\\cos t,\\sin t,-0.5\\right)', { color: '#e69f00' }],
@@ -835,6 +893,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Faraday–Lenz: halkadan geçen mıknatıs (▶ T)',
       en: 'Faraday–Lenz: magnet through a loop (▶ T)',
+      de: 'Faraday–Lenz: Magnet durch eine Schleife (▶ T)',
     },
     scene: scene(
       rows(
@@ -877,6 +936,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Jeneratör: düzgün alanda dönen halka (▶ T)',
       en: 'Generator: loop turning in a uniform field (▶ T)',
+      de: 'Generator: Schleife dreht sich im homogenen Feld (▶ T)',
     },
     scene: scene(
       rows(
@@ -895,7 +955,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'cyclotron',
     group: 'em',
-    title: { tr: 'Siklotron hareketi (▶ T)', en: 'Cyclotron motion (▶ T)' },
+    title: {
+      tr: 'Siklotron hareketi (▶ T)',
+      en: 'Cyclotron motion (▶ T)',
+      de: 'Zyklotronbewegung (▶ T)',
+    },
     scene: scene(
       rows(
         [
@@ -925,7 +989,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'helix-particle',
     group: 'em',
-    title: { tr: 'Manyetik alanda helis', en: 'Helix in a magnetic field' },
+    title: {
+      tr: 'Manyetik alanda helis',
+      en: 'Helix in a magnetic field',
+      de: 'Schraubenbahn im Magnetfeld',
+    },
     scene: scene(
       rows(
         [
@@ -953,7 +1021,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'exb',
     group: 'em',
-    title: { tr: 'E × B kayması', en: 'E × B drift' },
+    title: { tr: 'E × B kayması', en: 'E × B drift', de: 'E × B-Drift' },
     scene: scene(
       rows(
         [
@@ -994,7 +1062,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'stokes',
     group: 'calculus',
-    title: { tr: 'Stokes: aynı sınır, iki yüzey', en: 'Stokes: one boundary, two surfaces' },
+    title: {
+      tr: 'Stokes: aynı sınır, iki yüzey',
+      en: 'Stokes: one boundary, two surfaces',
+      de: 'Stokes: ein Rand, zwei Flächen',
+    },
     scene: scene(
       rows(
         'F=\\left(-y,x,z\\right)',
@@ -1016,7 +1088,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'gauss-singular',
     group: 'traps',
-    title: { tr: 'Gauss: tekil nokta karşı örneği', en: 'Gauss: singular point counterexample' },
+    title: {
+      tr: 'Gauss: tekil nokta karşı örneği',
+      en: 'Gauss: singular point counterexample',
+      de: 'Gauß: Gegenbeispiel mit singulärem Punkt',
+    },
     scene: scene(
       rows(
         [
@@ -1036,7 +1112,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'dipole',
     group: 'em',
-    title: { tr: 'Elektrik dipol alanı', en: 'Electric dipole field' },
+    title: {
+      tr: 'Elektrik dipol alanı',
+      en: 'Electric dipole field',
+      de: 'Feld eines elektrischen Dipols',
+    },
     scene: scene(
       rows(
         'A=\\left(0,0,1\\right)',
@@ -1066,6 +1146,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Rijit dönme (çark her yerde döner)',
       en: 'Rigid rotation (wheel spins everywhere)',
+      de: 'Starre Rotation (das Rad dreht sich überall)',
     },
     scene: scene(
       rows(
@@ -1089,7 +1170,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'rankine',
     group: 'calculus',
-    title: { tr: 'Rankine girdabı', en: 'Rankine vortex' },
+    title: { tr: 'Rankine girdabı', en: 'Rankine vortex', de: 'Rankine-Wirbel' },
     scene: scene(
       rows(
         ['R=1', { slider: ['0.3', '2'] }],
@@ -1115,7 +1196,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'potential',
     group: 'calculus',
-    title: { tr: 'Potansiyel enerji yüzeyi ve kuvvet', en: 'Potential energy surface and force' },
+    title: {
+      tr: 'Potansiyel enerji yüzeyi ve kuvvet',
+      en: 'Potential energy surface and force',
+      de: 'Potentialfläche und Kraft',
+    },
     scene: scene(
       rows(
         [
@@ -1142,7 +1227,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'source-sink',
     group: 'em',
-    title: { tr: 'Kaynak ve kuyu (diverjans probu)', en: 'Source and sink (divergence probe)' },
+    title: {
+      tr: 'Kaynak ve kuyu (diverjans probu)',
+      en: 'Source and sink (divergence probe)',
+      de: 'Quelle und Senke (Divergenzsonde)',
+    },
     scene: scene(
       rows([
         'F=charges\\left(\\left(-1.5,0,0\\right),1,\\left(1.5,0,0\\right),-1\\right)',
@@ -1168,7 +1257,11 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'em-wave',
     group: 'em',
-    title: { tr: 'EM düzlem dalga (▶ τ)', en: 'EM plane wave (▶ τ)' },
+    title: {
+      tr: 'EM düzlem dalga (▶ τ)',
+      en: 'EM plane wave (▶ τ)',
+      de: 'Ebene elektromagnetische Welle (▶ τ)',
+    },
     scene: scene(
       rows(
         ['\\tau=0', { slider: ['0', '6.28'], animation: { mode: 'loop', speed: 0.5 } }],
@@ -1193,7 +1286,7 @@ const BASE_EXAMPLES: readonly Example[] = [
   {
     id: 'lorenz',
     group: 'dynamics',
-    title: { tr: 'Lorenz çekeri', en: 'Lorenz attractor' },
+    title: { tr: 'Lorenz çekeri', en: 'Lorenz attractor', de: 'Lorenz-Attraktor' },
     scene: scene(
       rows(
         ['\\sigma=10', { slider: ['0', '20'] }],
@@ -1217,6 +1310,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Van der Pol salınıcısı (limit çevrimi)',
       en: 'Van der Pol oscillator (limit cycle)',
+      de: 'Van-der-Pol-Oszillator (Grenzzyklus)',
     },
     scene: scene(
       rows(
@@ -1245,6 +1339,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Tuzak: çizgi girdabı (curl = 0 ama ∮ ≠ 0)',
       en: 'Trap: line vortex (curl = 0 but ∮ ≠ 0)',
+      de: 'Falle: Linienwirbel (rot = 0, aber ∮ ≠ 0)',
     },
     scene: scene(
       rows(
@@ -1276,6 +1371,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Tuzak: kayma akışı (düz çizgiler ama curl ≠ 0)',
       en: 'Trap: shear flow (straight lines but curl ≠ 0)',
+      de: 'Falle: Scherströmung (gerade Linien, aber rot ≠ 0)',
     },
     scene: scene(
       rows([
@@ -1309,6 +1405,7 @@ const BASE_EXAMPLES: readonly Example[] = [
     title: {
       tr: 'Tuzak: eyer akışı (dışa akıyor gibi ama div = 0)',
       en: 'Trap: saddle flow (looks like outflow but div = 0)',
+      de: 'Falle: Sattelströmung (wirkt wie Ausfluss, aber div = 0)',
     },
     scene: scene(
       rows([
@@ -1334,7 +1431,11 @@ function presetExample(p: RobotPreset): Example {
   return {
     id: `robot-${p.id}`,
     group: 'robotics',
-    title: { tr: `Hazır robot: ${p.title.tr}`, en: `Preset robot: ${p.title.en}` },
+    title: {
+      tr: `Hazır robot: ${p.title.tr}`,
+      en: `Preset robot: ${p.title.en}`,
+      de: `Vorgefertigter Roboter: ${p.title.de}`,
+    },
     scene: scene(
       rows(...presetSliders(p).map((s): [string, ObjectPatch] => [s.latex, { slider: s.slider }]), [
         'R=\\operatorname{dh}',

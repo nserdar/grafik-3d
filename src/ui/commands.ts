@@ -1,5 +1,5 @@
 import type { Messages } from '../i18n/index.ts';
-import { useLang } from '../i18n/index.ts';
+import { LANG_NAMES, LANGS, useLang } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { analyze } from '../state/analyze.ts';
 import { useDisplay } from '../state/display.ts';
@@ -155,13 +155,13 @@ export function buildCommands(view: SceneView, t: Messages, openShortcuts: () =>
         );
       },
     },
-    {
-      id: 'lang',
-      group: 'settings',
-      title: t.language.switch,
-      keywords: 'dil language english türkçe',
-      run: () => useLang.getState().setLang(lang === 'tr' ? 'en' : 'tr'),
-    },
+    ...LANGS.filter((l) => l !== lang).map((l) => ({
+      id: `lang-${l}`,
+      group: 'settings' as const,
+      title: t.language.switchTo(LANG_NAMES[l]),
+      keywords: 'dil language sprache türkçe english deutsch',
+      run: () => useLang.getState().setLang(l),
+    })),
     {
       id: 'large-text',
       group: 'settings',

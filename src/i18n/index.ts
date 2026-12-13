@@ -1,22 +1,32 @@
 import { create } from 'zustand';
 import type { Issue } from '../core/issues.ts';
+import { de } from './de.ts';
 import { en } from './en.ts';
 import { tr, type Messages } from './tr.ts';
 
-export type Lang = 'tr' | 'en';
+export type Lang = 'tr' | 'en' | 'de';
+export const LANGS: readonly Lang[] = ['tr', 'en', 'de'];
+
+/** Dil adları kendi dillerinde (seçicide ve komut paletinde). */
+export const LANG_NAMES: Record<Lang, string> = { tr: 'Türkçe', en: 'English', de: 'Deutsch' };
 export type { Messages };
 
-export const MESSAGES: Record<Lang, Messages> = { tr, en };
+export const MESSAGES: Record<Lang, Messages> = { tr, en, de };
 
 const STORAGE_KEY = 'grafik3d.lang';
 
 /**
  * Başlangıç dili: önce kullanıcının önceki seçimi, yoksa tarayıcı dili
- * (Türkçe değilse İngilizce). Dil paylaşılan bağlantıya girmez; kişisel bir tercihtir.
+ * (tercih sırasındaki ilk desteklenen dil; yoksa İngilizce). Dil paylaşılan bağlantıya girmez; kişisel bir tercihtir.
  */
 export function detectLang(saved: string | null, browser: readonly string[]): Lang {
-  if (saved === 'tr' || saved === 'en') return saved;
-  return browser.some((l) => l.toLowerCase().startsWith('tr')) ? 'tr' : 'en';
+  if (LANGS.includes(saved as Lang)) return saved as Lang;
+  // Tarayıcının tercih sırasındaki ilk desteklenen dil; yoksa İngilizce.
+  for (const l of browser) {
+    const code = l.toLowerCase().slice(0, 2);
+    if (LANGS.includes(code as Lang)) return code as Lang;
+  }
+  return 'en';
 }
 
 function readSaved(): string | null {

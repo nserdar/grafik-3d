@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { useLang, useT } from '../i18n/index.ts';
+import { LANG_NAMES, LANGS, useLang, useT, type Lang } from '../i18n/index.ts';
 import { useObjects } from '../state/objects.ts';
 import { DisplayMenu } from './DisplayMenu.tsx';
 import { ExamplesMenu } from './ExamplesMenu.tsx';
@@ -62,15 +62,19 @@ export function ObjectPanel({ onInsetChange }: { onInsetChange: (px: number) => 
           <h1>{t.appName}</h1>
           <div className="panel-actions">
             <HistoryButtons />
-            <button
-              type="button"
+            <select
               className="add-button lang-button"
-              onClick={() => setLang(lang === 'tr' ? 'en' : 'tr')}
-              aria-label={t.language.switch}
-              title={t.language.switch}
+              value={lang}
+              onChange={(e) => setLang(e.target.value as Lang)}
+              aria-label={t.language.label}
+              title={t.language.label}
             >
-              {t.language.other}
-            </button>
+              {LANGS.map((l) => (
+                <option key={l} value={l} lang={l} title={LANG_NAMES[l]}>
+                  {l.toUpperCase()}
+                </option>
+              ))}
+            </select>
             <DisplayMenu />
             <ExamplesMenu />
             <ShareButton />

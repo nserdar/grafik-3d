@@ -81,7 +81,7 @@ Her adım kendi başına çalışır ve kontrol edilebilir durumda bitirilir.
 | 9   | Hazır görünümler (üst, ön, yan, izometrik) ve ana görünüme dönüş             | Butonlar çalışıyor, geçiş animasyonlu              |
 | 10  | Görüntü aralığı (x, y, z sınırları) ayarı                                    | Sınırlar değişince sahne güncelleniyor             |
 | 11  | URL ile paylaşım                                                             | Bağlantı açılınca aynı sahne geliyor               |
-| 12  | TR/EN                                                                        | Tüm arayüz metinleri sözlükten geliyor             |
+| 12  | TR/EN/DE                                                                     | Tüm arayüz metinleri sözlükten geliyor             |
 | 13  | Mobil düzen (aşağıdan açılan liste paneli)                                   | Telefon genişliğinde kullanılabiliyor              |
 | 14  | PWA ve yayına alma                                                           | Ana ekrana eklenebiliyor; yayın adresi belli       |
 

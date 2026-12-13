@@ -229,8 +229,8 @@ export const en: Messages = {
   toggleList: 'Expand/collapse list',
 
   language: {
-    other: 'TR',
-    switch: 'Türkçeye geç',
+    label: 'Language',
+    switchTo: (name: string) => `Language: ${name}`,
   },
 
   share: {
