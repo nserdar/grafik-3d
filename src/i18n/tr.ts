@@ -250,6 +250,15 @@ export const tr = {
     licNote: 'renk |F|, çizgiler akış yönü',
     licHint:
       'Çizgi integral evrişimi (LIC): alanın dilim düzlemine izdüşümü boyunca beyaz gürültü ortalanır; doku akım çizgilerinin yönünde uzar. Renk |F| (göstergedeki aralık), parlaklık doku. Düzleme dik alan olan yerlerde doku gürültü kalır; yön işareti (ileri/geri) dokudan okunmaz.',
+    particles: {
+      label: 'Parçacıklar (GPU)',
+      count: 'Parçacık sayısı',
+      countLabel: (n: number) => `${n / 1024}K parçacık`,
+      speed: 'Hız çarpanı',
+      hint: "Binlerce parçacık alan boyunca akar (ifade GLSL'e çevrilir, GPU'da RK2 adımı). İzin rengi |F| (viridis), uzunluğu hız. Hız görsel ölçekli: |F|'nin %95'lik değerinde parçacık saniyede kutu boyunun ~%15'ini gider. Dilim düzlemi seçiliyse parçacıklar o düzlemde kalır (alanın düzlem içi bileşeni). Parçacıklar ömrü dolunca, kutudan çıkınca ya da tanımsıza düşünce yeniden doğar; GPU tek duyarlıklı hesaplar.",
+      wires: 'tel alanında yok',
+      unsupported: "ifade GPU'ya çevrilemiyor",
+    },
     mapPlane: 'Harita düzlemi',
     mapContours: 'Kontur',
     mapContoursTitle:

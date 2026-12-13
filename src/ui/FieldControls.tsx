@@ -3,7 +3,10 @@ import { useT } from '../i18n/index.ts';
 import { CURL_ARROW_COLOR } from '../geometry/jobs.ts';
 import { FLUX_COLORS } from '../state/FluxSync.ts';
 import {
+  DEFAULT_PARTICLES,
   HELMHOLTZ_PARTS,
+  PARTICLE_COUNTS,
+  PARTICLE_SPEEDS,
   type FieldScale,
   type CurlSettings,
   type FieldSettings,
@@ -13,6 +16,7 @@ import {
   type StreamSettings,
 } from '../geometry/field.ts';
 import { MathField } from './MathField.tsx';
+import type { GpuField } from '../state/ParticleSync.ts';
 
 import { VIRIDIS_GRADIENT } from './gradients.ts';
 
@@ -26,8 +30,11 @@ export function FieldControls({
   mapRange,
   mapStep,
   charges,
+  gpu,
   onChange,
 }: {
+  /** Alan GPU'ya çevrilebiliyor mu (parçacıklar); çevrilemiyorsa neden. */
+  gpu?: GpuField;
   value: FieldSettings;
   magnitude: readonly [number, number] | undefined;
   mapRange: readonly [number, number] | undefined;
@@ -146,6 +153,54 @@ export function FieldControls({
           <span className="probe-chip" style={{ background: CURL_ARROW_COLOR }} aria-hidden />
           {t.field.curlArrows}
         </label>
+      </div>
+      <div className="field-row" title={t.field.particles.hint}>
+        <label className="field-check">
+          <input
+            type="checkbox"
+            checked={value.particles !== undefined}
+            disabled={gpu !== undefined && !gpu.ok && value.particles === undefined}
+            onChange={(e) =>
+              onChange({ particles: e.target.checked ? DEFAULT_PARTICLES : undefined })
+            }
+          />
+          {t.field.particles.label}
+        </label>
+        {value.particles && (
+          <>
+            <select
+              aria-label={t.field.particles.count}
+              title={t.field.particles.count}
+              value={value.particles.count}
+              onChange={(e) =>
+                onChange({ particles: { ...value.particles!, count: Number(e.target.value) } })
+              }
+            >
+              {PARTICLE_COUNTS.map((n) => (
+                <option key={n} value={n}>
+                  {t.field.particles.countLabel(n)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={t.field.particles.speed}
+              title={t.field.particles.speed}
+              value={value.particles.speed}
+              onChange={(e) =>
+                onChange({ particles: { ...value.particles!, speed: Number(e.target.value) } })
+              }
+            >
+              {PARTICLE_SPEEDS.map((s) => (
+                <option key={s} value={s}>
+                  {`${s}×`}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        {gpu && !gpu.ok && (
+          <span className="geodesic-readout">{t.field.particles[gpu.reason]}</span>
+        )}
       </div>
       <div className="field-row">
         <select

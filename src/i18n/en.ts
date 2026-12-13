@@ -251,6 +251,15 @@ export const en: Messages = {
     licNote: 'colour |F|, streaks show flow direction',
     licHint:
       'Line integral convolution (LIC): white noise is averaged along the field projected onto the slice plane, so the texture stretches along streamlines. Colour is |F| (range in the legend), brightness the texture. Where the field is perpendicular to the plane the texture stays noisy; the sense (forward/backward) cannot be read from the texture.',
+    particles: {
+      label: 'Particles (GPU)',
+      count: 'Particle count',
+      countLabel: (n: number) => `${n / 1024}K particles`,
+      speed: 'Speed factor',
+      hint: 'Thousands of particles flow along the field (the expression is translated to GLSL, RK2 steps on the GPU). Streak colour is |F| (viridis), length is speed. Speed is visually scaled: at the 95th percentile of |F| a particle travels ~15% of the box per second. With a slice plane chosen, particles stay in that plane (in-plane part of the field). Particles respawn when their life ends, they leave the box or hit an undefined value; the GPU computes in single precision.',
+      wires: 'not for wire fields',
+      unsupported: 'expression cannot run on the GPU',
+    },
     mapPlane: 'Map plane',
     mapContours: 'Contours',
     mapContoursTitle:

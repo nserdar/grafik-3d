@@ -1,3 +1,4 @@
+import { gpuField } from '../state/ParticleSync.ts';
 import { convertLatexToMarkup } from 'mathlive';
 import './mathlive-static.css';
 import { Suspense, useCallback, useEffect } from 'react';
@@ -357,6 +358,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             mapRange={drawState?.mapRange}
             mapStep={drawState?.mapStep}
             charges={entry.kind === 'field' && Boolean(entry.sources)}
+            gpu={gpuField(entry)}
             onChange={(patch) => update(obj.id, { field: { ...obj.field, ...patch } })}
           />
         )}

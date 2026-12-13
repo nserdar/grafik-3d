@@ -255,6 +255,15 @@ export const de: Messages = {
     licNote: 'Farbe |F|, Streifen zeigen die Strömungsrichtung',
     licHint:
       'Linienintegralfaltung (LIC): weißes Rauschen wird entlang des auf die Schnittebene projizierten Feldes gemittelt, die Textur streckt sich entlang der Stromlinien. Farbe ist |F| (Bereich in der Legende), Helligkeit die Textur. Wo das Feld senkrecht zur Ebene steht, bleibt die Textur verrauscht; die Richtung (vor/zurück) ist aus der Textur nicht ablesbar.',
+    particles: {
+      label: 'Partikel (GPU)',
+      count: 'Partikelanzahl',
+      countLabel: (n: number) => `${n / 1024}K Partikel`,
+      speed: 'Geschwindigkeitsfaktor',
+      hint: 'Tausende Partikel strömen entlang des Feldes (der Ausdruck wird nach GLSL übersetzt, RK2-Schritte auf der GPU). Die Streifenfarbe ist |F| (Viridis), die Länge die Geschwindigkeit. Die Geschwindigkeit ist visuell skaliert: beim 95. Perzentil von |F| legt ein Partikel ~15 % der Box pro Sekunde zurück. Bei gewählter Schnittebene bleiben die Partikel in dieser Ebene (ebener Anteil des Feldes). Partikel entstehen neu, wenn ihre Lebensdauer endet, sie die Box verlassen oder auf einen undefinierten Wert treffen; die GPU rechnet in einfacher Genauigkeit.',
+      wires: 'nicht für Drahtfelder',
+      unsupported: 'Ausdruck nicht auf der GPU ausführbar',
+    },
     mapPlane: 'Kartenebene',
     mapContours: 'Höhenlinien',
     mapContoursTitle:

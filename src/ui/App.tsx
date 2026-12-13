@@ -15,6 +15,7 @@ import { usePanels } from '../state/panels.ts';
 import { isManualClock, onManualClockChange, startClock } from '../state/clock.ts';
 import { onHistoryKey, startHistory } from '../state/history.ts';
 import { ProbeSync } from '../state/ProbeSync.ts';
+import { ParticleSync } from '../state/ParticleSync.ts';
 import { CurlSync } from '../state/CurlSync.ts';
 import { FluxSync } from '../state/FluxSync.ts';
 import { IntegralSync } from '../state/IntegralSync.ts';
@@ -182,6 +183,7 @@ export function App() {
     const streams = new StreamSync(view);
     const fluxes = new FluxSync(view);
     const curls = new CurlSync(view);
+    const particles = new ParticleSync(view);
     const pointDrags = new PointDragSync(view);
     const gauss = new GaussSync(view);
     const geodesics = new GeodesicSync(view);
@@ -230,6 +232,7 @@ export function App() {
       streams.dispose();
       fluxes.dispose();
       curls.dispose();
+      particles.dispose();
       pointDrags.dispose();
       unsubscribeDisplay();
       dropLines.dispose();

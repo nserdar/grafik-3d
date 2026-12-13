@@ -44,7 +44,10 @@ import {
   DEFAULT_CURL,
   DEFAULT_FIELD,
   DEFAULT_FLUX,
+  DEFAULT_PARTICLES,
   DEFAULT_STREAM,
+  PARTICLE_COUNTS,
+  PARTICLE_SPEEDS,
   MAX_CLICK_SEEDS,
   MAX_DENSITY,
   MAX_SEEDS,
@@ -561,6 +564,22 @@ function fieldSettings(v: unknown): FieldSettings {
     curlArrows: f.curlArrows === true,
     equipotential: equipotentialSettings(f.equipotential),
     helmholtz: pick(f.helmholtz, HELMHOLTZ_PARTS, DEFAULT_FIELD.helmholtz),
+    ...(isRecord(f.particles)
+      ? {
+          particles: {
+            count: pick(
+              f.particles.count,
+              PARTICLE_COUNTS as readonly number[],
+              DEFAULT_PARTICLES.count,
+            ),
+            speed: pick(
+              f.particles.speed,
+              PARTICLE_SPEEDS as readonly number[],
+              DEFAULT_PARTICLES.speed,
+            ),
+          },
+        }
+      : {}),
   };
 }
 

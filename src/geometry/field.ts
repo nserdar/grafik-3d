@@ -76,12 +76,23 @@ export interface FieldSettings {
     /** LIC renginde |F| log ölçekte. */
     log?: boolean;
   };
+  /** GPU parçacıkları (alan boyunca akan izler); yoksa kapalı. */
+  particles?: ParticleSettings;
   curlArrows: boolean;
   /** Eşpotansiyel yüzeyler (yalnızca charges alanında): her işaret için düzey sayısı. */
   equipotential: { enabled: boolean; count: number };
   /** Helmholtz ayrışımı: çizilen parça (prob ve integraller F'yi kullanır). */
   helmholtz: (typeof HELMHOLTZ_PARTS)[number];
 }
+
+/** GPU parçacık adveksiyonu: parçacık sayısı (doku kenarının karesi) ve hız çarpanı. */
+export interface ParticleSettings {
+  count: number;
+  speed: number;
+}
+export const PARTICLE_COUNTS = [4096, 16384, 65536] as const;
+export const PARTICLE_SPEEDS = [0.5, 1, 2] as const;
+export const DEFAULT_PARTICLES: ParticleSettings = { count: 16384, speed: 1 };
 
 /** Curl probu (çark): eksen sabit bir yönde ya da curl F yönünde. */
 export interface CurlSettings {
