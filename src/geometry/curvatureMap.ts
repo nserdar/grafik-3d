@@ -11,7 +11,10 @@ import {
 } from '../core/curvature.ts';
 import { bindDual, dualSize, type DualSource } from '../core/dual.ts';
 import { extent, weld } from '../export/meshOps.ts';
+import type { Bounds } from '../core/bounds.ts';
+import type { SurfaceJet } from '../core/probe.ts';
 import { EXPLICIT_INPUTS } from './explicit.ts';
+import { patchGaussBonnet, type BoundaryCheck } from './gaussBonnet.ts';
 import type { MeshData } from './mesh.ts';
 import { mapColors } from './sliceMap.ts';
 
@@ -126,6 +129,11 @@ export interface CurvatureStats {
   maxH: number;
   /** Ağ kapalıysa (sınır kenarı yok) Euler karakteristiği V − E + F; açıksa null. */
   chi: number | null;
+  /**
+   * Açık yüzeyde parametre dikdörtgeni üzerinde sınırlı Gauss–Bonnet (∫∫K dA + ∮k_g ds + Σθ = 2π);
+   * örtükte, kapalı ağda ya da sınırda tekil nokta varsa yok.
+   */
+  boundary?: BoundaryCheck;
 }
 
 /**
@@ -221,7 +229,52 @@ export function eulerCharacteristic(positions: Float32Array, indices: Uint32Arra
 }
 
 /** Ağa eğrilik renkleri ve gösterge aralığını ekler. */
-export function withCurvatureColors(mesh: MeshData, spec: CurvatureSpec, params: Params): MeshData {
+/** Spec'ten r(u, v) jeti ve parametre dikdörtgeni (açıkta tanım kutusu); örtükte yok. */
+function patchOf(
+  spec: CurvatureSpec,
+  params: Params,
+  bounds: Bounds | undefined,
+): { jet: SurfaceJet; u: [number, number]; v: [number, number] } | null {
+  if (spec.kind === 'surface') {
+    const fs = spec.d2.map((d) => bindDual(d, params));
+    const tmp = new Float64Array(dualSize(2, 2));
+    return {
+      jet: (u, v, out) => {
+        for (let i = 0; i < 3; i++) {
+          fs[i]!(u, v, tmp);
+          out.set(tmp, 6 * i);
+        }
+      },
+      u: [spec.u[0], spec.u[1]],
+      v: [spec.v[0], spec.v[1]],
+    };
+  }
+  if (spec.kind === 'explicit' && bounds) {
+    const f = bindDual(spec.d2, params);
+    const tmp = new Float64Array(dualSize(2, 2));
+    const names = EXPLICIT_INPUTS[spec.axis] as readonly ('x' | 'y' | 'z')[];
+    const [a, b] = names.map((n) => AXIS_INDEX[n]);
+    const c = AXIS_INDEX[spec.axis as 'x' | 'y' | 'z'];
+    return {
+      jet: (u, v, out) => {
+        f(u, v, tmp);
+        out.set([u, 1, 0, 0, 0, 0], 6 * a!);
+        out.set([v, 0, 1, 0, 0, 0], 6 * b!);
+        out.set(tmp, 6 * c);
+      },
+      u: [bounds[names[0]!][0], bounds[names[0]!][1]],
+      v: [bounds[names[1]!][0], bounds[names[1]!][1]],
+    };
+  }
+  return null;
+}
+
+export function withCurvatureColors(
+  mesh: MeshData,
+  spec: CurvatureSpec,
+  params: Params,
+  bounds?: Bounds,
+): MeshData {
   const samples = curvatureSamples(mesh, spec, params);
   const values = samples.K.map((k, i) =>
     curvatureValue(withPrincipal(k, samples.H[i]!), spec.mode),
@@ -231,6 +284,19 @@ export function withCurvatureColors(mesh: MeshData, spec: CurvatureSpec, params:
     ...mesh,
     colors,
     ...(range ? { curvatureRange: range } : {}),
-    curvatureStats: curvatureStats(mesh, spec, samples),
+    curvatureStats: withBoundary(curvatureStats(mesh, spec, samples), spec, params, bounds),
   };
+}
+
+/** Açık yüzeyde sınır terimli Gauss–Bonnet'i ekler (kapalıda χ denetimi yeterli). */
+function withBoundary(
+  stats: CurvatureStats,
+  spec: CurvatureSpec,
+  params: Params,
+  bounds: Bounds | undefined,
+): CurvatureStats {
+  if (stats.chi !== null) return stats;
+  const patch = patchOf(spec, params, bounds);
+  const boundary = patch && patchGaussBonnet(patch.jet, patch.u, patch.v);
+  return boundary ? { ...stats, boundary } : stats;
 }

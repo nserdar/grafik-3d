@@ -113,3 +113,33 @@ describe('sayısal öz-denetimler (Gauss–Bonnet, minimal yüzey)', () => {
     expect(s.area).toBeGreaterThan(100);
   });
 });
+
+describe('sınırlı Gauss–Bonnet (açık yüzey)', () => {
+  const total = (b: { interior: number; geodesic: number; corners: number }) =>
+    b.interior + b.geodesic + b.corners;
+
+  it('z = xy: tanım kutusunda toplam 2π; ∫∫K dA çizilen parçadan bağımsız', () => {
+    const { mesh } = build(row('z=\\frac{xy}{5}', 'K'));
+    const b = mesh.curvatureStats!.boundary!;
+    expect(mesh.curvatureStats!.chi).toBeNull();
+    expect(b.interior).toBeLessThan(0);
+    expect(total(b)).toBeCloseTo(2 * Math.PI, 8);
+  });
+
+  it('parametrik katenoid: iç = −4π tanh 1 (v ∈ [−1, 1]); toplam 2π', () => {
+    const obj = {
+      ...row('\\left(\\cosh v\\cos u,\\cosh v\\sin u,v\\right)', 'K' as const),
+      uRange: ['0', '2\\pi'] as [string, string],
+      vRange: ['-1', '1'] as [string, string],
+    };
+    const { mesh } = build(obj);
+    const b = mesh.curvatureStats!.boundary!;
+    expect(b.interior).toBeCloseTo(-4 * Math.PI * Math.tanh(1), 8);
+    expect(total(b)).toBeCloseTo(2 * Math.PI, 8);
+  });
+
+  it('kapalı yüzeyde (χ var) sınır terimi eklenmez', () => {
+    const { mesh } = build(row('x^2+y^2+z^2=9', 'K'));
+    expect(mesh.curvatureStats!.boundary).toBeUndefined();
+  });
+});

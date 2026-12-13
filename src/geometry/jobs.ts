@@ -322,7 +322,7 @@ export function draftJob(job: MeshJob): MeshJob {
 export function runJob(job: MeshJob): MeshData {
   let mesh = buildMesh(job);
   if ('curvature' in job && job.curvature)
-    mesh = withCurvatureColors(mesh, job.curvature, job.params);
+    mesh = withCurvatureColors(mesh, job.curvature, job.params, job.bounds);
   return 'sections' in job && job.sections
     ? addSections(mesh, job.bounds, job.sections, 'params' in job ? job.params : {})
     : mesh;

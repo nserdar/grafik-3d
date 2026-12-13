@@ -119,9 +119,28 @@ function CurvatureCheck({ stats }: { stats: CurvatureStats }) {
       )}
       {' · '}max|H| = {formatSmall(maxH)}
       {maxH < MINIMAL_H && ` (${t.shading.minimal})`}
+      {stats.boundary && <BoundaryLine check={stats.boundary} />}
     </p>
   );
 }
+
+/** Açık yüzey: ∫∫K dA + ∮k_g ds + Σθ = 2π (parametre dikdörtgeninde). */
+function BoundaryLine({ check }: { check: NonNullable<CurvatureStats['boundary']> }) {
+  const t = useT();
+  const { interior, geodesic, corners } = check;
+  const sum = interior + geodesic + corners;
+  const ok = Math.abs(sum - 2 * Math.PI) <= BOUNDARY_TOLERANCE * 2 * Math.PI;
+  return (
+    <span className="boundary-check" title={t.shading.boundaryHint}>
+      <br />
+      ∫∫K dA + ∮k<sub>g</sub> ds + Σθ = {formatSmall(interior)} + {formatSmall(geodesic)} +{' '}
+      {formatSmall(corners)} = {formatNumber(sum / Math.PI, 4)}π {ok ? '✓' : '✗'}
+    </span>
+  );
+}
+
+/** Sınırlı Gauss–Bonnet kabulü: 2π'nin 1e-4'ü (Gauss–Legendre, kesin türevler). */
+const BOUNDARY_TOLERANCE = 1e-4;
 
 /** Gauss–Bonnet kabulü: 4π'nin %1'i (ağ çözünürlüğü kaynaklı yamuk kuralı hatası). */
 const GAUSS_BONNET_TOLERANCE = 0.01;

@@ -169,6 +169,8 @@ export const tr = {
     checkHint:
       'Sayısal öz-denetim: ∫∫K dA çizilen parça üzerinde (düğümlerde kesin K, yamuk kuralı). Kapalı yüzeyde Gauss–Bonnet ∫∫K dA = 2πχ; χ = V − E + F ağın topolojisinden, bağımsız. Minimal yüzeyde H ≡ 0.',
     minimal: 'minimal',
+    boundaryHint:
+      'Sınırlı Gauss–Bonnet, parametre (açıkta tanım) dikdörtgeninin tamamında: ∫∫K dA + ∮k_g ds + Σθ = 2π. Kenarlar ve köşe dönüş açıları dual türevlerden; çizilen parça kutuyla kesilse de dikdörtgenin tamamı alınır.',
   },
 
   field: {

@@ -24,7 +24,7 @@ export interface FluxResult {
 }
 
 /** n noktalı Gauss–Legendre düğümleri ve ağırlıkları [−1, 1]'de (Newton ile). */
-function gaussLegendre(n: number): { x: number[]; w: number[] } {
+export function gaussLegendre(n: number): { x: number[]; w: number[] } {
   const x: number[] = [];
   const w: number[] = [];
   for (let i = 0; i < n; i++) {

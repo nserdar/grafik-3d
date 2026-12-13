@@ -170,6 +170,8 @@ export const en: Messages = {
     checkHint:
       'Numerical self-check: ∫∫K dA over the drawn part (exact K at the nodes, trapezoid rule). On a closed surface Gauss–Bonnet gives ∫∫K dA = 2πχ, with χ = V − E + F taken independently from the mesh topology. A minimal surface has H ≡ 0.',
     minimal: 'minimal',
+    boundaryHint:
+      'Gauss–Bonnet with boundary over the whole parameter (domain) rectangle: ∬K dA + ∮k_g ds + Σθ = 2π. Edges and corner turning angles from dual-number derivatives; the whole rectangle is used even if the box clips the plot.',
   },
 
   field: {
