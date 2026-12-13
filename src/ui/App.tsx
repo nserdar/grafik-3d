@@ -26,6 +26,7 @@ import { LabelSync } from '../state/LabelSync.ts';
 import { IkSync } from '../state/IkSync.ts';
 import { RobotDragSync } from '../state/RobotDragSync.ts';
 import { RobotEllipsoidSync } from '../state/RobotEllipsoidSync.ts';
+import { LenzSync } from '../state/LenzSync.ts';
 import { RobotJacobianSync } from '../state/RobotJacobianSync.ts';
 import { startTrajectoryPlayer } from '../state/robotTrajectory.ts';
 import { RobotTraceSync } from '../state/RobotTraceSync.ts';
@@ -186,6 +187,7 @@ export function App() {
     const robotTraces = new RobotTraceSync(view);
     const iks = new IkSync(view);
     const jacobians = new RobotJacobianSync(view);
+    const lenz = new LenzSync(view);
     const ellipsoids = new RobotEllipsoidSync(view);
     const exercises = new ExerciseSync(view);
     const labels = new LabelSync(view);
@@ -232,6 +234,7 @@ export function App() {
       robotTraces.dispose();
       iks.dispose();
       jacobians.dispose();
+      lenz.dispose();
       ellipsoids.dispose();
       exercises.dispose();
       labels.dispose();
