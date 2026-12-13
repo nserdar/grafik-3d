@@ -104,6 +104,20 @@ export const tr = {
       'Nokta yükleri tekil noktalardır: yük dışında ∇·E = 0, bu yüzden hacim integrali yükleri görmez; akı yalnızca içerideki yüklere bağlıdır (k = 1 birimleri).',
   },
 
+  faraday: {
+    along: (s: string) =>
+      `ε > 0: Φ azalıyor. İndüklenen akım ∂${s} boyunca pozitif yönde (rᵤ × rᵥ normaline göre sağ el) döner ve azalmaya karşı koyar (Lenz).`,
+    against: (s: string) =>
+      `ε < 0: Φ artıyor. İndüklenen akım ∂${s} boyunca ters yönde döner ve artışa karşı koyar (Lenz).`,
+    none: 'ε ≈ 0: akı şu an değişmiyor, indüklenen akım yok.',
+    plotLabel: (q: string, t: string, lo: string, hi: string) =>
+      `${q}(${t}) grafiği, ${lo} ile ${hi} arası; dokunup sürüklemek ${t}'yi taşır`,
+    undefinedSamples:
+      'Bazı T değerlerinde akı tanımsız (alan yüzeyde tekil olabilir); grafik orada kopar.',
+    hint: (t: string) =>
+      `${t} zaman gibi oynatılabilir: mıknatıs ya da halka ${t}'ye bağlı yazılır. Grafik kaydırıcının tüm aralığında hesaplanır (μ₀/4π = 1).`,
+  },
+
   particle: {
     drift: 'Enerji dengesi hatası',
     driftHint:

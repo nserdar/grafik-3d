@@ -2,6 +2,7 @@ import { looksLikeFrame, matrixLiterals } from './frames.ts';
 import type { FunctionNode, MathNode, SymbolNode } from 'mathjs';
 import { ParseIssue, type Issue } from './issues.ts';
 import { coulombField, type Source } from './charges.ts';
+import { dipoleField, type Dipole } from './dipole.ts';
 import { math } from './math.ts';
 import {
   isUserCallName,
@@ -73,7 +74,15 @@ export type Entry =
    * lineint(F, C), flux(F, S), stokes(F, S), gauss(F, S): adlı alan ve adlı eğri/yüzey
    * üzerinde integral. Adlar sınıflandırmada değil, liste düzeyinde çözülür.
    */
-  | { kind: 'integral'; name?: string; op: IntegralOp; field: string; target: string }
+  | {
+      kind: 'integral';
+      name?: string;
+      op: IntegralOp;
+      field: string;
+      target: string;
+      /** faraday(B, S, T): taranan kaydırıcının adı (Φ_B(T) ve ε = −dΦ/dT). */
+      param?: string;
+    }
   /**
    * particle(E, B, P, V, k): E ve B adlı alanlarında (0 = yok) P'den V hızıyla çıkan,
    * yük/kütle oranı k olan parçacığın yörüngesi (Boris itici; süre satırın t aralığı).
@@ -97,8 +106,14 @@ export interface WireRef {
   current: MathNode;
 }
 
-export type IntegralOp = 'lineint' | 'flux' | 'stokes' | 'gauss';
-export const INTEGRAL_OPS: readonly IntegralOp[] = ['lineint', 'flux', 'stokes', 'gauss'];
+export type IntegralOp = 'lineint' | 'flux' | 'stokes' | 'gauss' | 'faraday';
+export const INTEGRAL_OPS: readonly IntegralOp[] = [
+  'lineint',
+  'flux',
+  'stokes',
+  'gauss',
+  'faraday',
+];
 
 export type EntryKind = Entry['kind'];
 
@@ -262,6 +277,8 @@ function classifyBare(s: string): Entry {
   if (integral) return integral;
   const charges = classifyCharges(s);
   if (charges) return charges;
+  const dipoles = classifyDipoles(s);
+  if (dipoles) return dipoles;
   const wires = classifyWires(s);
   if (wires) return wires;
   const particle = classifyParticle(s) ?? classifyFlow(s);
@@ -323,6 +340,8 @@ function classifyNamed(name: string, rhs: string): Entry {
   if (integral) return { ...integral, name };
   const charges = classifyCharges(rhs);
   if (charges) return { ...charges, name };
+  const dipoles = classifyDipoles(rhs);
+  if (dipoles) return { ...dipoles, name };
   const wires = classifyWires(rhs);
   if (wires) return { ...wires, name };
   const particle = classifyParticle(rhs) ?? classifyFlow(rhs);
@@ -386,18 +405,25 @@ function classifyCall(s: string): CallEntry | null {
   return { kind: call.name as 'segment' | 'vector', from, to, deps };
 }
 
-/** lineint(F, C) gibi integral çağrısı; iki argüman da ad olmalı. */
+/** lineint(F, C) gibi integral çağrısı; argümanlar ad olmalı (faraday(B, S, T) üç argümanlı). */
 function classifyIntegral(s: string): Extract<Entry, { kind: 'integral' }> | null {
   const call = splitCall(s, [...INTEGRAL_OPS]);
   if (!call) return null;
-  if (call.args.length !== 2) throw new ParseIssue('arity', call.name);
-  const [field, target] = call.args.map((a) => a.trim());
-  for (const a of [field!, target!]) {
+  const faraday = call.name === 'faraday';
+  if (call.args.length !== (faraday ? 3 : 2)) throw new ParseIssue('arity', call.name);
+  const [field, target, param] = call.args.map((a) => a.trim());
+  for (const a of [field!, target!, ...(faraday ? [param!] : [])]) {
     if (!NAME_RE.test(a) || !isSingleSymbol(a) || RESERVED.has(a)) {
       throw new ParseIssue('integral-argument', a);
     }
   }
-  return { kind: 'integral', op: call.name as IntegralOp, field: field!, target: target! };
+  return {
+    kind: 'integral',
+    op: call.name as IntegralOp,
+    field: field!,
+    target: target!,
+    ...(faraday ? { param: param! } : {}),
+  };
 }
 
 /**
@@ -421,6 +447,28 @@ function classifyCharges(s: string): Extract<Entry, { kind: 'field' }> | null {
   }
   const comps = coulombField(sources);
   return { kind: 'field', comps, deps: depsOf(comps), sources };
+}
+
+/**
+ * dipole(P, m, …): manyetik dipol konumu–momenti çiftleri. Konum ve moment adlı nokta ya da
+ * üçlü (parametre içerebilir: hareketli mıknatıs P = (0, 0, T)).
+ */
+function classifyDipoles(s: string): Extract<Entry, { kind: 'field' }> | null {
+  const call = splitCall(s, ['dipole']);
+  if (!call) return null;
+  if (call.args.length < 2 || call.args.length % 2 !== 0) throw new ParseIssue('arity', 'dipole');
+  const vec = (arg: string) => {
+    const ref = pointRef(arg);
+    return 'name' in ref
+      ? ([0, 1, 2].map((k) => pointComponent(ref.name, k)) as Vec3<MathNode>)
+      : ref.tuple;
+  };
+  const dipoles: Dipole[] = [];
+  for (let i = 0; i < call.args.length; i += 2) {
+    dipoles.push({ p: vec(call.args[i]!), m: vec(call.args[i + 1]!) });
+  }
+  const comps = dipoleField(dipoles);
+  return { kind: 'field', comps, deps: depsOf(comps) };
 }
 
 /** biotsavart(C, I, …): adlı eğri–akım çiftleri. Eğriler liste düzeyinde çözülür. */

@@ -830,6 +830,69 @@ const BASE_EXAMPLES: readonly Example[] = [
     ),
   },
   {
+    id: 'faraday-magnet',
+    group: 'em',
+    title: {
+      tr: 'Faraday–Lenz: halkadan geçen mıknatıs (▶ T)',
+      en: 'Faraday–Lenz: magnet through a loop (▶ T)',
+    },
+    scene: scene(
+      rows(
+        ['T=-2.5', { slider: ['-3', '3'], animation: { mode: 'bounce', speed: 0.25 } }],
+        ['P=\\left(0,0,T\\right)', { color: '#d55e00' }],
+        [
+          'B=dipole\\left(P,\\left(0,0,1\\right)\\right)',
+          {
+            color: '#0072b2',
+            field: {
+              arrows: false,
+              colorByMagnitude: false,
+              stream: {
+                ...DEFAULT_STREAM,
+                enabled: true,
+                seeding: 'rake',
+                axis: 'y',
+                count: 9,
+                rake: [
+                  [-1.2, 0],
+                  [1.2, 0],
+                ],
+              },
+            },
+          },
+        ],
+        [
+          'S\\left(u,v\\right)=\\left(u\\cos v,u\\sin v,0\\right)',
+          { color: '#e69f00', u: ['0', '1'], v: ['0', '2\\pi'] },
+        ],
+        'faraday\\left(B,S,T\\right)',
+      ),
+      { x: ['-2', '2'], y: ['-2', '2'], z: ['-3', '3'] },
+      true,
+    ),
+  },
+  {
+    id: 'faraday-generator',
+    group: 'em',
+    title: {
+      tr: 'Jeneratör: düzgün alanda dönen halka (▶ T)',
+      en: 'Generator: loop turning in a uniform field (▶ T)',
+    },
+    scene: scene(
+      rows(
+        ['T=0', { slider: ['0', '2\\pi'], animation: { mode: 'loop', speed: 0.25 } }],
+        ['B=\\left(0,0,1\\right)', { color: '#0072b2', field: { density: 5 } }],
+        [
+          'S\\left(u,v\\right)=\\left(u\\cos v,u\\sin v\\cos T,u\\sin v\\sin T\\right)',
+          { color: '#e69f00', u: ['0', '1'], v: ['0', '2\\pi'] },
+        ],
+        'faraday\\left(B,S,T\\right)',
+      ),
+      { x: ['-2', '2'], y: ['-2', '2'], z: ['-2', '2'] },
+      true,
+    ),
+  },
+  {
     id: 'cyclotron',
     group: 'em',
     title: { tr: 'Siklotron hareketi (▶ T)', en: 'Cyclotron motion (▶ T)' },

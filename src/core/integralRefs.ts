@@ -12,6 +12,8 @@ export interface IntegralRefs {
   op: IntegralOp;
   fieldId: string;
   targetId: string;
+  /** faraday: taranan kaydırıcının satırı. */
+  paramId?: string;
 }
 
 /**
@@ -60,7 +62,15 @@ export function resolveIntegralRefs(
     if (!fieldId) continue;
     const want = entry.op === 'lineint' ? 'curve' : 'surface';
     const targetId = find(id, entry.target, want, entry.op);
-    if (targetId) refs[id] = { op: entry.op, fieldId, targetId };
+    if (!targetId) continue;
+    if (entry.param !== undefined) {
+      const param = rows.find((r) => r.entry.kind === 'parameter' && r.entry.name === entry.param);
+      if (!param) {
+        out[id] = { code: 'undefined-symbol', detail: entry.param };
+        continue;
+      }
+      refs[id] = { op: entry.op, fieldId, targetId, paramId: param.id };
+    } else refs[id] = { op: entry.op, fieldId, targetId };
   }
   return { refs, issues: out };
 }

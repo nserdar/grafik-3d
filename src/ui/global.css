@@ -2072,7 +2072,8 @@ button,
 }
 
 /* Yörünge grafikleri: ince çizgi, geri planda ızgara, metin mürekkep renginde */
-.trajectory-plots {
+.trajectory-plots,
+.faraday-plots {
   margin-top: 4px;
 }
 

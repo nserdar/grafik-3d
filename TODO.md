@@ -96,7 +96,7 @@ Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%
 - [ ] Açık/parametrik yüzeylerde quadtree uyarlamalı ağ, süreksizlik kırma — M
 - [ ] Yüzey/dilim LIC, GPU parçacık adveksiyonu — M (her biri)
 - [ ] Helmholtz ayrışımı — M–L
-- [ ] Faraday/Lenz: hareketli mıknatıs, Φ_B(t) ve EMF grafiği — M
+- [x] Faraday/Lenz: hareketli mıknatıs, Φ_B(t) ve EMF grafiği — M. Aralık 2026: `dipole(P, m, …)` manyetik dipol alanı (μ₀/4π = 1; konum/moment parametreli olabilir, P = (0, 0, T)) ve `faraday(B, S, T)` satırı: T kaydırıcısının tüm aralığında 96 örnekte akı Φ_B(T) (alan da yüzey de T'ye bağlı olabilir; worker'da, ~13 ms), ε = −dΦ/dT sonlu farkla; satırda şimdiki T'de Φ ve ε, Lenz yönü (ε > 0: ∂S boyunca rᵤ × rᵥ'ye göre pozitif yönde) ve iki bağlı grafik (dokunup sürüklemek T'yi taşır; T değişince tarama yeniden hesaplanmaz). Galeride halkadan geçen mıknatıs (Φ = 2πa²/(a²+h²)^{3/2} ile birebir) ve jeneratör (Φ = π cos T). Not: indüklenen akımın yönü sahnede (sınırda ok) gösterilmiyor, yalnızca metin; öz-indüktans ve devre direnci yok (akım değil EMF); biotsavart telleri T ile hareket etmez (tel liste düzeyinde sabit); mıknatıs nokta dipoldür (çubuk mıknatıs modeli yok); ε doğrusal aradeğerle 3 basamak
 - [ ] İleri DG: eğrilik çizgileri, asimptotik eğriler, iki nokta arası jeodezik, paralel taşıma/holonomi, κ(s)/τ(s)'den eğri kurma — M–L
 - [ ] Ağ üzerinde jeodezik (heat method) — L
 - [ ] Robotik Tier 3: vida ekseni, PoE kurucu, uzay/gövde Jacobian ve adjoint, URDF içe aktarma (urdf-loader), Kartezyen yörünge, yerçekimi torku — L

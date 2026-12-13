@@ -34,6 +34,8 @@ export interface IntegralJob {
   params: Params;
   /** Kapalılık denetimi için mutlak tolerans (kutu boyuna göre). */
   tolerance: number;
+  /** faraday: kaydırıcı aralığında akı taraması (params'ta bu ad yoktur). */
+  sweep?: { name: string; range: readonly [number, number]; samples: number };
 }
 
 export interface IntegralResult {
@@ -47,12 +49,15 @@ export interface IntegralResult {
   closed?: boolean;
   /** gauss: içeride |F| çok büyüyor (tekil nokta olabilir) */
   singular?: boolean;
+  /** faraday: T örnekleri, Φ_B(T) ve ε(T) = −dΦ/dT (tanımsız örnek NaN). */
+  sweep?: { at: number[]; flux: number[]; emf: number[] };
 }
 
 /** Tekillik eşiği: içerideki en büyük |F|, ortancanın bu katından büyükse uyar. */
 const SINGULAR_RATIO = 1e3;
 
 export function runIntegral(job: IntegralJob): IntegralResult {
+  if (job.op === 'faraday') return { op: 'faraday', sweep: fluxSweep(job) };
   const p = job.params;
   const [fx, fy, fz] = job.field.map((c) => bind(c, p)) as Triple<ReturnType<typeof bind>>;
   const wireField = job.wires && biotSavart(job.wires);
@@ -169,4 +174,32 @@ function dualJacobian(src: Triple<DualSource>, p: Params) {
       d(q[0], q[1], q[2], out);
       return [out[1]!, out[2]!, out[3]!] as Vec3;
     });
+}
+
+/**
+ * Faraday: kaydırıcı aralığının eşit aralıklı örneklerinde akı Φ_B(T) (alan da yüzey de T'ye
+ * bağlı olabilir), ε = −dΦ/dT örneklerden sonlu farkla (içte merkezi, uçlarda ikinci
+ * mertebeden tek yönlü).
+ */
+export function fluxSweep(job: IntegralJob): { at: number[]; flux: number[]; emf: number[] } {
+  const { name, range, samples } = job.sweep!;
+  const n = Math.max(3, samples);
+  const h = (range[1] - range[0]) / (n - 1);
+  const at = Array.from({ length: n }, (_, i) => range[0] + i * h);
+  const flux = at.map((T) => {
+    const r = runIntegral({ ...job, op: 'flux', params: { ...job.params, [name]: T } });
+    return r.value && Number.isFinite(r.value.value) ? r.value.value : NaN;
+  });
+  return { at, flux, emf: emfOf(flux, h) };
+}
+
+/** ε = −dΦ/dT eşit aralıklı örneklerden (O(h²)). */
+export function emfOf(flux: readonly number[], h: number): number[] {
+  const n = flux.length;
+  const f = (i: number) => flux[i]!;
+  return flux.map((_, i) => {
+    if (i === 0) return -(-3 * f(0) + 4 * f(1) - f(2)) / (2 * h);
+    if (i === n - 1) return -(3 * f(n - 1) - 4 * f(n - 2) + f(n - 3)) / (2 * h);
+    return -(f(i + 1) - f(i - 1)) / (2 * h);
+  });
 }

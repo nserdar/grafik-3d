@@ -104,6 +104,20 @@ export const en: Messages = {
       'Point charges are singular points: ∇·E = 0 away from them, so the volume integral misses them; the flux depends only on the enclosed charges (units with k = 1).',
   },
 
+  faraday: {
+    along: (s: string) =>
+      `ε > 0: Φ is decreasing. The induced current circulates along ∂${s} in the positive sense (right hand about r_u × r_v) and opposes the decrease (Lenz).`,
+    against: (s: string) =>
+      `ε < 0: Φ is increasing. The induced current circulates against ∂${s} and opposes the increase (Lenz).`,
+    none: 'ε ≈ 0: the flux is not changing right now, no induced current.',
+    plotLabel: (q: string, t: string, lo: string, hi: string) =>
+      `${q}(${t}) plot from ${lo} to ${hi}; press and drag to move ${t}`,
+    undefinedSamples:
+      'The flux is undefined for some T (the field may be singular on the surface); the plot breaks there.',
+    hint: (t: string) =>
+      `Play ${t} like time: write the magnet or the loop in terms of ${t}. The plot covers the slider's whole range (μ₀/4π = 1).`,
+  },
+
   particle: {
     drift: 'Energy balance error',
     driftHint:

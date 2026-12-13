@@ -20,6 +20,7 @@ import { isSurfaceFunction } from '../core/functions.ts';
 import { symbolicLatex, usesVectorCalculus } from '../core/symbolic.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { probeable } from '../state/probe.ts';
+import { FaradayPanel } from './FaradayPanel.tsx';
 import { IntegralPanel } from './IntegralPanel.tsx';
 import { ParticlePanel } from './ParticlePanel.tsx';
 import { MathField } from './MathField.tsx';
@@ -399,7 +400,17 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
           <div className="obj-symbolic" dangerouslySetInnerHTML={{ __html: symbolic }} />
         )}
 
-        {entry.kind === 'integral' && (
+        {entry.kind === 'integral' && entry.op === 'faraday' && (
+          <FaradayPanel
+            entry={entry}
+            result={drawState?.integral}
+            pending={Boolean(drawState?.pending)}
+            paramId={resolution.integrals[obj.id]?.paramId}
+            value={resolution.values[entry.param!]}
+          />
+        )}
+
+        {entry.kind === 'integral' && entry.op !== 'faraday' && (
           <IntegralPanel
             entry={entry}
             result={drawState?.integral}
