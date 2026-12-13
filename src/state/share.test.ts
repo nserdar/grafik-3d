@@ -367,5 +367,13 @@ describe('jeodezik ayarları', () => {
       JSON.stringify({ v: 1, o: [{ l: 'z', c: '#000000', j: { enabled: true, mode: 'x' } }] }),
     );
     expect(decodeScene(raw)!.objects[0]!.geodesic.mode).toBe('shoot');
+    const transport = {
+      ...DEFAULT_GEODESIC,
+      enabled: true,
+      mode: 'transport',
+      radius: '0.8',
+    } as const;
+    const t = { ...scene, objects: [obj('z=xy', { geodesic: transport })] };
+    expect(decodeScene(encodeScene(t))!.objects[0]!.geodesic).toEqual(transport);
   });
 });

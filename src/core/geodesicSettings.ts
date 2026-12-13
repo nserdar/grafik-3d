@@ -14,12 +14,20 @@ export interface GeodesicSettings {
   length: string;
   /** Başlangıç çevresinde jeodezik çemberler (yelpaze ve üç yarıçap). */
   circles: boolean;
-  /** Atış (yön + uzunluk) ya da iki nokta arası (sınır değer problemi). */
-  mode: 'shoot' | 'connect';
+  /**
+   * Atış (yön + uzunluk), iki nokta arası (sınır değer problemi) ya da paralel taşıma
+   * ((u₀, v₀) merkezli ρ yarıçaplı (u, v) çemberi boyunca, açı başlangıç vektörü).
+   */
+  mode: GeodesicMode;
   /** İki nokta kipinde hedef (u₁, v₁), ifade olarak. */
   u2: string;
   v2: string;
+  /** Paralel taşıma kipinde (u, v) çemberinin yarıçapı, ifade olarak. */
+  radius: string;
 }
+
+export const GEODESIC_MODES = ['shoot', 'connect', 'transport'] as const;
+export type GeodesicMode = (typeof GEODESIC_MODES)[number];
 
 export const DEFAULT_GEODESIC: GeodesicSettings = {
   enabled: false,
@@ -31,4 +39,5 @@ export const DEFAULT_GEODESIC: GeodesicSettings = {
   mode: 'shoot',
   u2: '',
   v2: '',
+  radius: '',
 };

@@ -263,12 +263,18 @@ export const en: Messages = {
     readout: (s, drift, c0, c1) =>
       `s = ${s} · speed drift ${drift} · Clairaut L_z ${c0} → ${c1} (constant on a surface of revolution)`,
     mode: 'Geodesic mode',
-    modes: { shoot: 'Shoot', connect: 'Two points' },
+    modes: { shoot: 'Shoot', connect: 'Two points', transport: 'Parallel transport' },
     connectHint:
       'Geodesic between two points: the initial angle and arc length from A are corrected with Newton until the end lands on B (shooting method). The geodesic may not be unique (two arcs on a sphere, many on a torus); the shortest of several initial guesses is shown, which need not be the shortest path.',
     connectReadout: (l: string, chord: string, it: number) =>
       `L = ${l} ≥ |AB| = ${chord} (chord) · Newton ${it} steps`,
     connectFailed: 'No geodesic found: the domain or the box may cut between the points.',
+    transportHint:
+      "Parallel transport: the tangent vector at angle θ is carried around the (u, v) circle of radius ρ centred at (u₀, v₀) without 'turning' on the surface. After one loop it has rotated by Δφ (holonomy); by Gauss–Bonnet, Δφ equals ∬K dA over the enclosed region (up to multiples of 360°). Zero on a plane or cylinder, positive on a sphere, negative on a saddle.",
+    radius: 'ρ: radius of the (u, v) circle (empty: 0.15 of the range)',
+    transportReadout: (dphi: string, k: string, drift: string) =>
+      `holonomy Δφ = ${dphi}° · ∬K dA = ${k}° (Gauss–Bonnet) · |V| drift ${drift}`,
+    transportFailed: 'The circle leaves the domain or passes a singular point: reduce ρ.',
     stops: {
       domain: 'left the parameter domain or the box',
       singular: 'stopped at a singular point',

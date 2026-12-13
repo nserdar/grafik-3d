@@ -24,7 +24,12 @@ import {
   type Profile,
   type TrajectorySettings,
 } from '../core/trajectory.ts';
-import { DEFAULT_GEODESIC, type GeodesicSettings } from '../core/geodesicSettings.ts';
+import {
+  DEFAULT_GEODESIC,
+  type GeodesicSettings,
+  GEODESIC_MODES,
+  type GeodesicMode,
+} from '../core/geodesicSettings.ts';
 import { DEFAULT_PROBE, type ProbeSettings } from '../core/probe.ts';
 import { DEFAULT_SECTIONS, type SectionSettings } from '../core/sections.ts';
 import {
@@ -298,9 +303,10 @@ function geodesicSettings(v: unknown): GeodesicSettings {
     angle: isFiniteNumber(g.angle) ? g.angle : d.angle,
     length: str(g.length, d.length),
     circles: g.circles === true,
-    mode: g.mode === 'connect' ? 'connect' : 'shoot',
+    mode: GEODESIC_MODES.includes(g.mode as GeodesicMode) ? (g.mode as GeodesicMode) : 'shoot',
     u2: str(g.u2, d.u2),
     v2: str(g.v2, d.v2),
+    radius: str(g.radius, d.radius),
   };
 }
 

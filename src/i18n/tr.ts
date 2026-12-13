@@ -266,13 +266,20 @@ export const tr = {
     readout: (s: string, drift: string, c0: string, c1: string) =>
       `s = ${s} · hız sapması ${drift} · Clairaut L_z ${c0} → ${c1} (dönel yüzeyde sabit)`,
     mode: 'Jeodezik kipi',
-    modes: { shoot: 'Atış', connect: 'İki nokta' },
+    modes: { shoot: 'Atış', connect: 'İki nokta', transport: 'Paralel taşıma' },
     connectHint:
       "İki nokta arası jeodezik: A'dan çıkış açısı ve yay uzunluğu, uç nokta B'ye denk gelene kadar Newton ile düzeltilir (atış yöntemi). Jeodezik tek olmayabilir (kürede iki yay, torda birçok); birkaç başlangıç tahmininden en kısası gösterilir, bu en kısa yol olmayabilir.",
     connectReadout: (l: string, chord: string, it: number) =>
       `L = ${l} ≥ |AB| = ${chord} (kiriş) · Newton ${it} adım`,
     connectFailed:
       'Jeodezik bulunamadı: noktalar arasında tanım bölgesi ya da kutu kesiliyor olabilir.',
+    transportHint:
+      "Paralel taşıma: (u₀, v₀) merkezli ρ yarıçaplı (u, v) çemberi boyunca θ yönündeki teğet vektör, yüzeyden 'dönmeden' taşınır. Bir tur sonunda vektör Δφ kadar dönmüş olur (holonomi); Gauss–Bonnet'e göre Δφ, çemberin sardığı bölgede ∬K dA'ya eşittir (360°'nin katları dışında). Düzlem ve silindirde 0, kürede pozitif, eyerde negatif.",
+    radius: 'ρ: (u, v) çemberinin yarıçapı (boş: aralığın 0,15 katı)',
+    transportReadout: (dphi: string, k: string, drift: string) =>
+      `holonomi Δφ = ${dphi}° · ∬K dA = ${k}° (Gauss–Bonnet) · |V| sapması ${drift}`,
+    transportFailed:
+      'Çember tanım bölgesinden çıkıyor ya da tekil noktadan geçiyor: ρ küçültülmeli.',
     stops: {
       domain: 'tanım bölgesinden ya da kutudan çıktı',
       singular: 'tekil noktada durdu',

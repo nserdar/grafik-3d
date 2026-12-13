@@ -4,6 +4,7 @@ import type { Entry } from '../core/classify.ts';
 import type { Params } from '../core/compile.ts';
 import { bindDual, toDualSource } from '../core/dual.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
+import { curvatureIntegral, transportAroundCircle } from '../core/parallelTransport.ts';
 import {
   connectGeodesic,
   geodesicCircles,
@@ -44,6 +45,15 @@ export interface GeodesicView {
   geodesic: Geodesic | null;
   /** İki nokta kipi: hedef nokta ve çözüm bilgisi (yakınsamadıysa `failed`). */
   connect?: { end: Vec3; chord: number; iterations: number; failed: boolean };
+  /** Paralel taşıma kipi: eğri, taşınan vektörler, holonomi ve ∬K dA (yoksa failed). */
+  transport?: {
+    points: Vec3[];
+    vectors: Vec3[];
+    holonomy: number;
+    curvature: number;
+    drift: number;
+    failed: boolean;
+  };
   circles: { spokes: Vec3[][]; circles: (Vec3 | null)[][] } | null;
 }
 
@@ -125,6 +135,9 @@ function period(
   return b - a;
 }
 
+/** Paralel taşıma çemberinin varsayılan yarıçapı: dar parametre aralığının oranı. */
+const TRANSPORT_RADIUS = 0.15;
+
 /** Satırın jeodeziği ve (istenirse) jeodezik çemberleri. */
 export function geodesicOf(
   obj: PlotObject,
@@ -181,6 +194,21 @@ export function geodesicOf(
   const dir = s.explicit
     ? ([Math.cos(angle), Math.sin(angle)] as [number, number])
     : tangentAngleDirection(s.jet, u0, v0, angle);
+  if (g.mode === 'transport') {
+    const rho = Math.abs(
+      num(g.radius, TRANSPORT_RADIUS * Math.min(s.u[1] - s.u[0], s.v[1] - s.v[0])),
+    );
+    const t =
+      dir && rho > 0 ? transportAroundCircle(s.jet, [u0, v0], rho, dir, { inDomain }) : null;
+    return {
+      start,
+      geodesic: null,
+      circles: null,
+      transport: t
+        ? { ...t, curvature: curvatureIntegral(s.jet, [u0, v0], rho), failed: false }
+        : { points: [], vectors: [], holonomy: NaN, curvature: NaN, drift: NaN, failed: true },
+    };
+  }
   const geodesic = dir ? shootGeodesic(s.jet, u0, v0, dir[0], dir[1], { ...opts, length }) : null;
   const circles = g.circles
     ? geodesicCircles(

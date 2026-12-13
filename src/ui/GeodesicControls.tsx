@@ -1,4 +1,5 @@
 import { formatNumber } from '../core/format.ts';
+import { wrapAngle } from '../core/parallelTransport.ts';
 import type { GeodesicSettings } from '../core/geodesicSettings.ts';
 import { useT } from '../i18n/index.ts';
 import { useGeodesics } from '../state/GeodesicSync.ts';
@@ -41,12 +42,19 @@ export function GeodesicControls({
         <>
           <select
             aria-label={t.geodesic.mode}
-            title={value.mode === 'connect' ? t.geodesic.connectHint : t.geodesic.title}
+            title={
+              value.mode === 'connect'
+                ? t.geodesic.connectHint
+                : value.mode === 'transport'
+                  ? t.geodesic.transportHint
+                  : t.geodesic.title
+            }
             value={value.mode}
             onChange={(e) => onChange({ mode: e.target.value as GeodesicSettings['mode'] })}
           >
             <option value="shoot">{t.geodesic.modes.shoot}</option>
             <option value="connect">{t.geodesic.modes.connect}</option>
+            <option value="transport">{t.geodesic.modes.transport}</option>
           </select>
           {fromProbe ? (
             <span className="record-hint">{t.geodesic.fromProbe}</span>
@@ -64,7 +72,7 @@ export function GeodesicControls({
                 placeholder={t.geodesic.auto}
                 onChange={(v) => onChange({ v })}
               />
-              {value.mode === 'shoot' && (
+              {value.mode !== 'connect' && (
                 <label className="geodesic-field">
                   <span>θ°</span>
                   <input
@@ -98,6 +106,14 @@ export function GeodesicControls({
                 onChange={(v2) => onChange({ v2 })}
               />
             </>
+          ) : value.mode === 'transport' ? (
+            <Field
+              label="ρ"
+              value={value.radius}
+              placeholder={t.geodesic.auto}
+              title={t.geodesic.radius}
+              onChange={(radius) => onChange({ radius })}
+            />
           ) : (
             <>
               <Field
@@ -128,7 +144,18 @@ export function GeodesicControls({
                   )}
             </p>
           )}
-          {readout && !readout.connect && (
+          {readout?.transport && (
+            <p className="geodesic-readout" role="status">
+              {readout.transport.failed
+                ? t.geodesic.transportFailed
+                : t.geodesic.transportReadout(
+                    n((readout.transport.holonomy * 180) / Math.PI, 2),
+                    curvatureDegrees(readout.transport.curvature, n),
+                    readout.transport.drift.toExponential(1),
+                  )}
+            </p>
+          )}
+          {readout && !readout.connect && !readout.transport && (
             <p className="geodesic-readout" role="status">
               {t.geodesic.readout(
                 n(readout.arc),
@@ -172,4 +199,11 @@ function Field({
       />
     </label>
   );
+}
+
+/** ∬K dA derece olarak; 360°'yi aşıyorsa (−180°, 180°] aralığına indirgenmişi de: "589.6° ≡ −130.4°". */
+function curvatureDegrees(k: number, n: (v: number, d?: number) => string): string {
+  const deg = (k * 180) / Math.PI;
+  const wrapped = (wrapAngle(k) * 180) / Math.PI;
+  return Math.abs(deg - wrapped) > 1e-6 ? `${n(deg, 2)}° ≡ ${n(wrapped, 2)}` : n(deg, 2);
 }

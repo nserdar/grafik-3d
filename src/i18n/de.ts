@@ -274,13 +274,20 @@ export const de: Messages = {
     readout: (s, drift, c0, c1) =>
       `s = ${s} · Geschwindigkeitsdrift ${drift} · Clairaut L_z ${c0} → ${c1} (konstant auf einer Rotationsfläche)`,
     mode: 'Geodätenmodus',
-    modes: { shoot: 'Schießen', connect: 'Zwei Punkte' },
+    modes: { shoot: 'Schießen', connect: 'Zwei Punkte', transport: 'Paralleltransport' },
     connectHint:
       'Geodäte zwischen zwei Punkten: Anfangswinkel und Bogenlänge ab A werden mit Newton korrigiert, bis das Ende auf B trifft (Schießverfahren). Die Geodäte muss nicht eindeutig sein (zwei Bögen auf einer Kugel, viele auf einem Torus); gezeigt wird die kürzeste aus mehreren Anfangsschätzungen, die nicht der kürzeste Weg sein muss.',
     connectReadout: (l: string, chord: string, it: number) =>
       `L = ${l} ≥ |AB| = ${chord} (Sehne) · Newton ${it} Schritte`,
     connectFailed:
       'Keine Geodäte gefunden: Definitionsbereich oder Darstellungsbereich trennen möglicherweise die Punkte.',
+    transportHint:
+      "Paralleltransport: Der Tangentialvektor in Richtung θ wird längs des (u, v)-Kreises mit Radius ρ um (u₀, v₀) transportiert, ohne sich auf der Fläche zu 'drehen'. Nach einem Umlauf ist er um Δφ gedreht (Holonomie); nach Gauß–Bonnet ist Δφ gleich ∬K dA über das umschlossene Gebiet (bis auf Vielfache von 360°). Null auf Ebene und Zylinder, positiv auf der Kugel, negativ auf einem Sattel.",
+    radius: 'ρ: Radius des (u, v)-Kreises (leer: 0,15 des Bereichs)',
+    transportReadout: (dphi: string, k: string, drift: string) =>
+      `Holonomie Δφ = ${dphi}° · ∬K dA = ${k}° (Gauß–Bonnet) · |V|-Abweichung ${drift}`,
+    transportFailed:
+      'Der Kreis verlässt den Definitionsbereich oder läuft durch einen singulären Punkt: ρ verkleinern.',
     stops: {
       domain: 'hat den Parameterbereich oder den Darstellungsbereich verlassen',
       singular: 'an einem singulären Punkt angehalten',
