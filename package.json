@@ -17,6 +17,7 @@
     "bench": "vitest bench --run"
   },
   "dependencies": {
+    "@cortex-js/compute-engine": "0.222.0",
     "comlink": "^4.4.2",
     "gifenc": "1.0.3",
     "lz-string": "^1.5.0",

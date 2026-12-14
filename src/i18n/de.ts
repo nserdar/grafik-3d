@@ -371,6 +371,28 @@ export const de: Messages = {
     hint: 'Die Kugel zeigt das Bild der Einheitsnormalen der Fläche (Farbe: Höhe auf der Fläche). Gelb: das Flächenstück um die Sonde; das Flächenverhältnis nähert sich K, und an einem Sattel ist das Bild umgekehrt (negativ). Antippen der Kugel verschiebt die Sonde zum Punkt mit dieser Normalen.',
   },
 
+  cas: {
+    label: 'Symbolische Operationen',
+    hint: 'Symbolisches Integral, Ableitung, Lösen, Faktorisieren, Ausmultiplizieren und Vereinfachen mit der CortexJS Compute Engine. Die Engine wird beim ersten Gebrauch in einem eigenen Worker geladen (einige MB, einmalig). Das Ergebnis kann als neue Zeile eingefügt werden; stückweise und logische Ausdrücke werden nicht übersetzt.',
+    ops: {
+      integrate: '∫ … d(Variable)',
+      derivative: '∂/∂(Variable)',
+      solve: 'Lösen (nach Variable)',
+      factor: 'Faktorisieren',
+      expand: 'Ausmultiplizieren',
+      simplify: 'Vereinfachen',
+    },
+    variable: 'Variable',
+    run: 'Berechnen',
+    running: 'Wird berechnet…',
+    add: 'Als Zeile einfügen',
+    unsupported:
+      'Dieser Ausdruck lässt sich nicht für die symbolische Engine übersetzen (stückweise oder logischer Operator).',
+    unsolved: 'Kein symbolisches Ergebnis gefunden.',
+    failed: 'Berechnung fehlgeschlagen.',
+    timeout: 'Nach 10 Sekunden nicht fertig; abgebrochen.',
+  },
+
   level: {
     advanced: 'Erweiterte Werkzeuge (Differentialgeometrie)',
     hint: 'Die Grundstufe (Analysis III) reduziert die Fülle: Krümmungsfärbung, Sondenform, Gauß-Abbildung, RMF-Rahmen, Kurvenextras und Geodäten erscheinen nur, wenn sie eingeschaltet sind. Änderbar in den Anzeigeeinstellungen (Aa).',

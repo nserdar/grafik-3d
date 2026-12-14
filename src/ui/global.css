@@ -2274,3 +2274,44 @@ button,
   opacity: 0;
   cursor: pointer;
 }
+
+/* Sembolik işlemler (CAS) */
+.cas-panel {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.cas-panel summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.cas-panel .field-row {
+  margin-top: 4px;
+}
+
+.cas-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.cas-results {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cas-results li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cas-result {
+  overflow-x: auto;
+  max-width: 100%;
+}

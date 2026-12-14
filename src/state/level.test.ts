@@ -42,6 +42,7 @@ describe('Temel ↔ İleri katmanlama', () => {
       extras: false,
       geodesic: true,
       lines: true,
+      cas: false,
     });
     expect(surface.hidden).toBe(0);
     const curve = advancedTools(newObject('(\\cos t,\\sin t,t)'), CURVE, true);

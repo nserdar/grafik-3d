@@ -361,6 +361,28 @@ export const en: Messages = {
     hint: "The sphere shows the image of the surface's unit normals (colour: height on the surface). Yellow: the patch around the probe; the area ratio approaches K, and on a saddle the image is reversed (negative). Tap the sphere: the probe moves to the point with that normal.",
   },
 
+  cas: {
+    label: 'Symbolic operations',
+    hint: 'Symbolic integral, derivative, solve, factor, expand and simplify with the CortexJS Compute Engine. The engine loads in a separate worker on first use (a few MB, once). The result can be added as a new row; piecewise and logical expressions are not translated.',
+    ops: {
+      integrate: '∫ … d(variable)',
+      derivative: '∂/∂(variable)',
+      solve: 'Solve (for variable)',
+      factor: 'Factor',
+      expand: 'Expand',
+      simplify: 'Simplify',
+    },
+    variable: 'Variable',
+    run: 'Compute',
+    running: 'Computing…',
+    add: 'Add as row',
+    unsupported:
+      'This expression cannot be translated for the symbolic engine (piecewise or logical operator).',
+    unsolved: 'No symbolic result found.',
+    failed: 'Could not compute.',
+    timeout: 'Did not finish within 10 seconds; stopped.',
+  },
+
   level: {
     advanced: 'Advanced tools (differential geometry)',
     hint: 'The basic level (Calc III) reduces clutter: curvature colouring, probe shape, Gauss map, RMF frame, curve extras and geodesics only appear while switched on. Change it in the display settings (Aa).',

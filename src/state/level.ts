@@ -8,7 +8,7 @@ import type { PlotObject } from './objects.ts';
  * ya da düzey değişince hiçbir şey sessizce kaybolmaz).
  */
 export type AdvancedTool =
-  'curvature' | 'shape' | 'gauss' | 'frame' | 'extras' | 'geodesic' | 'lines';
+  'curvature' | 'shape' | 'gauss' | 'frame' | 'extras' | 'geodesic' | 'lines' | 'cas';
 
 /** Satırda hangi ileri araçların anlamı var (girdi türüne göre). */
 export interface ToolContext {
@@ -20,6 +20,8 @@ export interface ToolContext {
   curveProbe: boolean;
   /** Jeodezik atılabilir */
   geodesic: boolean;
+  /** Sembolik işlemler (CAS) uygulanabilir: açık ya da örtük yüzey */
+  cas?: boolean;
 }
 
 export function isToolActive(obj: PlotObject, tool: AdvancedTool): boolean {
@@ -38,6 +40,9 @@ export function isToolActive(obj: PlotObject, tool: AdvancedTool): boolean {
       return obj.geodesic.enabled;
     case 'lines':
       return obj.shading.lines !== 'none';
+    case 'cas':
+      // Kalıcı durumu yok (sonuç yeni satır olur)
+      return false;
   }
 }
 
@@ -54,6 +59,8 @@ function applicable(tool: AdvancedTool, ctx: ToolContext): boolean {
     case 'geodesic':
     case 'lines':
       return ctx.geodesic;
+    case 'cas':
+      return ctx.cas === true;
   }
 }
 
@@ -65,6 +72,7 @@ const TOOLS: readonly AdvancedTool[] = [
   'extras',
   'geodesic',
   'lines',
+  'cas',
 ];
 
 /** Görünür ileri araçlar ve Temel düzeyde gizlenen (uygulanabilir) araç sayısı. */

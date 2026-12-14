@@ -361,6 +361,27 @@ export const tr = {
     hint: "Küre, yüzeyin birim normallerinin görüntüsü (renk yüzeydeki yükseklik). Sarı: probun çevresindeki yama; alan oranı K'ya yaklaşır, eyerde görüntü ters döner (negatif). Küreye dokunun: prob o normale sahip noktaya gider.",
   },
 
+  cas: {
+    label: 'Sembolik işlemler',
+    hint: "CortexJS Compute Engine ile sembolik integral, türev, çözme, çarpanlara ayırma, açma ve sadeleştirme. Motor ilk kullanımda ayrı bir worker'da yüklenir (birkaç MB, bir kez). Sonuç yeni satır olarak eklenebilir; parçalı ve mantık ifadeleri çevrilmez.",
+    ops: {
+      integrate: '∫ … d(değişken)',
+      derivative: '∂/∂(değişken)',
+      solve: 'Çöz (değişken için)',
+      factor: 'Çarpanlara ayır',
+      expand: 'Aç',
+      simplify: 'Sadeleştir',
+    },
+    variable: 'Değişken',
+    run: 'Hesapla',
+    running: 'Hesaplanıyor…',
+    add: 'Satır olarak ekle',
+    unsupported: 'Bu ifade sembolik motora çevrilemiyor (parçalı ya da mantık işleci).',
+    unsolved: 'Sembolik sonuç bulunamadı.',
+    failed: 'Hesaplanamadı.',
+    timeout: '10 saniyede bitmedi; işlem kesildi.',
+  },
+
   level: {
     advanced: 'İleri araçlar (diferansiyel geometri)',
     hint: 'Temel düzey (Calc III) kalabalığı azaltır: eğrilik boyaması, prob şekli, Gauss haritası, RMF çerçevesi, eğri ekleri ve jeodezik yalnızca açıkken görünür. Görünüm ayarlarından (Aa) değiştirilebilir.',

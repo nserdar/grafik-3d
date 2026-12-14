@@ -20,6 +20,7 @@ import { analyze, entryOf, implicitOf, resolveObjects, sliderOf } from '../state
 import { PLAY_MODES, SPEEDS, type PlayMode } from '../core/animate.ts';
 import { isSurfaceFunction } from '../core/functions.ts';
 import { symbolicLatex, usesVectorCalculus } from '../core/symbolic.ts';
+import { casCapable } from '../core/cas.ts';
 import { useObjects, type PlotObject } from '../state/objects.ts';
 import { probeable } from '../state/probe.ts';
 import { FaradayPanel } from './FaradayPanel.tsx';
@@ -39,6 +40,7 @@ import { ShadingControls } from './ShadingControls.tsx';
 // Robot satırı açılınca yüklenir: tablo editörü ve robotik paneli ilk pakette değil
 const DhTable = lazyNamed(() => import('./DhTable.tsx'), 'DhTable');
 const RobotPanel = lazyNamed(() => import('./RobotPanel.tsx'), 'RobotPanel');
+const CasPanel = lazyNamed(() => import('./CasPanel.tsx'), 'CasPanel');
 
 const GREEK =
   /^(alpha|beta|gamma|delta|epsilon|zeta|theta|iota|kappa|lambda|mu|rho|sigma|tau|upsilon|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Sigma|Phi|Psi|Omega)/;
@@ -86,6 +88,7 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
       surfaceProbe: entry.kind !== 'curve' && probeable(entry) && obj.probe.enabled,
       curveProbe: entry.kind === 'curve' && obj.probe.enabled,
       geodesic: geodesicCapable(entry),
+      cas: !issue && casCapable(entry),
     },
     advanced,
   );
@@ -339,6 +342,11 @@ export function ObjectRow({ obj, index }: { obj: PlotObject; index: number }) {
             fromProbe={entry.kind !== 'surface' && obj.probe.enabled}
             onChange={(patch) => update(obj.id, { geodesic: { ...obj.geodesic, ...patch } })}
           />
+        )}
+        {tools.show.cas && casCapable(entry) && (
+          <Suspense fallback={null}>
+            <CasPanel id={obj.id} entry={entry} />
+          </Suspense>
         )}
         {tools.hidden > 0 && (
           <button
