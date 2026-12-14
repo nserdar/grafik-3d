@@ -7,7 +7,14 @@ import type { Bounds } from '../core/bounds.ts';
 import { resolveShading, type ResolvedShading } from '../core/shading.ts';
 import { analyze, entryOf, jobFor, resolveObjects, surfaceRanges } from './analyze.ts';
 import type { DrawState, PlotObject } from './objects.ts';
-import { gpuExplicitSpec } from './gpuSurface.ts';
+import { gpuExplicitSpec, gpuImplicitSpec } from './gpuSurface.ts';
+import type { GpuImplicitSpec } from '../scene/gpuMarching.ts';
+import type { MeshData } from '../geometry/mesh.ts';
+
+/** Örtük yüzeyi GPU'da üreten (WebGPU marching cubes); araya giren istekte null döner. */
+export interface ImplicitGpu {
+  run(key: string, spec: GpuImplicitSpec): Promise<MeshData | null>;
+}
 
 /** Hatalı satırın son geçerli çiziminin saydamlığı. */
 export const STALE_OPACITY = 0.25;
@@ -42,12 +49,22 @@ interface Known {
  */
 export class SceneSync {
   private readonly known = new Map<string, Known>();
+  /** Nesne başına son istek numarası: geç gelen GPU sonucu yenisinin üstüne yazılmasın. */
+  private readonly ticket = new Map<string, number>();
 
   constructor(
     private readonly view: SceneView,
     private readonly client: MeshClient,
     private readonly onDrawState: (id: string, state: DrawState | null) => void,
+    /** Hazırsa WebGPU marching cubes (sürüklemede örtük yüzeyler için). */
+    private readonly implicitGpu: () => ImplicitGpu | null = () => null,
   ) {}
+
+  private bump(id: string): number {
+    const t = (this.ticket.get(id) ?? 0) + 1;
+    this.ticket.set(id, t);
+    return t;
+  }
 
   sync(objects: readonly PlotObject[], interacting: boolean) {
     const resolution = resolveObjects(objects);
@@ -88,6 +105,7 @@ export class SceneSync {
 
       if (!job) {
         this.client.cancel(obj.id);
+        this.bump(obj.id);
         next.jobKey = null;
         next.draft = false;
         if (next.shown && failing(obj)) {
@@ -107,7 +125,17 @@ export class SceneSync {
           this.view.setGpuSurface(obj.id, gpu, this.style(next));
           continue;
         }
-        this.compute(obj.id, interacting ? jobFor(obj, bounds, resolution, 'draft', scale)! : job);
+        const draft = interacting ? jobFor(obj, bounds, resolution, 'draft', scale)! : job;
+        // Sürüklemede örtük yüzey WebGPU'da (128³); olmazsa kaba worker işi
+        const runner = interacting ? this.implicitGpu() : null;
+        const implicit = runner ? gpuImplicitSpec(obj, job, resolution, bounds) : null;
+        if (runner && implicit) {
+          this.client.cancel(obj.id);
+          this.runGpu(obj.id, runner, implicit, draft);
+          if (restyle) this.applyStyle(obj.id);
+          continue;
+        }
+        this.compute(obj.id, draft);
         // Yeni sonuç gelene kadar eski çizim stilini korur (soluksa soluk).
         if (restyle) this.applyStyle(obj.id);
       } else if (prev.draft && !interacting) {
@@ -122,6 +150,7 @@ export class SceneSync {
       if (seen.has(id)) continue;
       this.known.delete(id);
       this.client.cancel(id);
+      this.bump(id);
       this.view.removeObject(id);
       this.onDrawState(id, null);
     }
@@ -166,7 +195,25 @@ export class SceneSync {
     this.onDrawState(id, null);
   }
 
+  private runGpu(id: string, runner: ImplicitGpu, spec: GpuImplicitSpec, fallback: MeshJob) {
+    const ticket = this.bump(id);
+    void runner.run(id, spec).then((mesh) => {
+      if (this.ticket.get(id) !== ticket) return;
+      const k = this.known.get(id);
+      if (!k) return;
+      if (!mesh) {
+        this.compute(id, fallback);
+        return;
+      }
+      k.shown = true;
+      k.stale = false;
+      this.view.setSurface(id, mesh, this.style(k));
+      this.onDrawState(id, null);
+    });
+  }
+
   private compute(id: string, job: MeshJob) {
+    this.bump(id);
     this.client.request(
       id,
       job,

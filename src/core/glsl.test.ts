@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compile } from './compile.ts';
-import { GLSL_PRELUDE, glslFloat, toGlsl } from './glsl.ts';
+import { GLSL_PRELUDE, WGSL_PRELUDE, glslFloat, toGlsl } from './glsl.ts';
 import { parseExpression } from './normalize.ts';
 import { preprocess } from './text.ts';
 
@@ -24,6 +24,29 @@ function runGlsl(body: string, x: number, y: number, z: number, p: number[]): nu
     const mod=(a,b)=>a-b*Math.floor(a/b);
   `;
   return new Function('x', 'y', 'z', 'u_p', `${env}${prelude}; return ${body};`)(x, y, z, p);
+}
+
+/** WGSL gövdesini JS'te çalıştırır: select, atan2 ve bit kalıplı sabitler taklit edilir. */
+function runWgsl(body: string, x: number, y: number, z: number, p: number[]): number {
+  const prelude = WGSL_PRELUDE.replace(/^fn g_finite.*$/m, '')
+    .replace(/^\/\*\*.*\*\/$/gm, '')
+    .replace(
+      /fn (\w+)\(([^)]*)\) -> f32/g,
+      (_m, name: string, args: string) => `function ${name}(${args.replace(/: f32/g, '')})`,
+    )
+    .replace(/^var<private>.*$/gm, '')
+    .replace(/bitcast<f32>\(g_nanBits\)/g, 'NaN')
+    .replace(/bitcast<f32>\(g_infBits\)/g, 'Infinity');
+  const env = `
+    const sin=Math.sin,cos=Math.cos,tan=Math.tan,asin=Math.asin,acos=Math.acos,atan=Math.atan,
+      sinh=Math.sinh,cosh=Math.cosh,tanh=Math.tanh,asinh=Math.asinh,acosh=Math.acosh,atanh=Math.atanh,
+      exp=Math.exp,log=Math.log,log2=Math.log2,sqrt=Math.sqrt,abs=Math.abs,sign=Math.sign,
+      floor=Math.floor,ceil=Math.ceil,min=Math.min,max=Math.max,pow=Math.pow,atan2=Math.atan2;
+    const select=(f,t,c)=>c?t:f;
+  `;
+  const packed: number[][] = [];
+  p.forEach((v, i) => ((packed[i >> 2] ??= [])[i & 3] = v));
+  return new Function('x', 'y', 'z', 'u_p', `${env}${prelude}; return ${body};`)(x, y, z, packed);
 }
 
 const node = (s: string) => parseExpression(preprocess(s));
@@ -54,6 +77,8 @@ describe('GLSL çevirici', () => {
       const n = node(s);
       const { bodies, params: names } = toGlsl([n], ['x', 'y', 'z']);
       const ref = compile(n, ['x', 'y', 'z']);
+      const wgsl = toGlsl([n], ['x', 'y', 'z'], 'wgsl');
+      expect(wgsl.params).toEqual(names);
       const pv = names.map((k) => params[k as 'a']);
       for (let i = 0; i < 25; i++) {
         const x = Math.sin(i * 1.7) * 2.3;
@@ -61,8 +86,14 @@ describe('GLSL çevirici', () => {
         const z = Math.sin(i * 0.37 + 1) * 2.1;
         const want = ref(x, y, z, params);
         const got = runGlsl(bodies[0]!, x, y, z, pv);
-        if (Number.isNaN(want)) expect(got, s).toBeNaN();
-        else expect(got, `${s} @ ${x},${y},${z}`).toBeCloseTo(want, 9);
+        const gotW = runWgsl(wgsl.bodies[0]!, x, y, z, pv);
+        if (Number.isNaN(want)) {
+          expect(got, s).toBeNaN();
+          expect(gotW, s).toBeNaN();
+        } else {
+          expect(got, `${s} @ ${x},${y},${z}`).toBeCloseTo(want, 9);
+          expect(gotW, `wgsl ${s} @ ${x},${y},${z}`).toBeCloseTo(want, 9);
+        }
       }
     }
   });
@@ -72,5 +103,14 @@ describe('GLSL çevirici', () => {
     expect(g.params).toEqual(['a', 'b']);
     expect(g.bodies[2]).toContain('u_p[0]');
     expect(() => toGlsl([node('gamma(x)')], ['x', 'y', 'z'])).toThrow();
+    // WGSL: parametreler vec4 dizisinden; ternary yok
+    const w = toGlsl(
+      [node('a*x+b+c+d+f*y'), node('piecewise(x > 0, x, -x)')],
+      ['x', 'y', 'z'],
+      'wgsl',
+    );
+    expect(w.bodies[0]).toContain('u_p[1][0]');
+    expect(w.bodies[1]).toMatch(/^select\(/);
+    expect(w.bodies.join('')).not.toContain('?');
   });
 });

@@ -109,6 +109,57 @@ float g_pow(float b, float e) {
 }
 `;
 
+/**
+ * WGSL (WebGPU) lehçesinde aynı ifadeler: ternary yerine select, atan2, parametreler
+ * `u_p[i/4][i%4]` (tekdüze dizide 16 bayt adım), ∞ ve NaN özel değişkendeki bit kalıbından
+ * (WGSL'de sabit ifadede 1.0/0.0 ya da sabit bitcast ile NaN derleme hatasıdır).
+ */
+const FUNCTION_WGSL: Record<string, (a: string[]) => string> = {
+  ...FUNCTION_GLSL,
+  atan2: (a) => `atan2(${a[0]},${a[1]})`,
+  piecewise: (a) => {
+    let out = a.length % 2 === 1 ? a[a.length - 1]! : 'g_nan()';
+    for (let i = a.length - (a.length % 2) - 2; i >= 0; i -= 2)
+      out = `select(${out},${a[i + 1]},${a[i]})`;
+    return out;
+  },
+};
+
+/** WGSL yardımcıları (GLSL_PRELUDE ile aynı anlam). */
+export const WGSL_PRELUDE = `
+var<private> g_nanBits: u32 = 0x7fc00000u;
+var<private> g_infBits: u32 = 0x7f800000u;
+fn g_nan() -> f32 { return bitcast<f32>(g_nanBits); }
+fn g_inf() -> f32 { return bitcast<f32>(g_infBits); }
+fn g_sq(t: f32) -> f32 { return t * t; }
+fn g_cube(t: f32) -> f32 { return t * t * t; }
+fn g_mod(m: f32, n: f32) -> f32 { return m - n * floor(m / n); }
+fn g_root(b: f32, p: f32, q: f32) -> f32 {
+  let r = pow(abs(b), p / q);
+  return select(r, -r, b < 0.0 && g_mod(p, 2.0) != 0.0);
+}
+fn g_nthRoot(r: f32, n: f32) -> f32 {
+  let a = pow(abs(r), 1.0 / n);
+  if (r < 0.0) { if (g_mod(n, 2.0) == 1.0) { return -a; } return g_nan(); }
+  return a;
+}
+fn g_pow(b: f32, e: f32) -> f32 {
+  if (b > 0.0) { return pow(b, e); }
+  if (b == 0.0) { if (e > 0.0) { return 0.0; } if (e == 0.0) { return 1.0; } return 1.0 / b; }
+  if (floor(e) != e) { return g_nan(); }
+  let r = pow(-b, e);
+  return select(-r, r, g_mod(e, 2.0) == 0.0);
+}
+/** Sonlu mu (bit kalıbıyla: hızlı matematik NaN karşılaştırmasını silemez). */
+fn g_finite(v: f32) -> bool { return (bitcast<u32>(v) & 0x7f800000u) != 0x7f800000u; }
+`;
+
+function wgslFloat(v: number): string {
+  if (Number.isNaN(v)) return 'g_nan()';
+  if (!Number.isFinite(v)) return v > 0 ? 'g_inf()' : '(-g_inf())';
+  return glslFloat(v);
+}
+
 /** Sayı → GLSL kayan nokta sabiti ("3" → "3.0"). */
 export function glslFloat(v: number): string {
   if (Number.isNaN(v)) return 'g_nan()';
@@ -183,7 +234,13 @@ export interface GlslSource {
  * İfadeleri GLSL'e çevirir; `args` adlı semboller (ör. x, y, z) yerel değişken olarak kalır.
  * Desteklenmeyen düğüm ya da çok fazla parametrede ParseIssue.
  */
-export function toGlsl(nodes: readonly MathNode[], args: readonly string[]): GlslSource {
+export function toGlsl(
+  nodes: readonly MathNode[],
+  args: readonly string[],
+  dialect: 'glsl' | 'wgsl' = 'glsl',
+): GlslSource {
+  const wgsl = dialect === 'wgsl';
+  const functions = wgsl ? FUNCTION_WGSL : FUNCTION_GLSL;
   const argSet = new Set(args);
   const params: string[] = [];
   const emit = (n: MathNode): string => {
@@ -191,7 +248,7 @@ export function toGlsl(nodes: readonly MathNode[], args: readonly string[]): Gls
       case 'ConstantNode': {
         const v = (n as ConstantNode).value;
         if (typeof v !== 'number') throw new ParseIssue('unsupported', 'constant');
-        return glslFloat(v);
+        return wgsl ? wgslFloat(v) : glslFloat(v);
       }
       case 'SymbolNode': {
         const name = (n as SymbolNode).name;
@@ -200,7 +257,7 @@ export function toGlsl(nodes: readonly MathNode[], args: readonly string[]): Gls
         let i = params.indexOf(name);
         if (i < 0) i = params.push(name) - 1;
         if (i >= GLSL_MAX_PARAMS) throw new ParseIssue('unsupported', 'params');
-        return `u_p[${i}]`;
+        return wgsl ? `u_p[${i >> 2}][${i & 3}]` : `u_p[${i}]`;
       }
       case 'ParenthesisNode':
         return emit((n as unknown as { content: MathNode }).content);
@@ -219,7 +276,7 @@ export function toGlsl(nodes: readonly MathNode[], args: readonly string[]): Gls
       }
       case 'FunctionNode': {
         const fn = n as FunctionNode;
-        const gen = FUNCTION_GLSL[fn.fn.name];
+        const gen = functions[fn.fn.name];
         if (!gen) throw new ParseIssue('unknown-function', fn.fn.name);
         return gen(fn.args.map(emit));
       }

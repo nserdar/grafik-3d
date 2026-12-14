@@ -37,6 +37,7 @@ import { RobotWorkspaceSync } from '../state/RobotWorkspaceSync.ts';
 import { GeodesicSync } from '../state/GeodesicSync.ts';
 import { GaussSync } from '../state/GaussSync.ts';
 import { StreamSync } from '../state/StreamSync.ts';
+import { gpuMarching, initGpuMarching } from '../scene/gpuMarching.ts';
 import { SceneSync } from '../state/SceneSync.ts';
 import { getMeshClient } from '../worker/client.ts';
 import { lazyNamed } from './lazyNamed.ts';
@@ -155,7 +156,8 @@ export function App() {
   useEffect(() => {
     if (!view) return;
     const store = useObjects;
-    const sync = new SceneSync(view, getMeshClient(), store.getState().setDrawState);
+    void initGpuMarching();
+    const sync = new SceneSync(view, getMeshClient(), store.getState().setDrawState, gpuMarching);
     // Sürükleme ya da oynatma sırasında kaba çözünürlük (video kaydında oynatma tam çözünürlükte).
     const resync = () => {
       const { objects, interacting, playing } = store.getState();
