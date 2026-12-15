@@ -144,3 +144,8 @@ Desmos 3D is iterating incrementally (2026: actions on 3D objects, Test Mode PWA
 
 ### Gaps
 - No major vendor (Desmos or GeoGebra) AI-graphing announcement was found for 2025–2026. No verified feature lists or user metrics exist for the AI newcomers.
+
+## Elle kontrol, Aralık 2026 (desmos.com/3d)
+- Yerel vektör alanı yok (tuple değerli fonksiyon çizilmiyor, `∇` yok); `vector(P, P+…)` nokta listesiyle 1331 ok hızlı çiziliyor.
+- Renk fonksiyonu var: `C=hsv(60z+180,1,1)` yüzey stil menüsünden seçilince z'ye göre boyuyor.
+- Dışa aktarma: yalnızca PNG ("Export Image") ve paylaşım bağlantısı; STL/OBJ/glTF/video yok.
