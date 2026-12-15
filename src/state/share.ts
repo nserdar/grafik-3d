@@ -104,14 +104,16 @@ export interface SharedScene {
    * indirilmez; düzey kişisel tercihtir).
    */
   advanced?: true;
+  /** Ödev bağlantısı: görev metni (düz yazı, `$…$` arası LaTeX). */
+  task?: string;
 }
 
-export type SharedStep = Omit<SharedScene, 'steps' | 'advanced'>;
+export type SharedStep = Omit<SharedScene, 'steps' | 'advanced' | 'task'>;
 
 const VERSION = 1;
 const HASH_KEY = 's';
 
-export const LIMITS = { objects: 200, latex: 2000, range: 100, steps: 50 } as const;
+export const LIMITS = { objects: 200, latex: 2000, range: 100, steps: 50, task: 2000 } as const;
 
 const DEFAULT_T: AxisText = ['0', '2\\pi'];
 const DEFAULT_U: AxisText = ['0', '2\\pi'];
@@ -127,6 +129,8 @@ interface Compact extends CompactStep {
   st?: CompactStep[];
   /** İleri araçlar açık paylaşıldı */
   lv?: 1;
+  /** Görev metni */
+  tk?: string;
 }
 
 interface CompactStep {
@@ -158,6 +162,8 @@ export function encodeScene(scene: SharedScene): string {
   const compact: Compact = { v: VERSION, ...compactStep(scene) };
   if (scene.steps?.length) compact.st = scene.steps.map(compactStep);
   if (scene.advanced) compact.lv = 1;
+  const task = scene.task?.trim();
+  if (task) compact.tk = task.slice(0, LIMITS.task);
   return compressToEncodedURIComponent(JSON.stringify(compact));
 }
 
@@ -214,6 +220,7 @@ export function decodeScene(encoded: string): SharedScene | null {
     if (steps.length > 0) scene.steps = steps;
   }
   if (raw.lv === 1) scene.advanced = true;
+  if (typeof raw.tk === 'string' && raw.tk.trim()) scene.task = raw.tk.slice(0, LIMITS.task);
   return scene;
 }
 

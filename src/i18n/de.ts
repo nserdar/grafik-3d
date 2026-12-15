@@ -179,6 +179,22 @@ export const de: Messages = {
     },
   },
 
+  task: {
+    title: 'Aufgabe',
+    command: 'Aufgabentext (Aufgabenlink)',
+    placeholder:
+      'z. B. Zeichnen Sie die Tangentialebene von $z=x^2-y^2$ in (0, 0) und erklären Sie die Steigungsrichtungen.',
+    hint: 'Der Text wird dem Link hinzugefügt; Text zwischen $…$ erscheint als Formel. Link mit „Teilen“ kopieren. Kein Server: Der Text steht nur im Link.',
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    remove: 'Aufgabe entfernen',
+    edit: 'Aufgabe bearbeiten',
+    collapse: 'Aufgabe einklappen',
+    expand: 'Aufgabe ausklappen',
+    reply:
+      'Bearbeiten Sie die Lösung in der Szene, kopieren Sie dann den Link mit „Teilen“ und senden Sie ihn Ihrer Lehrkraft; der Aufgabentext bleibt im Link.',
+  },
+
   examples: {
     button: 'Beispiele',
     hint: 'Das Beispiel ersetzt die Liste; mit Rückgängig kehren Sie zurück. Bei klassischen Flächen fügt + sie der aktuellen Szene hinzu.',

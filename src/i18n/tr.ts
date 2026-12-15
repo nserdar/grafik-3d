@@ -174,6 +174,22 @@ export const tr = {
     } as Record<string, string>,
   },
 
+  task: {
+    title: 'Görev',
+    command: 'Görev metni (ödev bağlantısı)',
+    placeholder:
+      'ör. $z=x^2-y^2$ yüzeyinin (0, 0) noktasındaki teğet düzlemini çizin ve eğim yönlerini açıklayın.',
+    hint: 'Metin bağlantıya eklenir; $…$ arası matematik olarak gösterilir. Bağlantıyı Paylaş ile kopyalayın. Sunucu yok: metin yalnızca bağlantının içindedir.',
+    save: 'Kaydet',
+    cancel: 'Vazgeç',
+    remove: 'Görevi kaldır',
+    edit: 'Görevi düzenle',
+    collapse: 'Görevi küçült',
+    expand: 'Görevi aç',
+    reply:
+      'Çözümünüzü sahnede yapın, sonra Paylaş ile bağlantıyı kopyalayıp öğretmeninize gönderin; görev metni bağlantıda kalır.',
+  },
+
   examples: {
     button: 'Örnekler',
     hint: 'Seçilen örnek listenin yerini alır; geri al ile dönebilirsiniz. Klasik yüzeylerde + mevcut sahneye ekler.',

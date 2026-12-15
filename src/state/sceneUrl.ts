@@ -4,6 +4,7 @@ import { usePresentation } from './presentation.ts';
 import { useDisplay } from './display.ts';
 import { useSettings } from './settings.ts';
 import { hashForScene, sceneFromHash, type SharedScene } from './share.ts';
+import { useTask } from './task.ts';
 
 /** Bağlantıdan gelen ama sahne henüz kurulmadığı için bekleyen kamera. */
 let pendingCamera: SharedScene['camera'];
@@ -15,6 +16,11 @@ export function applySharedScene(scene: SharedScene) {
   usePresentation.getState().setSteps(scene.steps ?? []);
   pendingCamera = scene.camera;
   if (scene.advanced) useDisplay.getState().set({ advanced: true });
+  // Görev metni sahneye aittir: görevsiz bağlantı eski görevi kaldırır
+  const task = useTask.getState();
+  task.setText(scene.task ?? '');
+  task.setEditing(false);
+  task.setCollapsed(false);
 }
 
 /** Örneğin satırlarını mevcut sahneye ekler; kutu, kamera ve sunum adımları değişmez. */
@@ -46,6 +52,7 @@ export function currentScene(view: SceneView | null): SharedScene {
     ...(view ? { camera: view.getCamera() } : {}),
     ...(steps.length > 0 ? { steps } : {}),
     ...(useDisplay.getState().advanced ? { advanced: true as const } : {}),
+    ...(useTask.getState().text.trim() ? { task: useTask.getState().text.trim() } : {}),
   };
 }
 
@@ -100,6 +107,9 @@ export function startUrlSync(view: SceneView, onExternalLoad: () => void) {
     view.onViewChange(schedule),
     usePresentation.subscribe((s, prev) => {
       if (s.steps !== prev.steps) schedule();
+    }),
+    useTask.subscribe((s, prev) => {
+      if (s.text !== prev.text) schedule();
     }),
   ];
   window.addEventListener('hashchange', onHashChange);

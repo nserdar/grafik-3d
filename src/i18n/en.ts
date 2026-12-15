@@ -175,6 +175,22 @@ export const en: Messages = {
     },
   },
 
+  task: {
+    title: 'Task',
+    command: 'Task text (assignment link)',
+    placeholder:
+      'e.g. Draw the tangent plane of $z=x^2-y^2$ at (0, 0) and explain the slope directions.',
+    hint: 'The text is added to the link; text between $…$ is shown as math. Copy the link with Share. No server: the text lives only inside the link.',
+    save: 'Save',
+    cancel: 'Cancel',
+    remove: 'Remove task',
+    edit: 'Edit task',
+    collapse: 'Collapse task',
+    expand: 'Expand task',
+    reply:
+      'Work out your answer in the scene, then copy the link with Share and send it to your teacher; the task text stays in the link.',
+  },
+
   examples: {
     button: 'Examples',
     hint: 'The example replaces the list; use undo to go back. On classic surfaces, + adds it to the current scene.',

@@ -9,6 +9,7 @@ import { useObjects } from '../state/objects.ts';
 import { usePanels } from '../state/panels.ts';
 import { captureStep, usePresentation } from '../state/presentation.ts';
 import { addSharedScene, applySharedScene, flushUrl } from '../state/sceneUrl.ts';
+import { useTask } from '../state/task.ts';
 import { speakable } from '../core/speech.ts';
 import { announce } from './announce.ts';
 import type { Searchable } from './commandSearch.ts';
@@ -97,6 +98,13 @@ export function buildCommands(view: SceneView, t: Messages, openShortcuts: () =>
       title: t.export.button,
       keywords: 'png stl obj glb export indir',
       run: panel('export'),
+    },
+    {
+      id: 'task',
+      group: 'tools',
+      title: t.task.command,
+      keywords: 'görev ödev soru öğretmen task assignment homework teacher aufgabe hausaufgabe',
+      run: () => useTask.getState().setEditing(true),
     },
     {
       id: 'ar',
