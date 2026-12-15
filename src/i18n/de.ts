@@ -955,6 +955,9 @@ export const de: Messages = {
     sideTitle: 'Von der Seite (xz-Ebene)',
     iso: 'Iso',
     isoTitle: 'Isometrisch',
+    vr: 'Im VR-Headset öffnen: die Live-Szene in Tischgröße vor Ihnen; Änderungen an Zeilen erscheinen auch im Headset',
+    vrExit: 'VR-Sitzung beenden',
+    vrFailed: (msg: string) => `VR-Sitzung konnte nicht gestartet werden: ${msg}`,
   },
 
   kinds: {

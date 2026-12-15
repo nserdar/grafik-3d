@@ -5,6 +5,7 @@ import type { SceneView } from '../scene/SceneView.ts';
 import type { ViewPreset } from '../scene/views.ts';
 import { BoundsPanel } from './BoundsPanel.tsx';
 import { lazyNamed } from './lazyNamed.ts';
+import { XrButton } from './XrButton.tsx';
 
 // Açılınca yüklenir: kayıt (Mediabunny, GIF), dışa aktarma (GLB/USDZ) ve sunum ilk pakette değil
 const ExportPanel = lazyNamed(() => import('./ExportPanel.tsx'), 'ExportPanel');
@@ -156,6 +157,7 @@ export function ViewToolbar({ view }: { view: SceneView }) {
           />
         </svg>
       </button>
+      <XrButton view={view} />
       {boundsOpen && <BoundsPanel onClose={close} />}
       <Suspense fallback={null}>
         {open === 'present' && <PresentationPanel view={view} onClose={close} />}

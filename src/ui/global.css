@@ -2354,3 +2354,16 @@ button,
   overflow-x: auto;
   max-width: 100%;
 }
+
+.xr-error {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}

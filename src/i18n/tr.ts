@@ -925,6 +925,9 @@ export const tr = {
     sideTitle: 'Yandan (xz düzlemi)',
     iso: 'İzo',
     isoTitle: 'İzometrik',
+    vr: 'VR gözlükte aç: canlı sahne masa boyunda önünüzde; satırlardaki değişiklikler gözlükte de görünür',
+    vrExit: 'VR oturumunu kapat',
+    vrFailed: (msg: string) => `VR oturumu açılamadı: ${msg}`,
   },
 
   kinds: {

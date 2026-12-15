@@ -20,6 +20,7 @@ import {
   type Intersection,
   PerspectiveCamera,
   type Plane,
+  type Quaternion,
   Raycaster,
   Scene,
   Sprite,
@@ -49,6 +50,7 @@ import {
 } from './objects.ts';
 import { ContactShadow } from './contactShadow.ts';
 import { OitRenderer } from './oit.ts';
+import { xrRig } from './xrRig.ts';
 import { DARK_THEME, LIGHT_THEME, PROJECTOR_THEME, type SceneTheme } from './theme.ts';
 import {
   easeInOutCubic,
@@ -158,6 +160,8 @@ export class SceneView {
   private viewInitialized = false;
   private readonly resizeObserver: ResizeObserver;
   private readonly darkQuery = matchMedia('(prefers-color-scheme: dark)');
+  /** VR oturumu sürerken kamerayı taşıyan grup (bkz. xrRig). */
+  private xrRigGroup: Group | null = null;
 
   constructor(
     private readonly container: HTMLElement,
@@ -203,8 +207,110 @@ export class SceneView {
 
   /** Bir sonraki animasyon karesinde çizim ister; aynı karede birden çok istek birleşir. */
   requestRender = () => {
+    // VR'de çizim döngüsünü XR oturumu sürer
+    if (this.xrRigGroup) return;
     if (!this.frame) this.frame = requestAnimationFrame(this.renderFrame);
   };
+
+  /** VR oturumu sürüyor mu? */
+  inXr(): boolean {
+    return this.xrRigGroup !== null;
+  }
+
+  /**
+   * Canlı sahneyi VR gözlükte açar (immersive-vr). Sahne masa boyuna küçültülüp kullanıcının
+   * önüne konur; satırlarda yapılan değişiklikler gözlükte de anında görünür. Kullanıcı
+   * hareketiyle (düğme tıklaması) çağrılmalı. Oturum bitince `onEnd` çağrılır.
+   */
+  async enterXr(onEnd: () => void): Promise<void> {
+    const xr = navigator.xr;
+    if (!xr) throw new Error('webxr-missing');
+    if (this.xrRigGroup) return;
+    const session = await xr.requestSession('immersive-vr', {
+      optionalFeatures: ['local-floor', 'bounded-floor'],
+    });
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.stopAnimation();
+
+    const { center, radius } = this.boxSphere();
+    const rig = xrRig(center, radius);
+    const group = new Group();
+    group.name = 'xr-rig';
+    group.position.copy(rig.position);
+    group.quaternion.copy(rig.quaternion);
+    group.scale.setScalar(rig.scale);
+    this.scene.add(group);
+    // Kamera (kafa lambasıyla) taşıyıcıya geçer; XR pozu taşıyıcıya göre yorumlanır
+    const saved = {
+      position: this.camera.position.clone(),
+      quaternion: this.camera.quaternion.clone(),
+      near: this.camera.near,
+      far: this.camera.far,
+      fov: this.camera.fov,
+      pixelRatio: this.renderer.getPixelRatio(),
+    };
+    group.add(this.camera);
+    this.camera.near = 0.02;
+    this.camera.far = 100;
+    this.xrRigGroup = group;
+    this.controls.enabled = false;
+
+    this.renderer.xr.enabled = true;
+    try {
+      this.renderer.xr.setReferenceSpaceType(
+        session.enabledFeatures?.includes('local-floor') === false ? 'local' : 'local-floor',
+      );
+      await this.renderer.xr.setSession(session);
+    } catch (e) {
+      // Önce oturum bitsin: three kendi 'end' işleyicisinde tuval boyutunu (yarım kalan
+      // kurulumda geçersiz değerlerle) geri yükler; bizimki ondan sonra düzeltir.
+      await session.end().catch(() => {});
+      this.leaveXr(saved);
+      throw e;
+    }
+    // XR'de sıradan bağımsız saydamlık ve köşe resimleri yok: düz çizim
+    this.renderer.setAnimationLoop(() => {
+      this.prepare(this.camera);
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(this.scene, this.camera);
+    });
+    session.addEventListener('end', () => {
+      this.leaveXr(saved);
+      onEnd();
+    });
+  }
+
+  /** Çalışan VR oturumunu kapatır. */
+  exitXr() {
+    void this.renderer.xr.getSession()?.end();
+  }
+
+  private leaveXr(saved: {
+    position: Vector3;
+    quaternion: Quaternion;
+    near: number;
+    far: number;
+    fov: number;
+    pixelRatio: number;
+  }) {
+    this.renderer.setAnimationLoop(null);
+    this.renderer.xr.enabled = false;
+    const group = this.xrRigGroup;
+    this.xrRigGroup = null;
+    this.scene.add(this.camera);
+    group?.removeFromParent();
+    this.camera.position.copy(saved.position);
+    this.camera.quaternion.copy(saved.quaternion);
+    this.camera.near = saved.near;
+    this.camera.far = saved.far;
+    // three XR kameranın görüş açısını ve izdüşümünü gözlüğünkiyle değiştirir
+    this.camera.fov = saved.fov;
+    this.renderer.setPixelRatio(saved.pixelRatio);
+    this.controls.enabled = true;
+    this.resize();
+    this.requestRender();
+  }
 
   /**
    * Görüntü kutusunu ve eksen ölçeğini değiştirir. Nesneler veri koordinatında kalır,
@@ -730,6 +836,7 @@ export class SceneView {
   };
 
   dispose() {
+    this.exitXr();
     cancelAnimationFrame(this.frame);
     this.stopAnimation();
     this.resizeObserver.disconnect();
