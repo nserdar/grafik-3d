@@ -321,6 +321,45 @@ body {
   gap: 2px;
 }
 
+.nl-menu {
+  width: 280px;
+  gap: 6px;
+}
+
+.nl-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.nl-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nl-shape {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nl-value {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.nl-row {
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.share-manual button.nl-add {
+  align-self: flex-end;
+  padding: 4px 12px;
+}
+
 .examples-group {
   padding: 8px 4px 2px;
   font-size: 11px;

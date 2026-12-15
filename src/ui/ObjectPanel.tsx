@@ -4,6 +4,7 @@ import { useObjects } from '../state/objects.ts';
 import { DisplayMenu } from './DisplayMenu.tsx';
 import { ExamplesMenu } from './ExamplesMenu.tsx';
 import { HistoryButtons } from './HistoryButtons.tsx';
+import { NaturalLanguageMenu } from './NaturalLanguageMenu.tsx';
 import { ObjectRow } from './ObjectRow.tsx';
 import { ShareButton } from './ShareButton.tsx';
 import { useMediaQuery } from './useMediaQuery.ts';
@@ -77,6 +78,7 @@ export function ObjectPanel({ onInsetChange }: { onInsetChange: (px: number) => 
             </select>
             <DisplayMenu />
             <ExamplesMenu />
+            <NaturalLanguageMenu />
             <ShareButton />
             <button
               type="button"
