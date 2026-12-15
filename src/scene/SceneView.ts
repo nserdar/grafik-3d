@@ -50,6 +50,7 @@ import {
 } from './objects.ts';
 import { ContactShadow } from './contactShadow.ts';
 import { OitRenderer } from './oit.ts';
+import { attachHands } from './xrHands.ts';
 import { xrRig } from './xrRig.ts';
 import { DARK_THEME, LIGHT_THEME, PROJECTOR_THEME, type SceneTheme } from './theme.ts';
 import {
@@ -269,13 +270,18 @@ export class SceneView {
       this.leaveXr(saved);
       throw e;
     }
+    // Kumandalar: tetik ya da yan tuşla tut, taşı, döndür; iki elle ölçekle
+    group.updateMatrix();
+    const hands = attachHands(this.renderer, group);
     // XR'de sıradan bağımsız saydamlık ve köşe resimleri yok: düz çizim
     this.renderer.setAnimationLoop(() => {
+      hands.update();
       this.prepare(this.camera);
       this.renderer.setRenderTarget(null);
       this.renderer.render(this.scene, this.camera);
     });
     session.addEventListener('end', () => {
+      hands.dispose();
       this.leaveXr(saved);
       onEnd();
     });
