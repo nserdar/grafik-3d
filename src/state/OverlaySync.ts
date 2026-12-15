@@ -1,3 +1,4 @@
+import { cancelFrame, requestFrame } from '../scene/frames.ts';
 import type { Group } from 'three';
 import type { Bounds, Scale } from '../core/bounds.ts';
 import type { SceneView } from '../scene/SceneView.ts';
@@ -50,8 +51,8 @@ export abstract class OverlaySync {
 
   /** Bir sonraki karede yeniden kurar (aynı karede birden çok istek birleşir). */
   protected readonly schedule = () => {
-    cancelAnimationFrame(this.frame);
-    this.frame = requestAnimationFrame(() => this.rebuild());
+    cancelFrame(this.frame);
+    this.frame = requestFrame(() => this.rebuild());
   };
 
   /** Ek abonelik; `dispose` hepsini kapatır. */
@@ -78,7 +79,7 @@ export abstract class OverlaySync {
   }
 
   dispose() {
-    cancelAnimationFrame(this.frame);
+    cancelFrame(this.frame);
     this.subscriptions.forEach((u) => u());
     this.removeGroup();
   }

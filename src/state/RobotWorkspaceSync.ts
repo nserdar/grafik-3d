@@ -1,3 +1,4 @@
+import { cancelFrame, requestFrame } from '../scene/frames.ts';
 import { BufferAttribute, BufferGeometry, Group, Points, PointsMaterial } from 'three';
 import { create } from 'zustand';
 import type { DhValues } from '../core/dh.ts';
@@ -78,8 +79,8 @@ export class RobotWorkspaceSync {
     private readonly client: MeshClient,
   ) {
     const schedule = () => {
-      cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => this.update());
+      cancelFrame(this.frame);
+      this.frame = requestFrame(() => this.update());
     };
     this.unsubscribers = [
       useObjects.subscribe((s, prev) => {
@@ -95,7 +96,7 @@ export class RobotWorkspaceSync {
   }
 
   dispose() {
-    cancelAnimationFrame(this.frame);
+    cancelFrame(this.frame);
     this.unsubscribers.forEach((u) => u());
     for (const id of [...this.clouds.keys()]) this.drop(id);
   }

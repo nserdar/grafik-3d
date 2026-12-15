@@ -1,3 +1,4 @@
+import { cancelFrame, requestFrame } from '../scene/frames.ts';
 import { Group, type Object3D } from 'three';
 import { chain, partialChain } from '../core/dh.ts';
 import type { Mat4 } from '../core/frames.ts';
@@ -58,7 +59,7 @@ export class DhStepSync extends OverlaySync {
 
   dispose() {
     super.dispose();
-    cancelAnimationFrame(this.playFrame);
+    cancelFrame(this.playFrame);
     this.container.removeEventListener('pointermove', this.onPointerMove);
     this.unhide();
   }
@@ -78,12 +79,12 @@ export class DhStepSync extends OverlaySync {
       // Elle saatte (video kaydı) kayıt ilerletir; döngü yalnızca bekler
       if (!isManualClock()) this.advance((now - this.last) / 1000);
       this.last = now;
-      if (useDhStep.getState().playing) this.playFrame = requestAnimationFrame(tick);
+      if (useDhStep.getState().playing) this.playFrame = requestFrame(tick);
     };
     // Sondaysa baştan
     const s = useDhStep.getState();
     if (s.t >= this.totalSteps()) useDhStep.setState({ t: 0 });
-    this.playFrame = requestAnimationFrame(tick);
+    this.playFrame = requestFrame(tick);
   }
 
   private totalSteps(): number {

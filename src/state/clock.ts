@@ -1,3 +1,4 @@
+import { cancelFrame, requestFrame } from '../scene/frames.ts';
 import { advance, startState, type PlayState } from '../core/animate.ts';
 import { formatNumber } from '../core/format.ts';
 import { niceStep } from '../core/ticks.ts';
@@ -108,12 +109,12 @@ export function startClock(): () => void {
     const seconds = last ? Math.min(MAX_FRAME_SECONDS, (now - last) / 1000) : 0;
     last = now;
     if (!manual) tick(seconds);
-    frame = Object.keys(useObjects.getState().playing).length > 0 ? requestAnimationFrame(loop) : 0;
+    frame = Object.keys(useObjects.getState().playing).length > 0 ? requestFrame(loop) : 0;
     if (!frame) last = 0;
   };
   const ensure = () => {
     if (!frame && Object.keys(useObjects.getState().playing).length > 0) {
-      frame = requestAnimationFrame(loop);
+      frame = requestFrame(loop);
     }
   };
   ensure();
@@ -122,7 +123,7 @@ export function startClock(): () => void {
   });
   return () => {
     unsubscribe();
-    cancelAnimationFrame(frame);
+    cancelFrame(frame);
     frame = 0;
     tracks.clear();
   };

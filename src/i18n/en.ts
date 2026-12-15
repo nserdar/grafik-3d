@@ -945,7 +945,7 @@ export const en: Messages = {
     sideTitle: 'From the side (xz plane)',
     iso: 'Iso',
     isoTitle: 'Isometric',
-    vr: 'Open in VR headset: the live scene at table size in front of you; row edits show in the headset too',
+    vr: 'Open in VR headset: the live scene at table size in front of you; row edits show in the headset too. Controllers: trigger or grip to grab and move, both hands to scale; A/X play/pause, B/Y reset the scene placement',
     vrExit: 'Close the VR session',
     vrFailed: (msg: string) => `Could not start the VR session: ${msg}`,
   },

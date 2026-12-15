@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '../i18n/index.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { webXrVrSupported } from '../scene/xrRig.ts';
+import { togglePlayback } from '../state/playback.ts';
 
 /**
  * "VR'de aç": yalnızca sürükleyici VR destekleyen tarayıcıda (Quest, Vision Pro, PC VR)
@@ -35,7 +36,7 @@ export function XrButton({ view }: { view: SceneView }) {
     }
     try {
       setActive(true);
-      await view.enterXr(() => setActive(false));
+      await view.enterXr(() => setActive(false), { onPrimary: togglePlayback });
     } catch (e) {
       setActive(false);
       setError(t.views.vrFailed(e instanceof Error ? e.message : String(e)));

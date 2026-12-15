@@ -1,3 +1,4 @@
+import { cancelFrame, requestFrame, runXrFrames, setXrFrames } from './frames.ts';
 import {
   gpuGeometryKey,
   gpuGrid,
@@ -50,7 +51,7 @@ import {
 } from './objects.ts';
 import { ContactShadow } from './contactShadow.ts';
 import { OitRenderer } from './oit.ts';
-import { attachHands } from './xrHands.ts';
+import { attachHands, type HandOptions } from './xrHands.ts';
 import { xrRig } from './xrRig.ts';
 import { DARK_THEME, LIGHT_THEME, PROJECTOR_THEME, type SceneTheme } from './theme.ts';
 import {
@@ -210,7 +211,7 @@ export class SceneView {
   requestRender = () => {
     // VR'de çizim döngüsünü XR oturumu sürer
     if (this.xrRigGroup) return;
-    if (!this.frame) this.frame = requestAnimationFrame(this.renderFrame);
+    if (!this.frame) this.frame = requestFrame(this.renderFrame);
   };
 
   /** VR oturumu sürüyor mu? */
@@ -223,14 +224,14 @@ export class SceneView {
    * önüne konur; satırlarda yapılan değişiklikler gözlükte de anında görünür. Kullanıcı
    * hareketiyle (düğme tıklaması) çağrılmalı. Oturum bitince `onEnd` çağrılır.
    */
-  async enterXr(onEnd: () => void): Promise<void> {
+  async enterXr(onEnd: () => void, hands: HandOptions = {}): Promise<void> {
     const xr = navigator.xr;
     if (!xr) throw new Error('webxr-missing');
     if (this.xrRigGroup) return;
     const session = await xr.requestSession('immersive-vr', {
       optionalFeatures: ['local-floor', 'bounded-floor'],
     });
-    cancelAnimationFrame(this.frame);
+    cancelFrame(this.frame);
     this.frame = 0;
     this.stopAnimation();
 
@@ -272,16 +273,19 @@ export class SceneView {
     }
     // Kumandalar: tetik ya da yan tuşla tut, taşı, döndür; iki elle ölçekle
     group.updateMatrix();
-    const hands = attachHands(this.renderer, group);
+    const controllers = attachHands(this.renderer, group, hands);
+    // Gözlükte sayfanın kare döngüsü durur: oynatma ve animasyonlar XR karesinden sürülür
+    setXrFrames(true);
     // XR'de sıradan bağımsız saydamlık ve köşe resimleri yok: düz çizim
-    this.renderer.setAnimationLoop(() => {
-      hands.update();
+    this.renderer.setAnimationLoop((time) => {
+      runXrFrames(time);
+      controllers.update();
       this.prepare(this.camera);
       this.renderer.setRenderTarget(null);
       this.renderer.render(this.scene, this.camera);
     });
     session.addEventListener('end', () => {
-      hands.dispose();
+      controllers.dispose();
       this.leaveXr(saved);
       onEnd();
     });
@@ -301,6 +305,7 @@ export class SceneView {
     pixelRatio: number;
   }) {
     this.renderer.setAnimationLoop(null);
+    setXrFrames(false);
     this.renderer.xr.enabled = false;
     const group = this.xrRigGroup;
     this.xrRigGroup = null;
@@ -472,7 +477,7 @@ export class SceneView {
       pos.needsUpdate = true;
       nrm.needsUpdate = true;
       this.requestRender();
-      if (t < 1) requestAnimationFrame(step);
+      if (t < 1) requestFrame(step);
       else {
         mesh.frustumCulled = true;
         mesh.geometry.computeBoundingSphere();
@@ -685,10 +690,10 @@ export class SceneView {
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / FLY_MS);
       place(interpolatePose(from, to, easeInOutCubic(t)));
-      this.animation = t < 1 ? requestAnimationFrame(step) : 0;
+      this.animation = t < 1 ? requestFrame(step) : 0;
       if (t >= 1) this.emitViewChange();
     };
-    this.animation = requestAnimationFrame(step);
+    this.animation = requestFrame(step);
   }
 
   /**
@@ -830,20 +835,20 @@ export class SceneView {
         fromDistance + (distance - fromDistance) * e,
         fromTarget.clone().lerp(center, e),
       );
-      this.animation = t < 1 ? requestAnimationFrame(step) : 0;
+      this.animation = t < 1 ? requestFrame(step) : 0;
       if (t >= 1) this.emitViewChange();
     };
-    this.animation = requestAnimationFrame(step);
+    this.animation = requestFrame(step);
   }
 
   private stopAnimation = () => {
-    if (this.animation) cancelAnimationFrame(this.animation);
+    if (this.animation) cancelFrame(this.animation);
     this.animation = 0;
   };
 
   dispose() {
     this.exitXr();
-    cancelAnimationFrame(this.frame);
+    cancelFrame(this.frame);
     this.stopAnimation();
     this.resizeObserver.disconnect();
     this.darkQuery.removeEventListener('change', this.onColorSchemeChange);

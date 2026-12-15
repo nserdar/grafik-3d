@@ -1,3 +1,4 @@
+import { cancelFrame, requestFrame } from '../scene/frames.ts';
 import { create } from 'zustand';
 import { formatNumber } from '../core/format.ts';
 import { cartesianPath, type CartesianPath } from '../core/cartesianPath.ts';
@@ -59,17 +60,17 @@ export function startTrajectoryPlayer(): () => void {
     // Elle saatte (video kaydı) kayıt ilerletir; döngü yalnızca bekler
     if (!isManualClock()) advanceTrajectory((now - last) / 1000);
     last = now;
-    frame = useTrajectory.getState().playing ? requestAnimationFrame(tick) : 0;
+    frame = useTrajectory.getState().playing ? requestFrame(tick) : 0;
   };
   const unregister = registerAnimator(advanceTrajectory);
   const stop = useTrajectory.subscribe((s, prev) => {
     if (s.playing && !prev.playing && !frame) {
       last = performance.now();
-      frame = requestAnimationFrame(tick);
+      frame = requestFrame(tick);
     }
   });
   return () => {
-    cancelAnimationFrame(frame);
+    cancelFrame(frame);
     stop();
     unregister();
   };

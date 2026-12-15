@@ -1,3 +1,4 @@
+import { cancelFrame, requestFrame } from './frames.ts';
 import {
   BufferGeometry,
   Float32BufferAttribute,
@@ -134,7 +135,7 @@ export async function playTrace(
   const stop = () => {
     if (stopped) return;
     stopped = true;
-    cancelAnimationFrame(frame);
+    cancelFrame(frame);
     try {
       gain.gain.cancelScheduledValues(ctx.currentTime);
       gain.gain.setValueAtTime(0, ctx.currentTime);
@@ -154,9 +155,9 @@ export async function playTrace(
     }
     overlay.moveTo(Math.max(0, k));
     view.requestRender();
-    frame = requestAnimationFrame(animate);
+    frame = requestFrame(animate);
   };
-  frame = requestAnimationFrame(animate);
+  frame = requestFrame(animate);
 
   return {
     stop,

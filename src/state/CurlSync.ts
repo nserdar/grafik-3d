@@ -1,3 +1,4 @@
+import { cancelFrame, requestFrame } from '../scene/frames.ts';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -127,7 +128,7 @@ export class CurlSync {
   }
 
   dispose() {
-    cancelAnimationFrame(this.frame);
+    cancelFrame(this.frame);
     this.unsubscribers.forEach((u) => u());
     this.container.removeEventListener('pointerdown', this.onPointerDown, { capture: true });
     this.container.removeEventListener('pointermove', this.onPointerMove);
@@ -180,12 +181,12 @@ export class CurlSync {
   private ensureAnimation() {
     const spinning = [...this.overlays.values()].some((o) => o.spin && o.omega !== 0);
     if (!spinning || this.reducedMotion.matches) {
-      cancelAnimationFrame(this.frame);
+      cancelFrame(this.frame);
       this.frame = 0;
       this.last = 0;
       return;
     }
-    if (!this.frame) this.frame = requestAnimationFrame(this.tick);
+    if (!this.frame) this.frame = requestFrame(this.tick);
   }
 
   private tick = (now: number) => {
@@ -197,7 +198,7 @@ export class CurlSync {
       this.applyTheta(o);
     }
     this.view.requestRender();
-    this.frame = requestAnimationFrame(this.tick);
+    this.frame = requestFrame(this.tick);
   };
 
   private onPointerDown = (e: PointerEvent) => {

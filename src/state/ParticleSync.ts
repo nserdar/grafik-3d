@@ -1,3 +1,4 @@
+import { cancelFrame, requestFrame } from '../scene/frames.ts';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -125,7 +126,7 @@ export class ParticleSync {
   }
 
   dispose() {
-    cancelAnimationFrame(this.frame);
+    cancelFrame(this.frame);
     this.unsubscribers.forEach((u) => u());
     for (const id of [...this.sims.keys()]) this.remove(id);
     this.quad.dispose();
@@ -332,12 +333,12 @@ export class ParticleSync {
 
   private ensureAnimation() {
     if (this.sims.size === 0 || this.reducedMotion.matches) {
-      cancelAnimationFrame(this.frame);
+      cancelFrame(this.frame);
       this.frame = 0;
       this.last = 0;
       return;
     }
-    if (!this.frame) this.frame = requestAnimationFrame(this.tick);
+    if (!this.frame) this.frame = requestFrame(this.tick);
   }
 
   private tick = (now: number) => {
@@ -347,6 +348,6 @@ export class ParticleSync {
       this.step(dt);
       this.view.requestRender();
     }
-    this.frame = requestAnimationFrame(this.tick);
+    this.frame = requestFrame(this.tick);
   };
 }

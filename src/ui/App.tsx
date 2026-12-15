@@ -1,3 +1,4 @@
+import { cancelFrame, requestFrame } from '../scene/frames.ts';
 import { MathfieldElement } from 'mathlive';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { displayScale } from '../core/bounds.ts';
@@ -111,7 +112,7 @@ export function App() {
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.buttons !== 0) return;
       last = e;
-      frame ||= requestAnimationFrame(() => {
+      frame ||= requestFrame(() => {
         frame = 0;
         if (last) useHighlight.getState().setScene(view.pickObject(last.clientX, last.clientY));
       });
@@ -144,7 +145,7 @@ export function App() {
     el.addEventListener('pointerup', onUp);
     const unsubscribe = useHighlight.subscribe((s) => view.setHighlight(s.row ?? s.scene));
     return () => {
-      cancelAnimationFrame(frame);
+      cancelFrame(frame);
       clearTimeout(release);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
