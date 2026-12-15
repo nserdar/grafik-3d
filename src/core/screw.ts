@@ -10,7 +10,7 @@
  */
 import { chain, type DhValues, type JointType } from './dh.ts';
 import { jacobian } from './jacobian.ts';
-import { inverse, multiply, type Mat4 } from './frames.ts';
+import { IDENTITY, inverse, multiply, type Mat4 } from './frames.ts';
 
 export type V3 = [number, number, number];
 /** (ωx, ωy, ωz, vx, vy, vz) */
@@ -150,6 +150,69 @@ export function homeRows(
     }
     if (variables[k++] === null) return null;
     out.push(j === 'R' ? { ...r, theta: 0 } : { ...r, d: 0 });
+  }
+  return out;
+}
+
+/**
+ * se(3) logaritması (Modern Robotics MatrixLog6): T = e^{[S]θ} olacak birim vida S (|ω| = 1,
+ * ya da ω = 0 ise |v| = 1) ve θ ≥ 0. Dönme açısı π'de eksen R'nin köşegeninden (MatrixLog3).
+ */
+export function screwLog(T: Mat4): { S: Twist; theta: number } {
+  const R = [T[0]!, T[1]!, T[2]!, T[4]!, T[5]!, T[6]!, T[8]!, T[9]!, T[10]!];
+  const p: V3 = [T[3]!, T[7]!, T[11]!];
+  const c = Math.min(1, Math.max(-1, (R[0]! + R[4]! + R[8]! - 1) / 2));
+  if (c >= 1 - 1e-12) {
+    const n = Math.hypot(...p);
+    if (n < 1e-15) return { S: [0, 0, 0, 0, 0, 0], theta: 0 };
+    return { S: [0, 0, 0, p[0] / n, p[1] / n, p[2] / n], theta: n };
+  }
+  let w: V3;
+  let theta: number;
+  if (c <= -1 + 1e-12) {
+    theta = Math.PI;
+    if (Math.abs(1 + R[8]!) > 1e-9) {
+      const k = 1 / Math.sqrt(2 * (1 + R[8]!));
+      w = [k * R[2]!, k * R[5]!, k * (1 + R[8]!)];
+    } else if (Math.abs(1 + R[4]!) > 1e-9) {
+      const k = 1 / Math.sqrt(2 * (1 + R[4]!));
+      w = [k * R[1]!, k * (1 + R[4]!), k * R[7]!];
+    } else {
+      const k = 1 / Math.sqrt(2 * (1 + R[0]!));
+      w = [k * (1 + R[0]!), k * R[3]!, k * R[6]!];
+    }
+  } else {
+    theta = Math.acos(c);
+    const s = 2 * Math.sin(theta);
+    w = [(R[7]! - R[5]!) / s, (R[2]! - R[6]!) / s, (R[3]! - R[1]!) / s];
+  }
+  // v = G⁻¹(θ) p, G⁻¹ = I/θ − [ω]/2 + (1/θ − cot(θ/2)/2)[ω]²
+  const wp = cross(w, p);
+  const wwp = cross(w, wp);
+  const k = 1 / theta - 1 / (2 * Math.tan(theta / 2));
+  const v = [0, 1, 2].map((i) => p[i]! / theta - wp[i]! / 2 + k * wwp[i]!);
+  return { S: [w[0], w[1], w[2], v[0]!, v[1]!, v[2]!], theta };
+}
+
+/** PoE'den uzay Jacobian'ı (MR JacobianSpace): J_s,i = Ad_{e^{[S₁]q₁}⋯e^{[S_{i−1}]q_{i−1}}} S_i. */
+export function jacobianSpaceFromScrews(screws: readonly Twist[], q: readonly number[]): Twist[] {
+  let T = IDENTITY;
+  return screws.map((S, i) => {
+    if (i > 0) T = multiply(T, screwExp(screws[i - 1]!, q[i - 1]!));
+    return adjoint(T, S);
+  });
+}
+
+/** Gövde vidalarından gövde Jacobian'ı (MR JacobianBody): J_b,i = Ad_{e^{−[B_n]q_n}⋯e^{−[B_{i+1}]q_{i+1}}} B_i. */
+export function jacobianBodyFromScrews(screws: readonly Twist[], q: readonly number[]): Twist[] {
+  const out: Twist[] = new Array<Twist>(screws.length);
+  let T = IDENTITY;
+  for (let i = screws.length - 1; i >= 0; i--) {
+    if (i < screws.length - 1) {
+      const B = screws[i + 1]!.map((x) => -x) as Twist;
+      T = multiply(T, screwExp(B, q[i + 1]!));
+    }
+    out[i] = adjoint(T, screws[i]!);
   }
   return out;
 }
