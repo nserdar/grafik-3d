@@ -2367,3 +2367,60 @@ button,
   border: 1px solid var(--line);
   font-size: 12px;
 }
+
+/*
+ * Dar telefon: başlık düğmeleri ekranı dolduruyor, "Grafik 3D" iki satıra kırılıyordu.
+ * Başlık ekran okuyucu için kalır, görünmez; düğmeler satıra eşit yayılır (aralar açılır).
+ */
+@media (max-width: 420px) {
+  .panel-header h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel-header .panel-actions {
+    flex: 1;
+    justify-content: space-between;
+  }
+}
+
+/*
+ * Dokunmatik ekranda küçük denetimler parmakla zor seçiliyordu (13 px onay kutuları,
+ * 20 px açılır listeler): en az ~32 px dokunma alanı.
+ */
+@media (pointer: coarse) {
+  .panel select,
+  .view-toolbar select,
+  .record-panel select {
+    min-height: 32px;
+  }
+
+  .panel input[type='checkbox'],
+  .record-panel input[type='checkbox'],
+  .bounds-panel input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+  }
+
+  .panel summary {
+    padding-block: 8px;
+  }
+
+  .panel .text-button {
+    min-height: 32px;
+  }
+
+  .view-button {
+    height: 36px;
+    min-width: 38px;
+  }
+
+  .panel .swatch {
+    width: 28px;
+    height: 28px;
+  }
+}

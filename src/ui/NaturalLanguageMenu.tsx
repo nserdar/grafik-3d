@@ -4,6 +4,7 @@ import { interpret } from '../core/naturalLanguage.ts';
 import { useT } from '../i18n/index.ts';
 import { analyze } from '../state/analyze.ts';
 import { useObjects } from '../state/objects.ts';
+import { useKeepInView } from './useKeepInView.ts';
 
 const valid = (latex: string) => {
   const k = analyze(latex).entry.kind;
@@ -20,6 +21,8 @@ export function NaturalLanguageMenu() {
   const [text, setText] = useState('');
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const menu = useRef<HTMLFormElement>(null);
+  useKeepInView(menu, open);
   const objects = useObjects((s) => s.objects);
 
   const taken = useMemo(() => {
@@ -89,6 +92,7 @@ export function NaturalLanguageMenu() {
       </button>
       {open && (
         <form
+          ref={menu}
           className="share-toast share-manual nl-menu"
           role="dialog"
           aria-label={t.nl.button}

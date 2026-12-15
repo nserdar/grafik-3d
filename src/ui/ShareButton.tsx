@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n/index.ts';
 import { flushUrl } from '../state/sceneUrl.ts';
+import { useKeepInView } from './useKeepInView.ts';
 
 type Status = 'idle' | 'copied' | 'manual';
 
@@ -13,6 +14,8 @@ export function ShareButton() {
   const [status, setStatus] = useState<Status>('idle');
   const [url, setUrl] = useState('');
   const fieldRef = useRef<HTMLInputElement>(null);
+  const manualRef = useRef<HTMLDivElement>(null);
+  useKeepInView(manualRef, status === 'manual');
 
   useEffect(() => {
     if (status !== 'copied') return;
@@ -61,7 +64,12 @@ export function ShareButton() {
         </div>
       )}
       {status === 'manual' && (
-        <div className="share-toast share-manual" role="dialog" aria-label={t.share.manual}>
+        <div
+          ref={manualRef}
+          className="share-toast share-manual"
+          role="dialog"
+          aria-label={t.share.manual}
+        >
           <span>{t.share.manual}</span>
           <input ref={fieldRef} readOnly value={url} onFocus={(e) => e.target.select()} />
           <button type="button" onClick={() => setStatus('idle')}>

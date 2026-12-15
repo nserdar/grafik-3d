@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n/index.ts';
 import { useDisplay } from '../state/display.ts';
+import { useKeepInView } from './useKeepInView.ts';
 
 /** Görünüm tercihleri: büyük yazı, projektör teması. */
 export function DisplayMenu() {
@@ -16,6 +17,8 @@ export function DisplayMenu() {
     ['labels', t.a11y.labels],
   ] as const;
   const root = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  useKeepInView(menu, open);
 
   useEffect(() => {
     if (!open) return;
@@ -46,6 +49,7 @@ export function DisplayMenu() {
       </button>
       {open && (
         <div
+          ref={menu}
           className="share-toast share-manual display-menu"
           role="dialog"
           aria-label={t.a11y.display}

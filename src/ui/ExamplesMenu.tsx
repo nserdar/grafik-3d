@@ -12,6 +12,7 @@ const GROUPS: readonly ExampleGroup[] = [
   'traps',
 ];
 import { addSharedScene, applySharedScene } from '../state/sceneUrl.ts';
+import { useKeepInView } from './useKeepInView.ts';
 
 /** Örnek galerisi: seçilen sahne listenin yerini alır (geri al ile dönülür). */
 export function ExamplesMenu() {
@@ -21,6 +22,8 @@ export function ExamplesMenu() {
   const root = useRef<HTMLDivElement>(null);
   const firstItem = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  // Yükseklik aşağıdaki etkide (en az 160, en çok 480 px)
+  useKeepInView(menu, open, { height: false });
 
   // Menü ekranın altından taşmasın (telefonda panel ekranın alt yarısında).
   useLayoutEffect(() => {
