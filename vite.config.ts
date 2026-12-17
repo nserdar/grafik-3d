@@ -21,11 +21,24 @@ function vendorChunk(id: string): string | undefined {
   return 'vendor';
 }
 
+/**
+ * Önizleme görselinin adresi: bağlantı önizlemeleri tam adres ister. Yayında SITE_URL
+ * (deploy.yml verir) kullanılır; yoksa yayın yolu (göreli, yerel deneme için).
+ */
+function siteUrl(base: string) {
+  return {
+    name: 'site-url',
+    transformIndexHtml: (html: string) =>
+      html.replaceAll('__SITE__', process.env.SITE_URL ?? base),
+  };
+}
+
 // Geliştirmede kökte; derleme ve önizlemede (vite preview) yayındaki yolda.
 export default defineConfig(({ command, isPreview }) => ({
   base: command === 'build' || isPreview ? BASE : '/',
   plugins: [
     react(),
+    siteUrl(command === 'build' || isPreview ? BASE : '/'),
     VitePWA({
       registerType: 'autoUpdate',
       // Simgeler ve yazı tipleri zaten globPatterns ile önbelleğe giriyor; ikinci kez ekleme.
@@ -55,6 +68,8 @@ export default defineConfig(({ command, isPreview }) => ({
       workbox: {
         // Çevrimdışı çalışsın: uygulama, worker ve MathLive yazı tipleri önbellekte.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // Önizleme görseli yalnızca paylaşım sitelerinin içindir: önbelleğe girmez.
+        globIgnores: ['**/og-image.png'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // Paylaşılan bağlantılar #s=… kullanır; sunucu tarafında yönlendirme gerekmez.
         navigateFallback: 'index.html',

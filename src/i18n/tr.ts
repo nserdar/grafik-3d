@@ -174,6 +174,18 @@ export const tr = {
     } as Record<string, string>,
   },
 
+  welcome: {
+    title: 'Grafik 3D’ye hoş geldiniz',
+    lead: 'Tarayıcıda 3D matematik, fizik ve robotik. Paneldeki satıra bir denklem yazın (ör. z = x^2 - y^2); sahne anında çizilir.',
+    tryLabel: 'Ya da bir örnekle başlayın:',
+    tips: (mod: string) =>
+      `Sürükleyerek döndürün, tekerlekle ya da iki parmakla yakınlaşın. Tüm komutlar: ${mod}K · kısayollar: ?`,
+    privacy:
+      'Hesap yok, uygulama hiçbir veri toplamaz: sahne yalnızca paylaştığınız bağlantının içindedir.',
+    start: 'Başla',
+    command: 'Karşılama kartını göster',
+  },
+
   task: {
     title: 'Görev',
     command: 'Görev metni (ödev bağlantısı)',

@@ -45,6 +45,7 @@ import { lazyNamed } from './lazyNamed.ts';
 import { ObjectPanel } from './ObjectPanel.tsx';
 import { ProbeHud } from './ProbeHud.tsx';
 import { TaskCard } from './TaskCard.tsx';
+import { WelcomeCard } from './WelcomeCard.tsx';
 import { Announcer, SceneSummary } from './SceneSummary.tsx';
 import { EmbedBar } from './EmbedBar.tsx';
 import { PresentationBar } from './PresentationBar.tsx';
@@ -338,6 +339,7 @@ export function App() {
         {view && embedded && <EmbedBar view={view} />}
         {view && <ProbeHud />}
         {!presenting && <TaskCard readOnly={embedded} />}
+        {!chromeless && <WelcomeCard />}
         <Suspense fallback={null}>
           {view && paletteOpen && (
             <CommandPalette view={view} onClose={closePalette} openShortcuts={openShortcuts} />

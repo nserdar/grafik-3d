@@ -175,6 +175,18 @@ export const en: Messages = {
     },
   },
 
+  welcome: {
+    title: 'Welcome to Grafik 3D',
+    lead: '3D math, physics and robotics in the browser. Type an equation in the panel row (e.g. z = x^2 - y^2); the scene draws instantly.',
+    tryLabel: 'Or start with an example:',
+    tips: (mod: string) =>
+      `Drag to rotate, scroll or pinch to zoom. All commands: ${mod}K · shortcuts: ?`,
+    privacy:
+      'No account, and the app collects no data: the scene lives only inside the link you share.',
+    start: 'Start',
+    command: 'Show the welcome card',
+  },
+
   task: {
     title: 'Task',
     command: 'Task text (assignment link)',

@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "icons": "pwa-assets-generator",
+    "og-image": "node scripts/og-image.mjs",
     "bench": "vitest bench --run"
   },
   "dependencies": {

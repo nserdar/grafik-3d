@@ -12,8 +12,39 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <title>Grafik 3D</title>
+    <!-- Bağlantı önizlemesi (WhatsApp, Slack, e-posta…). __SITE__ derlemede yayın adresi olur. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Grafik 3D" />
+    <meta property="og:title" content="Grafik 3D" />
+    <meta
+      property="og:description"
+      content="Tarayıcıda 3D matematik, fizik ve robotik: yüzeyler, eğriler, vektör alanları, DH robotları. Kurulum ve hesap yok; sahne bağlantıyla paylaşılır."
+    />
+    <meta property="og:image" content="__SITE__og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="z = sin x cos y yüzeyinin tel kafes çizimi ve Grafik 3D yazısı"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
+    <noscript>
+      <p
+        style="
+          font:
+            16px system-ui,
+            sans-serif;
+          padding: 24px;
+          color: #eee;
+          background: #17171c;
+        "
+      >
+        Grafik 3D JavaScript gerektirir; lütfen açın. · Grafik 3D needs JavaScript; please enable
+        it. · Grafik 3D benötigt JavaScript; bitte aktivieren.
+      </p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

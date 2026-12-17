@@ -10,6 +10,7 @@ import { usePanels } from '../state/panels.ts';
 import { captureStep, usePresentation } from '../state/presentation.ts';
 import { addSharedScene, applySharedScene, flushUrl } from '../state/sceneUrl.ts';
 import { useTask } from '../state/task.ts';
+import { useWelcome } from '../state/welcome.ts';
 import { speakable } from '../core/speech.ts';
 import { announce } from './announce.ts';
 import type { Searchable } from './commandSearch.ts';
@@ -199,6 +200,14 @@ export function buildCommands(view: SceneView, t: Messages, openShortcuts: () =>
       keywords: `${t.examples.groups[ex.group]} ekle add`,
       run: () => addSharedScene(ex.scene),
     })),
+    {
+      id: 'welcome',
+      group: 'help',
+      title: t.welcome.command,
+      keywords:
+        'hoş geldin karşılama başlangıç yardım welcome intro help willkommen hilfe gizlilik privacy',
+      run: () => useWelcome.getState().show(),
+    },
     {
       id: 'shortcuts',
       group: 'help',

@@ -179,6 +179,17 @@ export const de: Messages = {
     },
   },
 
+  welcome: {
+    title: 'Willkommen bei Grafik 3D',
+    lead: '3D-Mathematik, Physik und Robotik im Browser. Geben Sie eine Gleichung in die Zeile ein (z. B. z = x^2 - y^2); die Szene erscheint sofort.',
+    tryLabel: 'Oder mit einem Beispiel beginnen:',
+    tips: (mod: string) =>
+      `Ziehen zum Drehen, Mausrad oder zwei Finger zum Zoomen. Alle Befehle: ${mod}K · Tastenkürzel: ?`,
+    privacy: 'Kein Konto, die App erhebt keine Daten: Die Szene steht nur im geteilten Link.',
+    start: 'Los geht’s',
+    command: 'Willkommenskarte anzeigen',
+  },
+
   task: {
     title: 'Aufgabe',
     command: 'Aufgabentext (Aufgabenlink)',

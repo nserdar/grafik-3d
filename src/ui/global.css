@@ -2509,3 +2509,21 @@ button,
     top: 64px;
   }
 }
+
+/* İlk ziyaret karşılaması (görev kartının görünümünü kullanır) */
+.welcome-card .welcome-title {
+  font-size: 16px;
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+
+.welcome-lead {
+  margin: 0 0 6px;
+}
+
+.welcome-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
