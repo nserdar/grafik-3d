@@ -8,7 +8,7 @@ Kaynak: [`reports/Grafik 3D geliştirme araştırması.md`](reports/Grafik%203D%
 
 ## Bekleyen (v0.1'den)
 
-- [ ] GitHub'da açık depo oluştur, gönder, Pages kaynağını "GitHub Actions" yap (bkz. PLAN.md → Yayına alma)
+- [x] GitHub'da açık depo oluştur, gönder, Pages kaynağını "GitHub Actions" yap — 17 Aralık 2026: https://github.com/nserdar/grafik-3d, yayında https://nserdar.github.io/grafik-3d/ (commit e-postası GitHub'ın gizli adresi). İlk derleme CI'da 6 MB'lık CAS işçisi önbellek sınırını aştığı için düştü; işçi artık ilk kullanımda önbelleğe giriyor. Yeni sürümde eski sekme eksik parça isterse bir kez yenileniyor. Uygulama içi tarayıcıda service worker kaydı "unknown error" verdi (yerelde aynı derlemede çalışıyor): gerçek tarayıcıda ve telefonda bakılacak.
   - Aralık 2026, yayın öncesi sayfa: bağlantı önizlemesi (og/twitter etiketleri, public/og-image.png 1200×630, `npm run og-image`; deploy.yml SITE_URL ile tam adres verir, görsel çevrimdışı önbelleğe girmez), ilk ziyarette karşılama kartı (state/welcome.ts, ui/WelcomeCard.tsx: ne olduğu, 4 örnek, gezinme, gizlilik; paylaşılan bağlantıda ve gömülü kipte çıkmaz, paletten yeniden açılır), JavaScript kapalı uyarısı (3 dil), README.md (özellikler, gizlilik, geliştirme, yayın).
 - [x] Lisans: MIT (Aralık 2026, kullanıcı kararı: türevler kendi lisansını seçer, bizim telif ve lisans metnimiz korunur). LICENSE, README, package.json. Bağımlılıklar uyumlu (MIT, Apache-2.0, MPL-2.0).
 - [ ] Gerçek telefonda dene: panel sürükleme, iOS güvenli alanlar, panoya kopyalama, ana ekrana ekleme
