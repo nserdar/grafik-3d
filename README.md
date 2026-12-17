@@ -63,4 +63,9 @@ Pages'e yayınlar (depo ayarlarında **Pages → Source = GitHub Actions**). Ayr
 
 ## Lisans
 
-Henüz seçilmedi.
+[MIT](LICENSE) © 2026 Serdar Akın. Kod serbestçe kullanılabilir, değiştirilebilir ve
+dağıtılabilir; türev çalışmalar kendi lisanslarını seçebilir, yeter ki bu telif satırı ve
+lisans metni korunsun. Kullanılan kütüphaneler kendi lisanslarıyla gelir (çoğu MIT;
+math.js ve Comlink Apache-2.0, mediabunny MPL-2.0).
+
+_MIT licensed; see [LICENSE](LICENSE)._
