@@ -28,8 +28,7 @@ function vendorChunk(id: string): string | undefined {
 function siteUrl(base: string) {
   return {
     name: 'site-url',
-    transformIndexHtml: (html: string) =>
-      html.replaceAll('__SITE__', process.env.SITE_URL ?? base),
+    transformIndexHtml: (html: string) => html.replaceAll('__SITE__', process.env.SITE_URL ?? base),
   };
 }
 
@@ -69,8 +68,21 @@ export default defineConfig(({ command, isPreview }) => ({
         // Çevrimdışı çalışsın: uygulama, worker ve MathLive yazı tipleri önbellekte.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // Önizleme görseli yalnızca paylaşım sitelerinin içindir: önbelleğe girmez.
-        globIgnores: ['**/og-image.png'],
+        // Gelişmiş CAS işçisi (Compute Engine, ~6 MB) isteğe bağlıdır: herkese baştan
+        // indirilmez, ilk kullanımda önbelleğe alınır (aşağıda), sonra çevrimdışı da çalışır.
+        globIgnores: ['**/og-image.png', '**/cas.worker-*.js'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/cas\.worker-[\w-]+\.js$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'cas-worker',
+              // Dosya adı içerik özetini taşır: yeni sürüm yeni ad, eskisi bir süre sonra silinir
+              expiration: { maxEntries: 2 },
+            },
+          },
+        ],
         // Paylaşılan bağlantılar #s=… kullanır; sunucu tarafında yönlendirme gerekmez.
         navigateFallback: 'index.html',
       },
