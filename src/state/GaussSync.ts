@@ -1,7 +1,7 @@
 import { Mesh, type Object3D } from 'three';
 import { create } from 'zustand';
 import { gaussPatch } from '../core/gaussMap.ts';
-import { MESSAGES, useLang } from '../i18n/index.ts';
+import { messages, useLang } from '../i18n/index.ts';
 import { GaussInset, type InsetRect } from '../scene/gaussInset.ts';
 import type { SceneView } from '../scene/SceneView.ts';
 import { entryOf, resolveObjects } from './analyze.ts';
@@ -65,7 +65,7 @@ export class GaussSync {
   }
 
   private setTitle() {
-    const t = MESSAGES[useLang.getState().lang];
+    const t = messages(useLang.getState().lang);
     this.label.textContent = this.curveId ? t.curveExtras.tantrixTitle : t.gauss.title;
   }
 

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { IssueCode } from '../core/issues.ts';
-import { detectLang, issueMessage, MESSAGES } from './index.ts';
+import { de } from './de.ts';
+import { en } from './en.ts';
+import { detectLang, issueMessage, LANGS, loadLang, messages } from './index.ts';
+import { tr } from './tr.ts';
+
+const MESSAGES = { tr, en, de };
 
 /** Nesnenin tüm yaprak yolları: "views.top", "issues.cycle" … */
 function paths(obj: object, prefix = ''): string[] {
@@ -54,5 +59,13 @@ describe('detectLang', () => {
     ['fr', ['TR'], 'tr'],
   ] as const)('kayıtlı=%s, tarayıcı=%j → %s', (saved, browser, expected) => {
     expect(detectLang(saved, browser)).toBe(expected);
+  });
+});
+
+describe('dil yükleme', () => {
+  it('yüklenmeyen dil istenirse hata, yüklenince aynı metinler', async () => {
+    expect(() => messages('de')).toThrow('lang-not-loaded');
+    for (const lang of LANGS) expect(await loadLang(lang)).toBe(MESSAGES[lang]);
+    expect(messages('de')).toBe(de);
   });
 });

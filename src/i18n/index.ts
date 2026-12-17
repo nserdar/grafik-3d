@@ -1,8 +1,6 @@
 import { create } from 'zustand';
 import type { Issue } from '../core/issues.ts';
-import { de } from './de.ts';
-import { en } from './en.ts';
-import { tr, type Messages } from './tr.ts';
+import type { Messages } from './tr.ts';
 
 export type Lang = 'tr' | 'en' | 'de';
 export const LANGS: readonly Lang[] = ['tr', 'en', 'de'];
@@ -11,7 +9,30 @@ export const LANGS: readonly Lang[] = ['tr', 'en', 'de'];
 export const LANG_NAMES: Record<Lang, string> = { tr: 'Türkçe', en: 'English', de: 'Deutsch' };
 export type { Messages };
 
-export const MESSAGES: Record<Lang, Messages> = { tr, en, de };
+/**
+ * Dil dosyaları ayrı parçalardır: açılışta yalnızca seçili dil iner (üçü birlikte ~66 kB
+ * sıkıştırılmış). Diğerleri seçilince yüklenir; çevrimdışı kullanım için hepsi yine de
+ * service worker önbelleğindedir.
+ */
+const LOADERS: Record<Lang, () => Promise<Messages>> = {
+  tr: () => import('./tr.ts').then((m) => m.tr),
+  en: () => import('./en.ts').then((m) => m.en),
+  de: () => import('./de.ts').then((m) => m.de),
+};
+
+const loaded: Partial<Record<Lang, Messages>> = {};
+
+/** Dilin metinlerini yükler (bir kez). */
+export async function loadLang(lang: Lang): Promise<Messages> {
+  return (loaded[lang] ??= await LOADERS[lang]());
+}
+
+/** Yüklenmiş dilin metinleri; geçerli dil her zaman yüklüdür (açılışta ve setLang'de). */
+export function messages(lang: Lang): Messages {
+  const m = loaded[lang];
+  if (!m) throw new Error(`lang-not-loaded:${lang}`);
+  return m;
+}
 
 const STORAGE_KEY = 'grafik3d.lang';
 
@@ -39,12 +60,18 @@ function readSaved(): string | null {
 
 interface LangState {
   lang: Lang;
+  /** Dili değiştirir: metinler yüklenince geçer. */
   setLang: (lang: Lang) => void;
+  /** Yüklenmiş dile geçiş (iç kullanım). */
+  commit: (lang: Lang) => void;
 }
 
 export const useLang = create<LangState>((set) => ({
   lang: detectLang(readSaved(), typeof navigator === 'undefined' ? [] : navigator.languages),
   setLang: (lang) => {
+    void loadLang(lang).then(() => useLang.getState().commit(lang));
+  },
+  commit: (lang) => {
     try {
       localStorage.setItem(STORAGE_KEY, lang);
     } catch {
@@ -56,7 +83,7 @@ export const useLang = create<LangState>((set) => ({
 
 /** Geçerli dilin metinleri. */
 export function useT(): Messages {
-  return MESSAGES[useLang((s) => s.lang)];
+  return messages(useLang((s) => s.lang));
 }
 
 export function issueMessage(issue: Issue, t: Messages): string {
